@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.2
+
+- *Settings* has the same menu and the same fonts as the shelves, on a phone too.
+- Keyboard shortcuts work as soon as the page is open. Before, `?` could open the help of Home Assistant until you clicked in the page.
+- An audiobook with its publisher in the title, like "Emma [Tantor]", is one row with the ebook.
+- Titles are sorted without a leading "The", "A" or "An".
+
 ## 0.3.1
 
 - The menu on a phone works: nothing in it could be tapped, and it did not scroll.

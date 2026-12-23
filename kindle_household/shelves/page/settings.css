@@ -1,6 +1,5 @@
-  .settings { max-width: 640px; }
-  .settings header { padding-block: 28px 12px; }
-  .settings h1 { font-family: var(--font-display); font-size: clamp(26px, 4vw, 36px); letter-spacing: -.02em; line-height: 1.05; margin: 0 0 8px; }
+  .shell > .settings { max-width: 640px; }
+  #problem { scroll-margin-top: 72px; }   /* below the bar on a phone */
   .settings h2, .settings h3 { font-family: var(--font-display); font-size: 19px; margin: 0 0 10px; }
   .card { display: block; margin: 0 0 14px; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
   .card p { margin: 0 0 10px; }

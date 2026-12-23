@@ -21,4 +21,11 @@ function keyAction({ key, metaKey, ctrlKey, altKey, repeat }, { typing, letters 
   if (Object.hasOwn(MARK_KEYS, k)) return { mark: MARK_KEYS[k] };
   return { g: { field: 'genre' }, n: { field: 'note' }, c: { field: 'stop' }, '?': { help: true }, '/': { search: true }, z: { undo: true } }[k] || null;
 }
-if (typeof module !== 'undefined') module.exports = { keyAction, readerKeys };
+// Home Assistant shows this page in a frame and has single keys of its own. They go to whoever has the focus,
+// and a click on its sidebar leaves that there.
+function takeKeys(win) {
+  const take = () => { try { if (win.parent !== win && win.parent.document.hasFocus() && !win.document.hasFocus()) win.focus(); } catch (e) { /* a frame on another site: a click gives the keys */ } };
+  take(); win.addEventListener('load', take);
+  win.document.documentElement.addEventListener('mouseenter', take);
+}
+if (typeof module !== 'undefined') module.exports = { keyAction, readerKeys, takeKeys };

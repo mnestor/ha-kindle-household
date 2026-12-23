@@ -63,7 +63,7 @@ Text on tint, light / dark.
 ## Components
 
 - Button `.btn`: surface with a `--line-strong` border. `.btn.go`: filled accent, one per view. `.btn.quiet`: no border.
-- Menu `.view`: one line, name left and count right. Unknown count: a dash; zero: still there, muted. Beside the list from 861px, below that over it with `--shadow`, 44px lines. The bar above the list always names the view.
+- Menu `.view`: one line, name left and count right. Unknown count: a dash; zero: still there, muted. Beside the list from 861px, below that over it with `--shadow`, 44px lines. The bar above the list always names the view. The same menu is on every page, Settings included (`menu.html`, `page-drawer.js`).
 - Row, card, notice: surface or tint, `--radius`, a border or none, no shadow.
 
 ## Voice

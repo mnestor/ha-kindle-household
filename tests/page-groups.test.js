@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { groupRows, guessPlace, settled } = require('../kindle_household/shelves/page/page-groups.js');
+const { groupRows, guessPlace, settled, byTitle } = require('../kindle_household/shelves/page/page-groups.js');
 
 const row = (id, au, more) => ({ id, au, ...more });
 const shape = groups => groups.map(g => [g.label, g.rows.map(r => r.id)]);
@@ -39,4 +39,11 @@ test('new pages are settled when they show every book where the marks put it', (
   assert.equal(settled(doc([{ a: 'K1', also: ['B1'] }], []), marks), false);
   assert.equal(settled(doc([{ a: 'B9' }], [{ a: 'B1', pl: 1 }, { a: 'B2' }]), marks), true);
   assert.equal(settled(doc([], [{ a: 'B1', pl: 1 }]), {}), false);   // taken out again
+});
+
+test('a title is sorted without the article it starts with', () => {
+  const sorted = list => [...list].sort(byTitle);
+  assert.deepEqual(sorted(['Beacon', 'The Atlantis Ship', 'Zed', 'An Apple', 'a Cat']), ['An Apple', 'The Atlantis Ship', 'Beacon', 'a Cat', 'Zed']);
+  assert.deepEqual(sorted(['Theft', 'Another', 'A.I. Rising', 'The']), ['A.I. Rising', 'Another', 'The', 'Theft']);   // only a whole word, and only before another
+  assert.deepEqual(sorted(['The Ship', 'Ship']), sorted(['Ship', 'The Ship']));   // the same each time
 });

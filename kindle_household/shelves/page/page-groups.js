@@ -7,6 +7,10 @@ const KINDS = [['borrow', 'Borrowed now'], ['next', 'Next book is out'], ['caugh
 const firstAuthor = au => (au || '').split(/[;,]/)[0].trim();
 const authorKey = au => firstAuthor(au).toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 
+// "The Atlantis Ship" stands under A, as in a library.
+const sortTitle = t => t.replace(/^(?:the|an?)\s+(?=\S)/i, '');
+const byTitle = (a, b) => sortTitle(a).localeCompare(sortTitle(b)) || a.localeCompare(b);
+
 // rows: {au, genre, kind, ...} in the order they should keep. -> [{label, rows}]
 function groupRows(rows, by) {
   if (!rows.length) return [];
@@ -41,4 +45,4 @@ function settled(doc, overrides) {
   const placed = a => !!(overrides[a] || {}).in;
   return !doc.standalone.some(b => [b.a, ...(b.also || [])].some(placed)) && !doc.series.some(s => s.books.some(b => b.pl && !placed(b.a)));
 }
-if (typeof module !== 'undefined') module.exports = { groupRows, guessPlace, firstAuthor, settled };
+if (typeof module !== 'undefined') module.exports = { byTitle, groupRows, guessPlace, firstAuthor, settled };

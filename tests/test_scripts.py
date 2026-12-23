@@ -117,6 +117,13 @@ class Scripts(Case):
             self.assertEqual(got[n]['standalone'], [{'a': 'BK', 't': 'Keto: Slow Cooking', 'au': 'Amy Ramos', 'st': 'R', 'd': '2018-01-01', 'read': 1,
                                                      'also': ['162'], 'f': ['Kindle', 'print'], 'uf': 1, 'sy': 'About it'}])
 
+    def test_an_audiobook_with_its_publisher_in_the_title_is_an_edition(self):
+        audio = lambda a, t: {'a': a, 't': t, 'au': 'Amy Ramos, Jo Reader, Tantor Audio', 'st': 'R', 'bd': 'A', 'd': '2017-01-01'}
+        got = self.split([], [audio('A1', 'Keto: Slow Cooking [Tantor]'), self.KINDLE, audio('A2', 'Keto: Slow Cooking')])['ann']['standalone']
+        self.assertEqual([(b['a'], b['t'], sorted(b['also']), b['f']) for b in got], [('BK', 'Keto: Slow Cooking', ['A1', 'A2'], ['Kindle', 'audio'])])
+        for other in ('[Volume 2]', '[Dramatized]', '[Tan]'):   # says something about the book, or nobody named there
+            self.assertEqual(len(self.split([], [audio('A1', 'Keto: Slow Cooking ' + other), self.KINDLE])['ann']['standalone']), 2, other)
+
     def test_an_owner_set_on_one_edition_counts_for_the_book(self):
         marks.change(self.data, 'ann', {'162': readers('ann')})
         got = self.split([], [self.PRINT, self.KINDLE])

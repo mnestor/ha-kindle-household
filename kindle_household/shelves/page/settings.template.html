@@ -1,19 +1,30 @@
 <title>__TITLE__</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
 __PAGE_CSS__
 __SETTINGS_CSS__</style>
-<div class="wrap settings">
-  <header><h1>Settings</h1><nav class="places" id="places" aria-label="Shelves"></nav></header>
+<div class="shell">
+__MENU__
+<main class="wrap settings" id="main">
+  <div class="topbar">
+    <button class="btn" type="button" id="menu-open" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h8"/></svg>Views</button>
+    <div class="now"><h1>Settings</h1></div>
+  </div>
   <p class="bad" id="problem" role="alert" hidden></p>
   <div id="intro"></div><div id="trouble"></div><div id="readers"></div><div id="accounts"></div><div id="devices"></div><div id="emails"></div><div id="collections"></div><div id="times"></div><div id="mail"></div><div id="more"></div>
+</main>
 </div>
 <script type="application/json" id="settings-data">__DATA__</script>
 <script>
 __PAGE_SETTINGS__
+__PAGE_MENU__
+__PAGE_DRAWER__
+__PAGE_KEYS__
 (function () {
   const $ = (s, el) => (el || document).querySelector(s), $$ = (s, el) => [...(el || document).querySelectorAll(s)];
   let doc = JSON.parse($('#settings-data').textContent), timer = null;
-  const drawn = {};
+  const drawn = {}, sideMenu = menuDrawer(() => $('#places [aria-current]') || $('#to-settings'));
 
   // A part somebody is typing in stays as it is until it is saved.
   const typedIn = el => $$('input, select', el).some(i => i.type === 'file' ? i.files.length : ['checkbox', 'radio'].includes(i.type) ? i.checked !== i.defaultChecked : i.matches('input') && i.value !== i.defaultValue);
@@ -26,9 +37,25 @@ __PAGE_SETTINGS__
       $$('details', box).forEach((d, i) => { if (open[i] != null && open.length === $$('details', box).length) d.open = open[i]; });
       const again = focus && $(focus, box); if (again) again.focus({ preventScroll: true });
     }
-    $('#places').innerHTML = (doc.shelves ? doc.readers : []).map(r => `<a href="${r.you ? './' : './?shelf=' + encodeURIComponent(r.id)}">${r.you ? 'My shelf' : escHtml(r.name) + '’s shelf'}</a>`).join('');
+    drawMenu();
     clearTimeout(timer);
     if (mustLook(doc)) timer = setTimeout(look, doc.connect && GOING.includes(doc.connect.state) ? 2000 : 10000);
+  }
+  // The menu of the shelf Settings was opened from, or of one's own.
+  function drawMenu() {
+    const readers = doc.readers, me = readers.find(r => r.you), viewer = me && me.id, from = new URLSearchParams(location.search).get('shelf');
+    const at = readers.find(r => r.id === from) || me || readers[0], bare = !doc.shelves || !at, mate = at && readers.find(r => r !== at);
+    $('.shell').classList.toggle('bare', bare); $('#keys-open').hidden = bare; $('#to-settings').setAttribute('aria-current', 'page');
+    $('#shelf-name').textContent = bare ? 'Kindle' : `${at.name}’s Series Shelf`;
+    $('.shell').classList.toggle('theirs', !bare && !!me && at !== me);
+    if (bare) { $('#places').innerHTML = ''; return; }
+    const link = more => shelfLink({ shelf: at.id, viewer, ...more }), kept = keptMenu(localStorage, at.id);
+    const html = { places: placesHtml(readers, { shelf: at.id, viewer }, escHtml), views: menuHtml(menuGroups({ me: at.id, second: readers[1], other: mate && mate.name }), escHtml, view => link({ view })) };
+    for (const [id, now] of Object.entries(html)) if (drawn[id] !== now) $('#' + id).innerHTML = drawn[id] = now;   // keeps the focus on a link
+    $$('#views .n').forEach(n => { n.textContent = kept.n[n.id.slice(2)] || ''; n.classList.toggle('none', n.textContent === '0'); });
+    $('#stats').hidden = !kept.series;
+    for (const id of ['series', 'titles', 'date']) $('#stat-' + id).textContent = kept[id] || '';
+    $('#keys-open').onclick = () => { location.href = link({ help: 1 }); };
   }
   async function talk(path, how) {
     let r, answer;
@@ -65,6 +92,11 @@ __PAGE_SETTINGS__
     try { doc = await talk('settings', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ link }) }); } catch (e) { /* the emails only miss their link */ }
   }
 
+  document.addEventListener('keydown', e => {
+    if (sideMenu.key(e)) return;
+    const does = keyAction(e, { typing: e.target.matches('input, select, textarea'), letters: {} });
+    if (does && does.help && !$('#keys-open').hidden) { e.preventDefault(); $('#keys-open').click(); }
+  });
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-do]'); if (!b) return;
     const of = b.dataset.of, does = b.dataset.do;
@@ -98,7 +130,7 @@ __PAGE_SETTINGS__
       f.reset(); doc = await talk('settings'); draw('more'); tell('more', 'database', `Received: ${got.readers.join(' and ')}, ${got.marks} marks.`);
     } catch (e) { told.textContent = e.message; told.className = 'told bad'; b.disabled = false; }
   }
-  draw(); keepPlace();
+  draw(); keepPlace(); takeKeys(window);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') look(); });   // back from amazon.com/code
 })();
 </script>

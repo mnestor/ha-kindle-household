@@ -105,6 +105,7 @@
   .view .n:not(.none):is(#n-next) { color: var(--amber); font-weight: 600; }
   .view[aria-current] { background: var(--ink); color: var(--ground); font-weight: 700; }
   .view[aria-current] .n.n { color: inherit; }
+  .view[hidden] { display: none; }
   .view.bad { color: var(--amber); font-weight: 700; }
   .menu-foot { margin: 14px 0 0; padding: 12px 10px 0; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
   .menu-foot b { font-weight: 400; }

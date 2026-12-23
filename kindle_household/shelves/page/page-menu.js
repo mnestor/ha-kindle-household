@@ -32,6 +32,27 @@ const emptyText = (id, other) => ({ next: 'No next book is out right now.', borr
   paused: 'Nothing is paused.', finished: 'Nothing is marked finished.', dropped: 'Nothing is dropped.', hidden: 'Nothing is hidden.', shared: `Nothing here is also read by ${other}.`, notmine: `Nothing here is marked ${other}’s only.`,
   single: 'There are no single books on this shelf.', all: 'Nothing is on this shelf yet.' }[id]);
 
-const menuHtml = (groups, esc) => groups.map((g, i) => `<div class="menu-group" role="group"${g.name ? ` aria-labelledby="menu-${i}"` : ' aria-label="Reading"'}>${g.name ? `<h2 id="menu-${i}">${esc(g.name)}</h2>` : ''}`
-  + g.views.map(v => `<button class="view" type="button" data-filter="${v.id}"><span>${esc(v.name)}</span>${v.id === 'stats' ? '' : `<span class="n" id="n-${v.id}"></span>`}</button>`).join('') + '</div>').join('');
-if (typeof module !== 'undefined') module.exports = { menuGroups, menuCounts, unknownViews, viewName, emptyText, menuHtml };
+// link: gives the address of a view, for a page that does not show the views itself.
+const menuHtml = (groups, esc, link) => groups.map((g, i) => `<div class="menu-group" role="group"${g.name ? ` aria-labelledby="menu-${i}"` : ' aria-label="Reading"'}>${g.name ? `<h2 id="menu-${i}">${esc(g.name)}</h2>` : ''}`
+  + g.views.map(v => `<${link ? `a class="view" href="${link(v.id).replace(/&/g, '&amp;')}"` : `button class="view" type="button" data-filter="${v.id}"`}><span>${esc(v.name)}</span>${v.id === 'stats' ? '' : `<span class="n" id="n-${v.id}"></span>`}</${link ? 'a' : 'button'}>`).join('') + '</div>').join('');
+
+// Relative, like every address here. more: view or help.
+function shelfLink({ shelf, viewer, ...more }) {
+  const asks = new URLSearchParams({ ...(shelf === viewer ? {} : { shelf }), ...more }).toString();
+  return './' + (asks && '?' + asks);
+}
+function askedView(search, groups) {
+  const id = new URLSearchParams(search).get('view');
+  return viewsOf(groups).some(v => v.id === id) ? id : null;
+}
+const placesHtml = (readers, { shelf, viewer }, esc) => readers.length < 2 ? '' : readers.map(r => `<a href="${shelfLink({ shelf: r.id, viewer })}"${r.id === shelf ? ' aria-current="page"' : ''}>${r.id === viewer ? 'My shelf' : esc(r.name) + '’s shelf'}</a>`).join('');
+
+// Settings has no library to count, so it shows what the shelf showed last.
+const menuKey = shelf => 'series-shelf-menu-' + shelf;
+function keptMenu(storage, shelf) {
+  try { return { n: {}, ...JSON.parse(storage.getItem(menuKey(shelf))) }; } catch (e) { return { n: {} }; }
+}
+function keepMenu(storage, shelf, shown) {
+  try { storage.setItem(menuKey(shelf), JSON.stringify(shown)); } catch (e) { /* only the numbers in Settings are missing */ }
+}
+if (typeof module !== 'undefined') module.exports = { menuGroups, menuCounts, unknownViews, viewName, emptyText, menuHtml, shelfLink, askedView, placesHtml, keptMenu, keepMenu };

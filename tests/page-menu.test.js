@@ -1,5 +1,5 @@
 const test = require('node:test'), assert = require('node:assert/strict');
-const { menuGroups, menuCounts, unknownViews, viewName, emptyText, menuHtml } = require('../kindle_household/shelves/page/page-menu.js');
+const { menuGroups, menuCounts, unknownViews, viewName, emptyText, menuHtml, shelfLink, askedView, placesHtml, keptMenu, keepMenu } = require('../kindle_household/shelves/page/page-menu.js');
 const { seriesMatches, bookMatches } = require('../kindle_household/shelves/page/page-items.js');
 
 const ann = { me: 'ann', second: { id: 'ben', name: 'Ben' }, other: 'Ben' }, ben = { me: 'ben', second: { id: 'ben', name: 'Ben' }, other: 'Ann' }, alone = { me: 'ann' };
@@ -33,8 +33,32 @@ test('a number that is not known yet is not given', () => {
 test('no other rule reaches the menu through the class that opens it', () => {
   // It once shared one with a series' title, whose ::after covers a whole row: it covered the menu, and no tap got through.
   const read = f => require('node:fs').readFileSync(`${__dirname}/../kindle_household/shelves/page/${f}`, 'utf8');
-  const [, name] = read('tracker.template.html').match(/\$\('#menu'\)\.classList\.add\('([\w-]+)'\)/), uses = read('tracker.css').match(new RegExp(`\\S*\\.${name}(?![\\w-])`, 'g'));
+  const [, name] = read('page-drawer.js').match(/\$\('#menu'\)\.classList\.add\('([\w-]+)'\)/), uses = read('tracker.css').match(new RegExp(`\\S*\\.${name}(?![\\w-])`, 'g'));
   assert.ok(uses.length); for (const use of uses) assert.match(use, new RegExp(`\\.menu\\.${name}`));
+});
+test('from Settings every view is a link to it, on the shelf the menu is about', () => {
+  const at = (shelf, viewer) => menuHtml(menuGroups(ann), s => s, view => shelfLink({ shelf, viewer, view }));
+  assert.ok(at('ann', 'ann').includes('<a class="view" href="./?view=next"') && !at('ann', 'ann').includes('<button'));
+  assert.ok(at('ben', 'ann').includes('href="./?shelf=ben&amp;view=next"'));
+  assert.equal(shelfLink({ shelf: 'ann', viewer: 'ann' }), './');
+  assert.equal(shelfLink({ shelf: 'b n', viewer: 'ann', help: 1 }), './?shelf=b+n&help=1');
+});
+test('an address opens only a view that is in the menu', () => {
+  const groups = menuGroups(alone);
+  assert.deepEqual(['?view=next', '?shelf=ann&view=stats', '?view=shared', '?view=%3Cb%3E', ''].map(s => askedView(s, groups)), ['next', 'stats', null, null, null]);
+});
+test('the shelves to choose from: none with one reader, and names are only text', () => {
+  const readers = [{ id: 'ann', name: 'Ann' }, { id: 'ben', name: '<b>' }], esc = s => s.replace(/</g, '&lt;');
+  assert.equal(placesHtml(readers.slice(0, 1), { shelf: 'ann', viewer: 'ann' }, esc), '');
+  assert.equal(placesHtml(readers, { shelf: 'ben', viewer: 'ann' }, esc), '<a href="./">My shelf</a><a href="./?shelf=ben" aria-current="page">&lt;b>’s shelf</a>');
+});
+test('the numbers of a shelf are kept for Settings, each shelf its own', () => {
+  const had = {}, storage = { getItem: k => had[k] ?? null, setItem: (k, v) => { had[k] = v; } };
+  assert.deepEqual(keptMenu(storage, 'ann'), { n: {} });
+  keepMenu(storage, 'ann', { n: { next: '3' }, series: '9' });
+  assert.deepEqual([keptMenu(storage, 'ann').n.next, keptMenu(storage, 'ben')], ['3', { n: {} }]);
+  assert.deepEqual(keptMenu({ getItem: () => '{broken' }, 'ann'), { n: {} });
+  keepMenu({ getItem: () => null, setItem: () => { throw new Error('full'); } }, 'ann', {});   // a browser that keeps nothing
 });
 test('a name cannot bring markup into the menu', () => {
   const html = menuHtml(menuGroups({ ...ann, other: '<b>x' }), s => s.replace(/</g, '&lt;'));

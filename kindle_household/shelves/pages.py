@@ -9,7 +9,7 @@ SKELETON = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta nam
 @functools.cache
 def template(name='tracker'):
     page = (HERE / f'{name}.template.html').read_text()
-    parts = {'__PAGE_CSS__': 'tracker.css', '__SETTINGS_CSS__': 'settings.css', **{f"__{s.stem.upper().replace('-', '_')}__": s.name for s in sorted(HERE.glob('*.js'))}}
+    parts = {'__MENU__': 'menu.html', '__PAGE_CSS__': 'tracker.css', '__SETTINGS_CSS__': 'settings.css', **{f"__{s.stem.upper().replace('-', '_')}__": s.name for s in sorted(HERE.glob('*.js'))}}
     for mark, file in parts.items():
         if mark in page: page = page.replace(mark, (HERE / file).read_text())
     return page

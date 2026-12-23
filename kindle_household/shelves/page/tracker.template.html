@@ -5,13 +5,7 @@
 __PAGE_CSS__</style>
 
 <div class="shell">
-<nav class="menu" id="menu" aria-label="Views">
-  <div class="menu-top"><h2 id="shelf-name">__TITLE__</h2><button class="btn quiet" type="button" id="menu-close">Close</button><div class="places" id="places"></div></div>
-  <div id="views"></div>
-  <div class="menu-group"><a class="view" id="to-settings" href="settings">Settings</a><button class="view" type="button" id="keys-open" aria-haspopup="dialog">Help</button></div>
-  <p class="menu-foot" id="stats" hidden><b id="stat-series">—</b> series, <b id="stat-titles">—</b> Kindle titles<br>Read from Amazon <span id="stat-date"></span></p>
-</nav>
-<button class="scrim" type="button" id="scrim" tabindex="-1" aria-label="Close the menu"></button>
+__MENU__
 <main class="wrap" id="main">
   <p class="notice" id="other-shelf" hidden></p>
   <p class="notice" id="lost" hidden><span id="lost-text"></span> <a href="settings">Connect it again in Settings</a></p>
@@ -165,6 +159,7 @@ __PAGE_UNDO__
 __PAGE_SORT__
 __PAGE_SORTER__
 __PAGE_MENU__
+__PAGE_DRAWER__
 __PAGE_STATS__
 (function () {
   const DATA = JSON.parse(document.getElementById('data').textContent);
@@ -284,12 +279,12 @@ __PAGE_STATS__
   const matches = (s, v, asked = { filter, q, genre, narrow }) => s.book ? bookMatches(s.book, v, { ...asked, bookGenre: genreOf(s) })
     : seriesMatches(s, v, { ...asked, itsGenre: genreOf(s) });
   const sorters = {
-    recent: (a, b) => b.s.last.localeCompare(a.s.last) || a.s.t.localeCompare(b.s.t),
+    recent: (a, b) => b.s.last.localeCompare(a.s.last) || byTitle(a.s.t, b.s.t),
     backlog: (a, b) => (backlog(b) - backlog(a)) || b.s.last.localeCompare(a.s.last),
     deep: (a, b) => ((b.v.readThrough ?? b.s.hi ?? 0) - (a.v.readThrough ?? a.s.hi ?? 0)) || b.s.last.localeCompare(a.s.last),
     size: (a, b) => (b.s.have - a.s.have) || b.s.last.localeCompare(a.s.last),
-    title: (a, b) => a.s.t.localeCompare(b.s.t),
-    author: (a, b) => (a.s.au || 'zz').localeCompare(b.s.au || 'zz') || a.s.t.localeCompare(b.s.t),
+    title: (a, b) => byTitle(a.s.t, b.s.t),
+    author: (a, b) => (a.s.au || 'zz').localeCompare(b.s.au || 'zz') || byTitle(a.s.t, b.s.t),
     release: (a, b) => dateKey(a.v.coming && a.v.coming.date).localeCompare(dateKey(b.v.coming && b.v.coming.date)) || b.s.last.localeCompare(a.s.last),
   };
   function s_g(k) { const s = seriesOf(k); return s ? (s.g || '') : ''; }
@@ -675,7 +670,7 @@ __PAGE_STATS__
     renderMenu(every, lent ? lentN : ['recs', 'norecs'].includes(filter) ? recs.length : items.length);
     trimMore();
     renderGenreSelect();
-    $('#all-series').innerHTML = [...new Set(SERIES.map(s => s.t))].sort((a, b) => a.localeCompare(b)).map(t => `<option value="${esc(t)}"></option>`).join('');
+    $('#all-series').innerHTML = [...new Set(SERIES.map(s => s.t))].sort(byTitle).map(t => `<option value="${esc(t)}"></option>`).join('');
     renderBulk();
   }
 
@@ -721,27 +716,16 @@ __PAGE_STATS__
     $$('#views .view').forEach(b => { if (b.dataset.filter === (filter === 'norecs' ? 'recs' : filter)) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
     $('#stat-series').textContent = (every.filter(x => !x.s.book && !x.v.unfiled).length || every.filter(x => !x.s.book).length).toLocaleString();   // all of them until some are filed
     $('.shell').classList.toggle('bare', !!nothing());
+    if (!nothing() && !unknown.length) keepMenu(localStorage, ME, { n: Object.fromEntries($$('#views .n').map(n => [n.id.slice(2), n.textContent])), series: $('#stat-series').textContent, titles: DATA.total.toLocaleString(), date: fmtDate(DATA.exported) });
   }
 
   // ---------- the menu on a narrow screen: over the page, which waits underneath ----------
   // Not a <dialog>: the list may go on filling in behind it.
   new ResizeObserver(() => document.documentElement.style.setProperty('--bar', $('.topbar').offsetHeight + 'px')).observe($('.topbar'));   // it grows when the name of the view wraps
   const longTables = new Set();   // in Stats
-  const drawer = matchMedia('(max-width: 860px)');
-  function openMenu() {
-    $('#menu').classList.add('shown'); $('#menu-open').setAttribute('aria-expanded', 'true'); $('#main').inert = true;
-    $('#menu').setAttribute('role', 'dialog'); $('#menu').setAttribute('aria-modal', 'true');
-    ($('.shell').classList.contains('bare') ? $('#to-settings') : $('#views [aria-current]')).focus();
-  }
-  function closeMenu(to) {
-    if (!$('#menu').classList.contains('shown')) return;
-    $('#menu').classList.remove('shown'); $('#menu-open').setAttribute('aria-expanded', 'false'); $('#main').inert = false;
-    $('#menu').removeAttribute('role'); $('#menu').removeAttribute('aria-modal');
-    if (to) to.focus({ preventScroll: true });
-  }
-  drawer.addEventListener('change', () => closeMenu());
+  const sideMenu = menuDrawer(() => $('.shell').classList.contains('bare') ? $('#to-settings') : $('#views [aria-current]'));
   function showView(id) {
-    chosen = true; filter = id; closeMenu($('#view')); render(); scrollTo({ top: 0, behavior: 'instant' });
+    chosen = true; filter = id; sideMenu.close($('#view')); render(); scrollTo({ top: 0, behavior: 'instant' });
   }
 
   // ---------- saving ----------
@@ -769,8 +753,6 @@ __PAGE_STATS__
     if (mk) { toggleMark(mk.dataset.key, Number(mk.dataset.mark)); return; }
     const view = e.target.closest('[data-filter]');
     if (view) { showView(view.dataset.filter); return; }
-    if (e.target.closest('#menu-open')) { openMenu(); return; }
-    if (e.target.closest('#menu-close, #scrim')) { closeMenu($('#menu-open')); return; }
     if (e.target.closest('#clear')) { q = $('#q').value = ''; genre = $('#genre').value = ''; render(); $('#q').focus(); return; }
     const nar = e.target.closest('[data-narrow]');
     if (nar) { narrow = nar.dataset.narrow; render(); return; }
@@ -795,7 +777,7 @@ __PAGE_STATS__
     }
     const give = e.target.closest('[data-give]');
     if (give) { const { s, v } = itemOf(give.dataset.of); giving.open(s.books.find(b => b.a === give.dataset.give), v.own); return; }
-    if (e.target.closest('#keys-open')) { closeMenu($('#menu-open')); showKeys(); return; }
+    if (e.target.closest('#keys-open')) { sideMenu.close($('#menu-open')); showKeys(); return; }
     if (e.target.closest('#retry')) { pull(); return; }
     if (e.target.closest('#fold')) { $('#fold').setAttribute('aria-expanded', String($('.wrap').classList.toggle('unfolded'))); return; }
     if (e.target.closest('#select')) { selecting = !selecting; picked.clear(); $('#bulk-action').value = ''; render(); return; }
@@ -879,12 +861,7 @@ __PAGE_STATS__
   $('#keys').addEventListener('close', () => { const row = keysFrom && $(`#list .row[data-key="${CSS.escape(keysFrom)}"]`); if (row) goTo(row); });
   $('#keys').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });   // beside the box
   document.addEventListener('keydown', e => {
-    if ($('#menu').classList.contains('shown')) {
-      if (e.key === 'Escape') closeMenu($('#menu-open'));
-      const stops = $$('#menu :is(a, button)').filter(b => b.getClientRects().length), last = stops[stops.length - 1];
-      if (e.key === 'Tab' && document.activeElement === (e.shiftKey ? stops[0] : last)) { e.preventDefault(); (e.shiftKey ? last : stops[0]).focus(); }
-      return;
-    }
+    if (sideMenu.key(e)) return;
     if (sorter.open) { sorter.key(e, keyAction(e, { typing: false, letters: LETTERS })); return; }
     if ($('#status').open || $('#give-back').open) return;
     if ($('#keys').open) { if (e.key === '?') { e.preventDefault(); $('#keys').close(); } return; }
@@ -957,9 +934,8 @@ __PAGE_STATS__
   $$('[data-name]').forEach(el => { el.textContent = { first: FIRST.name, second: SECOND && SECOND.name, other: OTHER }[el.dataset.name]; });
   if (THEM) { $('#bulk-theirs').textContent = `${OTHER}’s`; $('#bulk-nottheirs').textContent = `Take off ${OTHER}’s shelf`; }
   $('#who-keys').innerHTML = [...Object.keys(LETTERS).map(k => [k, `${esc(LETTERS[k].name)}’s${THEM ? ' too' : ''}`]), ...(THEM ? [['b', 'Both']] : []), ['u', 'Not mine']].map(([k, text]) => `<dt><kbd>${esc(k)}</kbd></dt><dd>${text}</dd>`).join('');
-  const home = r => r.id === DATA.viewer ? './' : './?shelf=' + encodeURIComponent(r.id);
   function places() {
-    const html = THEM ? READERS.map(r => `<a href="${home(r)}"${r.id === ME ? ' aria-current="page"' : ''}>${r.id === DATA.viewer ? 'My shelf' : esc(r.name) + '’s shelf'}</a>`).join('') : '';
+    const html = placesHtml(READERS, { shelf: ME, viewer: DATA.viewer }, esc);
     if ($('#places').dataset.html !== html) $('#places').innerHTML = $('#places').dataset.html = html;   // keeps the focus on a link
     const failed = DATA.sync.state === 'failed' && DATA.sync.why === 'signin', ids = failed && !DATA.lost.includes(READERS[0].id) ? [READERS[0].id, ...DATA.lost] : DATA.lost, lost = ids.length > 0;
     $('#to-settings').classList.toggle('bad', lost); $('#to-settings').textContent = lost ? 'Settings: Amazon sign-in lost' : 'Settings';
@@ -967,12 +943,18 @@ __PAGE_STATS__
     $('#lost').hidden = !lost || failed && (DATA.sync.first || $('#kindle-text').classList.contains('bad'));   // the line of the sync says it already
   }
   places(); $('#views').innerHTML = menuHtml(GROUPS, esc);
+  if (DATA.viewer !== ME) $('#to-settings').href = 'settings?shelf=' + encodeURIComponent(ME);   // its menu stays with this shelf
   if (DATA.viewer && DATA.viewer !== ME) { $('.shell').classList.add('theirs'); $('#whose').hidden = false; $('#whose').textContent = `${READERS.find(r => r.id === ME).name}’s`; $('#other-shelf').hidden = false; $('#other-shelf').innerHTML = `This is <b>${esc(READERS.find(r => r.id === ME).name)}’s</b> shelf. “Mine” here means theirs, not yours. <a href="./">Back to my shelf</a>`; }
   if (DATA.shared) $('#how-read').textContent = 'You share one Amazon account, so where somebody is in a book, and what Amazon marks as read, is not used: Amazon does not say whose it is. What you have finished, and where you stopped, is what you enter';
   function stats() { $('#stat-titles').textContent = DATA.total.toLocaleString(); $('#stat-date').textContent = fmtDate(DATA.exported); $('#stats').hidden = !DATA.total; }
   stats();
   $('#new-books').addEventListener('click', () => again ? kindle.readAgain() : kindle.getBooks());
+  const asked = askedView(location.search, GROUPS), help = new URLSearchParams(location.search).has('help');   // from the menu in Settings
+  if (asked) { filter = asked; chosen = true; }
+  if (asked || help) history.replaceState(history.state, '', shelfLink({ shelf: ME, viewer: DATA.viewer }));   // loading the page again must not go back to it
   startFilter(); render();
+  if (help) showKeys();
+  takeKeys(window);
   pull();
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') pull();

@@ -35,14 +35,22 @@ def genre_for(genre):
 DONE = 95   # percent; a place is a guess, and books end before their last page
 FORMATS = {'K': 'Kindle', 'A': 'audio', 'H': 'print'}
 
+def plain(text): return re.sub(r'\W+', ' ', text.lower()).strip()
+
+def bare_title(b):
+    """Without the publisher or narrator some audiobooks have behind it: "Emma [Tantor]", by "..., Tantor Audio".
+    Anything else in brackets may be what tells two books apart."""
+    named = re.fullmatch(r'(.+?)\s*\[(.+)\]\s*', b['t'])
+    credits = [plain(c) for c in re.split('[;,]', b.get('au') or '')[1:]]
+    return named[1] if named and any(f'{c} '.startswith(f'{plain(named[2])} ') for c in credits) else b['t']
+
 def editions(books, by, dead):
     """[[main, other, ...]]: the Kindle, audio and print edition of one book are separate items at Amazon. Together
     when the whole title and the first author agree ("Vol 1-3" is not "Vol 1-5") and nobody filed them apart."""
-    plain = lambda t: re.sub(r'\W+', ' ', t.lower()).strip()
     groups = collections.OrderedDict()
     for b in books:
         author = plain(re.split('[;,]', b.get('au') or '')[0])
-        groups.setdefault((plain(b['t']), author) if author else b['a'], []).append(b)
+        groups.setdefault((plain(bare_title(b)), author) if author else b['a'], []).append(b)
     for g in groups.values():
         if len({tuple(by[b['a']]) for b in g if b['a'] in by}) > 1: yield from ([b] for b in g)
         else: yield sorted(g, key=lambda b: (b.get('bd', 'K') != 'K', b['a'] in dead))

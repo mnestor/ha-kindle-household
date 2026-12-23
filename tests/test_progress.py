@@ -86,6 +86,12 @@ class Show(Case):
         db.put(self.data, 'pages', {'ann': {'owner': 'Ann', 'total': 0, 'exported': '', 'series': [], 'standalone': [], 'recs': [], 'dead': {}}})   # it wrote the name there
         self.assertIn('"owner":"ann"', pages.shelf_page(self.data, 'ann', 'ann'))
 
+    def test_settings_has_the_same_menu_as_the_shelves(self):
+        for name in ('tracker', 'settings'):
+            page = pages.template(name)
+            for part in ('<nav class="menu" id="menu"', 'id="views"', 'id="scrim"', 'id="menu-open"', 'function menuDrawer('): self.assertIn(part, page, name)
+            self.assertNotIn('__MENU__', page)
+
     def test_the_shelf_knows_whose_sign_in_was_lost(self):
         accounts.note(self.data, 'ann', True); accounts.note(self.data, 'ben', False)
         db.put(self.data, 'pages', {'ann': {'owner': 'ann', 'total': 0, 'exported': '', 'series': [], 'standalone': [], 'recs': [], 'dead': {}}})
