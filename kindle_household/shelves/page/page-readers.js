@@ -33,7 +33,7 @@ function shelfChange(marks, key, x, action, me) {
 }
 
 // The buttons that make sense now. v: from standing()
-const readerChoices = v => !v.apart ? [['ignore', 'Not mine']] : [['mine', v.own ? 'Mine too' : 'Mine'], v.ignored ? ['later', 'Sort it later'] : ['ignore', 'Ignore']];
+const readerChoices = v => !v.apart ? [['ignore', 'Ignore']] : [['mine', v.own ? 'Mine too' : 'Mine'], v.ignored ? ['later', 'Sort it later'] : ['ignore', 'Ignore']];
 // For the borrowed list: a button that lets go of something has no business next to Return.
 const claimChoices = v => readerChoices(v).filter(([does]) => does === 'mine');
 const readBy = (own, { me, other }) => own === 'both' ? `you and ${other}` : own === me ? 'you' : own ? other : 'nobody yet';

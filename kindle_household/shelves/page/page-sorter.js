@@ -63,9 +63,7 @@ function createSorter({ box, sheet, card, about, isBook, isOpen, exists, states,
     setTimeout(() => show(said), calm.matches ? 0 : 170);
   }
   function previous() { settle(); if (browsing && !leaving) { queue.go(-1); show(''); } }
-  // Looking through their own books, a careless swipe must not take one off the shelf. The button does.
-  const stays = side => side === 'left' && browsing && states(queue.key).includes('mine');
-  const swipe = side => side === 'down' ? previous() : stays(side) ? settle() : act(side === 'up' ? 'skip' : sides[side], side);
+  const swipe = side => side === 'down' ? previous() : act(side === 'up' ? 'skip' : sides[side], side);
   const settle = () => { const el = $('.sort-card'); if (el) { el.classList.remove('moving'); el.style.transform = ''; el.dataset.side = ''; } };
 
   function back() {
@@ -86,7 +84,7 @@ function createSorter({ box, sheet, card, about, isBook, isOpen, exists, states,
   stage.addEventListener('pointermove', e => {
     if (!from) return;
     const to = moved(e), el = $('.sort-card'), side = swipeSide({ ...to, ms: Infinity });   // what letting go here would do
-    if (side === 'down' && !browsing || stays(side)) { settle(); return; }
+    if (side === 'down' && !browsing) { settle(); return; }
     el.classList.add('moving');
     el.style.transform = `translate(${to.dx}px, ${browsing ? to.dy : Math.min(to.dy, 0)}px) rotate(${to.dx / 25}deg)`;
     el.dataset.side = side || ''; if (side) $('.sort-side').textContent = NAMES[side];

@@ -116,7 +116,7 @@ A new book was announced or came out. It goes away again when you mark it finish
 
 ### Why is a book on my shelf that I never took?
 
-It is on one of your devices, so the app put it there for you. Press *Not mine* if you do not read it, and it does not come back. If many books are wrong, the device may be somebody else's: look under *Settings*, *Kindles, phones and tablets*. [How it works](../kindle_household/DOCS.md#say-what-is-yours).
+It is on one of your devices, so the app put it there for you. Press *Ignore* if you do not read it, and it does not come back. If many books are wrong, the device may be somebody else's: look under *Settings*, *Kindles, phones and tablets*. [How it works](../kindle_household/DOCS.md#say-what-is-yours).
 
 ### Can I sort the other reader's books for them?
 

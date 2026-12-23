@@ -25,11 +25,11 @@ Everybody sorts for themselves, and never for somebody else. For each series or 
 - **Nobody's yet**: nobody has taken it. New books start here.
 - **Undecided**: somebody else reads it, and you have not said whether you do too.
 
-**What is on your Kindle is put on your shelf for you**, as most books only get there when somebody sends them. That goes for every Kindle, phone and tablet that is yours under *Settings*, also for a book somebody else has taken already. For a book of a series, the whole series is taken. It happens each time the library is read, once for each book, so what you say about it afterwards stands: *Ignore* it, or press *Not mine*, and it stays away. What you had ignored or hidden before is left alone.
+**What is on your Kindle is put on your shelf for you**, as most books only get there when somebody sends them. That goes for every Kindle, phone and tablet that is yours under *Settings*, also for a book somebody else has taken already. For a book of a series, the whole series is taken. It happens each time the library is read, once for each book, so what you say about it afterwards stands: *Ignore* it, and it stays away. What you had ignored or hidden before is left alone.
 
 **Sort one by one** shows them one at a time, which is quickest on a phone: swipe right for *Mine*, left for *Ignore*, up to skip it for now. **Select several** does many at once. When you start, that is the quickest way through *Undecided*: take the few you read, then select all the rest and ignore them.
 
-**Ignored** things are under *Put away*. They are in none of your collections and nobody else notices. *Sort it later* brings one back to the list, and *Mine* takes it. *Not mine* on something of yours ignores it too.
+**Ignored** things are under *Put away*. They are in none of your collections and nobody else notices. *Sort it later* brings one back to the list, and *Mine* takes it. You can ignore something of yours too: open it and press *Ignore*, press its status, or swipe left on a phone. That takes it off your shelf and clears its status. *Undo* brings both back.
 
 The list at the top of the menu opens the other reader's shelf. You can look at it, but not change it. **Mine too** there puts a series or book on your own as well.
 

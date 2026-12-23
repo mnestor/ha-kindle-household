@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.4
+
+- Swiping left on a phone ignores your own series and books too, such as a paused one. *Undo* brings it back with its status.
+- Taking something off your shelf is called *Ignore* everywhere. On a larger screen it was called *Not mine*.
+
 ## 0.5.3
 
 - A Kindle, phone or tablet belongs to the reader whose Amazon account it is in, without being told. What you chose in *Settings* stays.

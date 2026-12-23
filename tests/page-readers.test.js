@@ -53,7 +53,7 @@ test('where something stands for one reader', () => {
 });
 test('the buttons are about whoever presses them', () => {
   const text = (own, mark) => readerChoices(standing(own, 'ann', mark || {})).map(([, t]) => t);
-  assert.deepEqual([text(''), text('ann'), text('ben'), text('both')], [['Mine', 'Ignore'], ['Not mine'], ['Mine too', 'Ignore'], ['Not mine']]);
+  assert.deepEqual([text(''), text('ann'), text('ben'), text('both')], [['Mine', 'Ignore'], ['Ignore'], ['Mine too', 'Ignore'], ['Ignore']]);
   assert.deepEqual(text('ben', { ignored: true }), ['Mine too', 'Sort it later']);
   const who = { me: 'ann', other: 'Ben' };
   assert.deepEqual(['', 'ann', 'ben', 'both'].map(own => readBy(own, who)), ['nobody yet', 'you', 'Ben', 'you and Ben']);
