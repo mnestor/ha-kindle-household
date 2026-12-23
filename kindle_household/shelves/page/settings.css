@@ -1,0 +1,22 @@
+  .settings { max-width: 640px; }
+  .settings header { padding-block: 28px 12px; }
+  .settings h1 { font-family: var(--font-display); font-size: clamp(26px, 4vw, 36px); letter-spacing: -.02em; line-height: 1.05; margin: 0 0 8px; }
+  .settings h2, .settings h3 { font-family: var(--font-display); font-size: 19px; margin: 0 0 10px; }
+  .card { display: block; margin: 0 0 14px; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+  .card p { margin: 0 0 10px; }
+  .dim { color: var(--muted); font-weight: 400; }
+  .bad { color: var(--amber); font-weight: 700; } .good { color: var(--accent); font-weight: 700; }
+  .line { margin: 0 0 12px; } .line label, .reader details label, legend { display: block; margin-bottom: 4px; font-weight: 700; font-size: 14px; }
+  .line input, .reader select { display: block; width: 100%; min-height: 40px; padding: 7px 10px; font-size: 16px; font-weight: 400; background: var(--ground); border: 1px solid var(--line-strong); border-radius: var(--radius); }
+  .reader select { margin-top: 4px; } .reader details label { margin-top: 12px; }
+  .pair { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 12px; }
+  .check { display: flex; gap: 10px; align-items: center; min-height: 40px; } .check input { width: 18px; height: 18px; flex: none; accent-color: var(--accent); }
+  .radios { display: flex; flex-wrap: wrap; gap: 0 20px; margin: 0 0 12px; padding: 0; border: 0; } .radios legend { margin: 0; }
+  .do { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  .settings .btn { min-height: 40px; padding: 6px 14px; font-size: 15px; }
+  summary { cursor: pointer; padding: 6px 0; font-weight: 700; } .reader details { margin-top: 10px; } .reader summary { font-weight: 400; color: var(--muted); }
+  .steps { margin: 0 0 12px; padding: 14px; border-radius: var(--radius); background: var(--accent-soft); }
+  .code { font-family: var(--font-mono); font-size: 34px; font-weight: 600; letter-spacing: .12em; user-select: all; overflow-wrap: anywhere; }
+  .who-is { font-family: var(--font-display); font-size: 24px; font-weight: 700; overflow-wrap: anywhere; }
+  dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 16px; align-items: center; } dd { margin: 0; overflow-wrap: anywhere; }
+  @media (pointer: coarse) { .settings .btn, .line input, .reader select, .check, summary { min-height: 44px; } summary { display: list-item; padding: 10px 0; } }

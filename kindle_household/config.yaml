@@ -1,0 +1,22 @@
+name: Kindle household
+version: "0.1.0"
+slug: kindle_household
+description: Kindle household management. Which series are whose, what comes next, and what is borrowed
+url: https://github.com/mnestor/ha-kindle-household
+arch:
+  - amd64
+  - aarch64
+startup: application
+boot: auto
+init: false
+stage: experimental
+ingress: true
+ingress_port: 8099
+ingress_stream: true
+panel_icon: mdi:bookshelf
+panel_title: Kindle
+panel_admin: false
+# The database must not be written to while it is copied.
+backup: cold
+discovery:
+  - kindle_household

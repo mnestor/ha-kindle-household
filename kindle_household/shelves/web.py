@@ -1,0 +1,162 @@
+"""The pages and their API. Home Assistant is in front: it signs people in and says who they are.
+
+  GET    /                     the shelf of whoever is asking; ?shelf=<reader> another one
+  GET    /settings             the Settings page
+  GET    /api/state/<reader>   -> {"overrides": {...}, "updatedAt": "..."}
+  PATCH  /api/state/<reader>   <- {"changes": {series: {field: value or null}}} -> the new state; anything left out stays
+  GET    /api/page/<reader>    -> the data of that page, after the pages were made again
+  GET    /api/elsewhere/<reader>  -> what only somebody else reads, for the search
+  GET    /api/kindle           -> how the Kindle collections and the search for new books are doing (marks.kindle)
+  PATCH  /api/kindle           <- {"want": "books"}   get new books now; 429 right after the last time
+  PATCH  /api/kindle           <- {"return": asin, "sure": bool}   give a borrowed book back; 409 while another one is going
+  GET    /api/settings, PATCH /api/settings   see settings.py
+  POST   /api/database         a database file to put in the place of this one
+  GET    /health
+
+Everything but /health only from Home Assistant's ingress. The integration has a port of its own, with a key.
+This process cannot read the Amazon sign-ins; what needs them is asked of app.py through files in DIR/marks.
+"""
+import hmac, json, os, re, socket, threading, time, urllib.parse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from . import counts, db, marks, pages, settings, upload
+
+PORT, INTEGRATION_PORT = 8099, 8098
+INGRESS = '172.30.32.2'   # the address Home Assistant's ingress always comes from
+MAX_BYTES, MAX_DATABASE = 512 * 1024, 15 * 1024 * 1024   # ingress takes 16 MB at most
+AGAIN = 120   # seconds between two searches for new books: each is a few dozen requests to Amazon
+ASIN = re.compile(r'^[A-Z0-9]{10}\Z')
+
+class Refused(Exception):
+    def __init__(self, code, message): super().__init__(message); self.code = code
+
+def new_books(data):
+    now = marks.kindle(data)
+    if now['what'] != 'books' or now['state'] not in ('waiting', 'running'):
+        if time.time() - now['books_at'] < AGAIN: raise Refused(429, 'just looked for new books; try again in two minutes')
+        marks.ask(data, marks.BOOKS)
+    return marks.kindle(data)
+
+class Base(BaseHTTPRequestHandler):
+    server_version, sys_version = 'shelves', ''
+    data = None   # set by serve()
+
+    def reply(self, code, body, kind='application/json'):
+        body = body.encode() if isinstance(body, str) else json.dumps(body, ensure_ascii=False).encode()
+        self.send_response(code)
+        for name, value in (('Content-Type', kind), ('Content-Length', str(len(body))), ('Cache-Control', 'no-store'), ('X-Content-Type-Options', 'nosniff')): self.send_header(name, value)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def answer(self, work):
+        try: self.reply(*work())
+        except Refused as e: self.reply(e.code, {'error': str(e)})
+        except settings.NotAllowed as e: self.reply(403, {'error': str(e)})
+        except ValueError as e: self.reply(400, {'error': str(e)})
+        except Exception:
+            self.reply(500, {'error': 'Something went wrong. The log of the app says more.'}); raise
+
+    def raw(self, most=MAX_BYTES):
+        n = int(self.headers.get('Content-Length') or 0)
+        if not 0 < n <= most: raise Refused(413, f'This is too big: {most // 1024 // 1024} MB is the most.' if n > MAX_BYTES else 'body size')
+        return self.rfile.read(n)
+
+    def body(self):
+        doc = json.loads(self.raw())
+        if not isinstance(doc, dict): raise ValueError('expected an object')
+        return doc
+
+    def do_GET(self): self.answer(lambda: self.route('GET'))
+    def do_PATCH(self): self.answer(lambda: self.route('PATCH'))
+    def do_POST(self): self.answer(lambda: self.route('POST'))
+
+    def log_message(self, fmt, *args):
+        # Refusals only: the address holds nothing secret, but every row somebody opens is nobody's business.
+        if len(args) > 1 and str(args[1]) >= '400': super().log_message(fmt, *args)
+
+class Pages(Base):
+    ingress, integration = INGRESS, None
+
+    def viewer(self):
+        """Who is asking, as Home Assistant says. Remembered by name, so Settings can offer them."""
+        id = self.headers.get('X-Remote-User-Id')
+        if not id: raise Refused(403, 'Home Assistant did not say who you are. Update Home Assistant, then open the app again.')
+        name = self.headers.get('X-Remote-User-Display-Name') or self.headers.get('X-Remote-User-Name') or 'Somebody'
+        name = name.encode('latin-1', 'replace').decode('utf-8', 'replace')   # the server reads headers as latin-1
+        if db.table(self.data, 'users').get(id) != name: db.put(self.data, 'users', {id: name})
+        return {'id': id, 'name': name, 'admin': 'system-admin' in (self.headers.get('X-Remote-User-Groups') or '').split(',')}
+
+    def reader(self, id):
+        if id not in marks.ids(self.data): raise Refused(404, 'not found')
+        return id
+
+    def route(self, method):
+        url = urllib.parse.urlsplit(self.path); parts = url.path.strip('/').split('/')
+        if url.path == '/health': return 200, {'ok': True}
+        if self.client_address[0] != self.ingress: raise Refused(403, 'Open it in Home Assistant.')
+        viewer = self.viewer()
+        work = {('GET', ''): lambda: self.shelf(viewer, urllib.parse.parse_qs(url.query).get('shelf', [None])[0]), ('GET', 'settings'): lambda: self.settings_page(viewer),
+                ('GET', 'api/kindle'): lambda: marks.kindle(self.data), ('PATCH', 'api/kindle'): self.kindle,
+                ('GET', 'api/settings'): lambda: settings.show(self.data, viewer, self.integration), ('PATCH', 'api/settings'): lambda: self.change_settings(viewer),
+                ('POST', 'api/database'): lambda: self.database(viewer),
+                ('GET', 'api/state'): lambda: self.marked(marks.state(self.data, self.reader(parts[2]))), ('PATCH', 'api/state'): lambda: self.mark(self.reader(parts[2])),
+                ('GET', 'api/page'): lambda: self.made('pages', self.reader(parts[2])), ('GET', 'api/elsewhere'): lambda: self.made('elsewhere', self.reader(parts[2]))}
+        of_one = parts[:2] in (['api', 'state'], ['api', 'page'], ['api', 'elsewhere'])
+        does = work.get((method, '/'.join(parts[:2]))) if len(parts) == (3 if of_one else len(parts[:2])) else None
+        if not does: raise Refused(404, 'not found')
+        out = does()
+        return (200, out, 'text/html; charset=utf-8') if isinstance(out, str) else (200, out)
+
+    def made(self, table, person): return db.table(self.data, table).get(person) or {'series': [], 'standalone': []}
+
+    def shelf(self, viewer, asked):
+        own = next((p['id'] for p in marks.people(self.data) if p['user'] == viewer['id']), None)
+        person = self.reader(asked) if asked else own
+        page = person and pages.shelf_page(self.data, person, own)
+        return page or self.settings_page(viewer)   # which says what is missing first
+
+    def settings_page(self, viewer): return pages.fill('settings', 'Settings', doc=settings.show(self.data, viewer, self.integration))
+
+    def mark(self, person):
+        doc = self.body()
+        if set(doc) - {'changes'}: raise ValueError('changes')
+        return self.marked(marks.change(self.data, person, doc.get('changes', {})))
+
+    def marked(self, state): return {k: state[k] for k in ('overrides', 'updatedAt')}   # not the settings: an email address is for Settings
+
+    def kindle(self):
+        doc = self.body()
+        if doc == {'want': 'books'}: return new_books(self.data)
+        asin, sure = doc.pop('return', None), doc.pop('sure', False)
+        if doc or not isinstance(asin, str) or not ASIN.match(asin) or not isinstance(sure, bool): raise ValueError('return: a book, or want: books')
+        if marks.kindle(self.data)['returning']: raise Refused(409, 'one book at a time')
+        marks.ask_return(self.data, asin, sure)
+        return marks.kindle(self.data)
+
+    def change_settings(self, viewer):
+        settings.change(self.data, self.body(), viewer)
+        return settings.show(self.data, viewer, self.integration)
+
+    def database(self, viewer):
+        if not viewer['admin']: raise settings.NotAllowed(settings.CLOSED)
+        return upload.take(self.data, self.raw(MAX_DATABASE))
+
+class Integration(Base):
+    key = None
+
+    def route(self, method):
+        if not hmac.compare_digest((self.headers.get('Authorization') or '').encode('latin-1', 'replace'), f'Bearer {self.key}'.encode()): raise Refused(401, 'wrong key')
+        if (method, self.path) == ('GET', '/state'): return 200, counts.state(self.data)
+        if (method, self.path) == ('POST', '/new-books'): return 200, new_books(self.data)
+        raise Refused(404, 'not found')
+
+def servers(data, key, host='0.0.0.0', port=PORT, integration_port=INTEGRATION_PORT, ingress=INGRESS):
+    where = {'host': socket.gethostname(), 'port': integration_port, 'key': key}
+    return [ThreadingHTTPServer((host, port), type('Pages', (Pages,), {'data': data, 'ingress': ingress, 'integration': where})),
+            ThreadingHTTPServer((host, integration_port), type('Integration', (Integration,), {'data': data, 'key': key}))]
+
+def serve(data):
+    marks.ids(data)   # now, so a database that cannot be opened stops the start instead of the first page
+    page, integration = servers(data, os.environ['SHELVES_KEY'], ingress=os.environ.get('SHELVES_INGRESS', INGRESS), port=int(os.environ.get('SHELVES_PORT', PORT)),
+                                integration_port=int(os.environ.get('SHELVES_INTEGRATION_PORT', INTEGRATION_PORT)))
+    threading.Thread(target=integration.serve_forever, daemon=True).start()
+    page.serve_forever()

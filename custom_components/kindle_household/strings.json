@@ -1,0 +1,47 @@
+{
+  "config": {
+    "step": {
+      "confirm": {
+        "title": "Kindle household",
+        "description": "Add the book counts of the Kindle household app to Home Assistant?"
+      },
+      "user": {
+        "title": "Kindle household",
+        "description": "Home Assistant finds the app by itself when it is installed and running. If it did not, open Kindle in the sidebar, then Settings, then \"Home Assistant integration by hand\", and copy what it shows.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "key": "Key"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "The app does not answer. Check that it is running.",
+      "invalid_auth": "The app does not accept this key. Copy it again from its Settings page."
+    },
+    "abort": {
+      "already_configured": "Kindle household is set up already."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "sign_in": { "name": "Amazon sign-in" }
+    },
+    "button": {
+      "new_books": { "name": "Get new books" }
+    },
+    "sensor": {
+      "reading": { "name": "Reading now" },
+      "borrowed": { "name": "Borrowed" },
+      "next_out": { "name": "Next book out" },
+      "caught_up": { "name": "Caught up" },
+      "finished": { "name": "Finished" },
+      "paused": { "name": "Paused" },
+      "next_release": { "name": "Next release" },
+      "loans": { "name": "Loans in use" },
+      "titles": { "name": "Library" },
+      "unfiled": { "name": "Unfiled" },
+      "last_sync": { "name": "Last sync" }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "entity": {
+    "button": { "new_books": { "default": "mdi:book-refresh" } },
+    "sensor": {
+      "reading": { "default": "mdi:book-open-variant" },
+      "borrowed": { "default": "mdi:book-clock" },
+      "next_out": { "default": "mdi:book-arrow-right" },
+      "caught_up": { "default": "mdi:book-check" },
+      "finished": { "default": "mdi:flag-checkered" },
+      "paused": { "default": "mdi:pause-circle-outline" },
+      "next_release": { "default": "mdi:calendar-star" },
+      "loans": { "default": "mdi:book-multiple" },
+      "titles": { "default": "mdi:bookshelf" },
+      "unfiled": { "default": "mdi:tray-full" },
+      "last_sync": { "default": "mdi:sync" }
+    }
+  }
+}

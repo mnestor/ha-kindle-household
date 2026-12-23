@@ -1,0 +1,98 @@
+<title>__TITLE__</title>
+<style>
+__PAGE_CSS__
+__SETTINGS_CSS__</style>
+<div class="wrap settings">
+  <header><h1>Settings</h1><nav class="places" id="places" aria-label="Shelves"></nav></header>
+  <p class="bad" id="problem" role="alert" hidden></p>
+  <div id="intro"></div><div id="trouble"></div><div id="readers"></div><div id="emails"></div><div id="collections"></div><div id="mail"></div><div id="more"></div>
+</div>
+<script type="application/json" id="settings-data">__DATA__</script>
+<script>
+__PAGE_SETTINGS__
+(function () {
+  const $ = (s, el) => (el || document).querySelector(s), $$ = (s, el) => [...(el || document).querySelectorAll(s)];
+  let doc = JSON.parse($('#settings-data').textContent), timer = null;
+  const drawn = {};
+
+  // A part somebody is typing in stays as it is until it is saved.
+  const typedIn = el => $$('input, select', el).some(i => i.type === 'file' ? i.files.length : ['checkbox', 'radio'].includes(i.type) ? i.checked !== i.defaultChecked : i.matches('input') && i.value !== i.defaultValue);
+  function draw(saved) {
+    for (const [name, html] of Object.entries(settingsParts(doc, Date.now() / 1000))) {
+      const box = document.getElementById(name);
+      if (name === saved) delete drawn[name]; else if (drawn[name] === html || typedIn(box)) continue;
+      const open = $$('details', box).map(d => d.open), at = document.activeElement, focus = box.contains(at) && (at.id ? '#' + CSS.escape(at.id) : at.dataset.do && `[data-do="${at.dataset.do}"][data-of="${CSS.escape(at.dataset.of || '')}"]`);
+      box.innerHTML = drawn[name] = html;
+      $$('details', box).forEach((d, i) => { if (open[i] != null && open.length === $$('details', box).length) d.open = open[i]; });
+      const again = focus && $(focus, box); if (again) again.focus({ preventScroll: true });
+    }
+    $('#places').innerHTML = !doc.library ? '' : doc.readers.map(r => `<a href="${r.you ? './' : './?shelf=' + encodeURIComponent(r.id)}">${r.you ? 'My shelf' : escHtml(r.name) + '’s shelf'}</a>`).join('');
+    clearTimeout(timer);
+    if (mustLook(doc)) timer = setTimeout(look, doc.connect && GOING.includes(doc.connect.state) ? 2000 : 10000);
+  }
+  async function talk(path, how) {
+    let r, answer;
+    try { r = await fetch('api/' + path, { cache: 'no-store', ...how }); answer = await r.json(); } catch (e) { throw new Error('Home Assistant could not be reached. Nothing was changed. Try again.'); }
+    if (!r.ok) throw new Error(answer.error || 'That did not work. Try again.');
+    return answer;
+  }
+  async function look() {
+    try { doc = await talk('settings'); draw(); } catch (e) { timer = setTimeout(look, 10000); }   // the connection may only be away for a moment
+  }
+  // el: what was pressed; the answer appears next to it.
+  async function change(what, el, part, said = 'Saved') {
+    const card = el.closest('form, .card'), pressed = card && $('button[type=submit]', card);
+    $('#problem').hidden = true; el.disabled = true; if (pressed) pressed.disabled = true;
+    try {
+      doc = await talk('settings', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(what) });
+      draw(part); tell(part, card && card.dataset.form, said); return true;
+    } catch (e) {
+      const told = card && $('.told', card);
+      if (told) { told.textContent = e.message; told.className = 'told bad'; } else { $('#problem').textContent = e.message; $('#problem').hidden = false; $('#problem').scrollIntoView({ block: 'nearest' }); }
+      el.disabled = false; if (pressed) pressed.disabled = false;
+      return false;
+    }
+  }
+  function tell(part, form, text) {
+    const told = $(form ? `form[data-form="${form}"] .told` : `#${part} .told`); if (!told) return;
+    told.textContent = text; told.className = 'told good'; setTimeout(() => { if (told.textContent === text) told.textContent = ''; }, 4000);
+  }
+  // Where Home Assistant shows this app: this page itself has an address that changes.
+  const place = () => { try { return top.location.origin + top.location.pathname; } catch (e) { return ''; } };
+
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-do]'); if (!b) return;
+    const of = b.dataset.of, does = b.dataset.do;
+    if (does === 'start') change({ connect: { person: of, do: 'start' } }, b, 'readers');
+    else if (does === 'confirm' || does === 'cancel') change({ connect: { person: of, do: does, id: doc.connect.id } }, b, 'readers');
+    else if (does === 'me') change({ me: of }, b, 'readers').then(ok => { if (ok && doc.library) location.href = './'; });
+    else if (does === 'leave') change({ leave: of }, b, 'readers');
+    else if (does === 'show-key') { $('.key').hidden = false; b.remove(); }
+    else if (does === 'test-mail') { const to = (doc.readers.find(r => r.you) || {}).email || doc.mail.to || doc.mail.from; change({ test_mail: to }, b, null, '').then(ok => { b.disabled = false; $('#mail [type=submit]').disabled = false; if (ok) tell('mail', 'mail', `Sent to ${to}`); }); }
+  });
+  document.addEventListener('change', e => {
+    const el = e.target;
+    if (el.dataset.switch) change({ [el.dataset.switch]: el.checked }, el, 'collections').then(ok => { if (!ok) el.checked = !el.checked; });
+    else if (el.dataset.field) change({ reader: { id: el.dataset.of, [el.dataset.field]: el.value || null } }, el, 'readers');
+  });
+  document.addEventListener('submit', e => {
+    e.preventDefault();
+    const f = e.target, v = n => f.elements[n].value.trim(), b = e.submitter || $('button[type=submit]', f), me = doc.readers.find(r => r.you);
+    if (f.dataset.form === 'join') change({ join: v('name') }, b, 'readers');
+    else if (f.dataset.form === 'emails') change({ reader: { id: me.id, alerts: f.elements.alerts.checked, email: v('email') } }, b, 'emails');
+    else if (f.dataset.form === 'hardcover') change({ hardcover: v('token') }, b, 'more', v('token') ? 'Saved' : 'Removed');
+    else if (f.dataset.form === 'mail') change({ mail: { host: v('host'), port: Number(v('port')), security: v('security'), from: v('from'), to: v('to'), user: v('user'), link: place(), ...(f.elements.password.value && { password: f.elements.password.value }) } }, b, 'mail');
+    else if (f.dataset.form === 'database') upload(f, b);
+  });
+  async function upload(f, b) {
+    const told = $('.told', f), file = f.elements.file.files[0]; told.className = 'told';
+    told.textContent = 'Uploading…'; b.disabled = true;
+    try {
+      const got = await talk('database', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
+      f.reset(); doc = await talk('settings'); draw('more'); tell('more', 'database', `Received: ${got.readers.join(' and ')}, ${got.marks} marks.`);
+    } catch (e) { told.textContent = e.message; told.className = 'told bad'; b.disabled = false; }
+  }
+  draw();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') look(); });   // back from amazon.com/code
+})();
+</script>

@@ -1,0 +1,914 @@
+<title>__TITLE__</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+__PAGE_CSS__</style>
+
+<div class="wrap">
+  <p class="other-shelf" id="other-shelf" hidden></p>
+  <header class="top">
+    <div class="brand">
+      <h1>__TITLE__</h1>
+      <nav class="places" id="places" aria-label="Shelves and settings"></nav>
+      <div class="sub"><b id="stat-series">—</b> series across <b id="stat-titles">—</b> Kindle titles · snapshot <b id="stat-date">—</b> · <span class="sync" id="sync"><span class="dot"></span><span id="sync-text">progress saved on this device</span></span> <button class="btn" type="button" id="retry" hidden>Try again</button></div>
+      <div class="kindle"><button class="btn" type="button" id="new-books">Get new books</button><span id="kindle-text" role="status"></span></div>
+    </div>
+    <div class="search">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
+      <input id="q" type="search" placeholder="Search series, book, or author" autocomplete="off" aria-label="Search series, book, or author">
+    </div>
+  </header>
+
+  <div class="tiles" id="tiles">
+    <button class="tile borrow" data-filter="borrow" aria-pressed="false"><span class="num" id="n-borrow">0</span><span class="lbl">Borrowed now</span></button>
+    <button class="tile next" data-filter="next" aria-pressed="false"><span class="num" id="n-next">0</span><span class="lbl">Next book is out</span></button>
+    <button class="tile" data-filter="caught" aria-pressed="false"><span class="num" id="n-caught">0</span><span class="lbl">Caught up</span></button>
+    <button class="tile" data-filter="started" aria-pressed="false"><span class="num" id="n-started">0</span><span class="lbl">Only book 1 so far</span></button>
+  </div>
+
+  <div class="chips" id="chips">
+    <div class="chip-set">
+      <button class="chip" data-filter="all" aria-pressed="true">Reading</button>
+      <button class="chip" data-filter="unfiled" aria-pressed="false">Unfiled <span id="n-unfiled">0</span></button>
+      <button class="chip" data-filter="recs" aria-pressed="false">You might like <span id="n-recs">0</span></button>
+      <button class="chip" data-filter="single" aria-pressed="false">Single books</button>
+    </div>
+    <div class="chip-set" role="group" aria-labelledby="away-name"><span class="set-name" id="away-name">Put away</span>
+      <button class="chip" data-filter="finished" aria-pressed="false">Finished</button>
+      <button class="chip" data-filter="paused" aria-pressed="false">Paused <span id="n-paused">0</span></button>
+      <button class="chip" data-filter="dropped" aria-pressed="false">Dropped</button>
+      <button class="chip" data-filter="hidden" aria-pressed="false">Hidden</button>
+      <button class="chip" data-filter="notmine" aria-pressed="false" id="chip-notmine" data-for="two">Marked <span data-name="other"></span>’s</button>
+    </div>
+    <div class="chip-set">
+      <button class="chip" data-filter="soon" aria-pressed="false">Next one announced</button>
+      <button class="chip" data-filter="deep" aria-pressed="false">3+ books in</button>
+      <button class="chip" data-filter="kindle" aria-pressed="false" data-for="second">On <span data-name="second"></span>’s Kindle now</button>
+      <button class="chip" data-filter="shared" aria-pressed="false" data-for="two"><span data-name="other"></span> reads too</button>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="chips" id="narrow" role="group" aria-label="Narrow Unfiled" hidden>
+      <button class="chip" data-narrow="" aria-pressed="true" data-for="two">All unfiled</button>
+      <button class="chip" data-narrow="no" aria-pressed="false" data-for="two">No sign of <span data-name="second"></span> <span id="n-narrow-no">0</span></button>
+      <button class="chip" data-narrow="yes" aria-pressed="false" data-for="two"><span data-name="second"></span> has had it <span id="n-narrow-yes">0</span></button>
+      <button class="btn go" type="button" id="sorter-open">File one by one</button>
+    </div>
+    <div class="right folded">
+      <label for="genre">Genre</label>
+      <select id="genre"><option value="">All genres</option></select>
+      <label for="sort">Sort</label>
+      <select id="sort">
+        <option value="recent">Recent activity</option>
+        <option value="backlog">Most unread ahead</option>
+        <option value="release">Soonest release</option>
+        <option value="deep">Furthest in</option>
+        <option value="size">Most books owned</option>
+        <option value="title">Title A–Z</option>
+        <option value="author">Author A–Z</option>
+      </select>
+      <label for="group">Group by</label>
+      <select id="group">
+        <option value="">Nothing</option>
+        <option value="author">Author</option>
+        <option value="genre">Genre</option>
+        <option value="kind">What’s next</option>
+      </select>
+    </div>
+    <div class="acts">
+      <button class="btn" type="button" id="fold" aria-expanded="false">Genre and sorting</button>
+      <span class="count" id="count"></span>
+      <button class="btn" type="button" id="select" aria-pressed="false">Select several</button>
+    </div>
+  </div>
+
+  <div class="legend folded">
+    <span><i class="cell have">4</i> have it</span>
+    <span><i class="cell borrow">5</i> borrowed now</span>
+    <span><i class="cell next">6</i> next, not yet grabbed</span>
+    <span><i class="cell gap">3</i> gap</span>
+    <span><i class="cell out">8</i> published, further ahead</span>
+    <span><i class="cell soon">9</i> announced, not out yet</span>
+    <span><i class="cell out rd">7</i> read (you marked it)</span>
+    <span><i class="cell have marker">4</i> finished through here (you set it, or Amazon’s “read” flag)</span>
+  </div>
+
+  <button class="btn quiet keys" type="button" id="keys-open">Keyboard shortcuts <kbd>?</kbd></button>
+  <dialog id="keys" aria-labelledby="keys-title">
+    <h2 id="keys-title">Keyboard shortcuts</h2>
+    <div class="key-sets">
+      <section><h3>Move around</h3><dl><dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Previous, next</dd><dt><kbd>Space</kbd></dt><dd>Open or close the details</dd><dt><kbd>/</kbd></dt><dd>Search</dd><dt><kbd>?</kbd></dt><dd>This list</dd></dl></section>
+      <section><h3>Whose is it</h3><dl id="who-keys"></dl></section>
+      <section><h3>Status</h3><dl><dt><kbd>f</kbd></dt><dd>Finished</dd><dt><kbd>d</kbd></dt><dd>Dropped</dd><dt><kbd>p</kbd></dt><dd>Paused (series only)</dd><dt><kbd>h</kbd></dt><dd>Hide or unhide</dd><dt><kbd>z</kbd></dt><dd>Undo</dd></dl></section>
+      <section><h3>Go to a field</h3><dl><dt><kbd>c</kbd></dt><dd>Where you stopped: book, <kbd>Enter</kbd>, chapter</dd><dt><kbd>g</kbd></dt><dd>Genre</dd><dt><kbd>n</kbd></dt><dd>Note</dd><dt><kbd>Enter</kbd></dt><dd>Save, back to the row</dd><dt><kbd>Esc</kbd></dt><dd>Back without saving</dd></dl></section>
+    </div>
+    <p>They work on the outlined row, or on every ticked row in view in “Select several”.</p>
+    <form method="dialog"><button class="btn">Close</button></form>
+  </dialog>
+  <div class="list" id="list"></div>
+  <dialog id="status" aria-labelledby="status-title"></dialog>
+  <dialog id="give-back" class="sheet" aria-labelledby="return-title"></dialog>
+  <dialog id="sorter" aria-label="File one by one">
+    <div class="sorter-top"><button class="btn" type="button" data-sorter="close">Close</button><span class="sorter-count"></span><button class="btn" type="button" data-sorter="back">Undo</button></div>
+    <div class="sorter-mid">
+      <div class="sorter-stage" tabindex="-1" aria-live="polite"></div>
+      <div class="sorter-rail" role="group" aria-label="Without filing it as somebody’s">
+        <button type="button" data-sorter="finished"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Finished</button>
+        <button type="button" data-sorter="dropped"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Dropped</button>
+        <button type="button" data-sorter="paused"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>Paused</button>
+        <button type="button" data-sorter="hide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6M4 4l16 16"/></svg>Hide</button>
+        <button type="button" data-sorter="up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span>Skip</span></button>
+        <button type="button" data-sorter="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14M5 14h9"/></svg>More</button>
+      </div>
+    </div>
+    <p class="sorter-said" role="status"></p>
+    <div class="sorter-do"><button class="btn" type="button" data-sorter="left" data-for="two">← <span data-name="second"></span></button><button class="btn" type="button" data-sorter="both" data-for="two">Both</button><button class="btn" type="button" data-sorter="right"><span data-name="first"></span> →</button></div>
+  </dialog>
+  <dialog id="about" class="sheet" aria-label="More about it"><div class="about-top"><i class="grip"></i><button class="btn" type="button" data-close>Close</button></div><div class="about-text"></div></dialog>
+  <div class="dock">
+    <button class="btn" type="button" id="to-top" hidden>↑ Top</button>
+    <div class="done-bar" id="done-bar" role="status" hidden><span id="done-text"></span> <button class="btn" type="button" id="undo">Undo</button></div>
+    <div id="bulk" role="group" aria-label="Change what is selected" hidden>
+      <b id="bulk-count" aria-live="polite"></b>
+      <button class="btn" type="button" id="bulk-all">Select all</button>
+      <button class="btn" type="button" id="bulk-none">Clear</button>
+      <span class="apply">
+        <select id="bulk-action" aria-label="What to set">
+          <option value="">Set to…</option>
+          <optgroup label="Who reads it">
+            <option value="mine">Mine</option><option value="theirs" id="bulk-theirs" data-for="two">Theirs</option><option value="both" data-for="two">Both of us</option><option value="notmine">Not mine</option><option value="nottheirs" id="bulk-nottheirs" data-for="two">Not theirs</option>
+            <option value="place">Part of a series…</option>
+          </optgroup>
+          <optgroup label="On this shelf only">
+            <option value="finished">Finished (back when there is a new book)</option><option value="dropped">Dropped (didn’t like it)</option><option value="paused">Paused</option><option value="auto-status">Status: automatic</option>
+            <option value="hide">Hidden (for good)</option><option value="unhide">Not hidden</option>
+          </optgroup>
+        </select>
+        <input id="bulk-series" list="all-series" maxlength="200" autocomplete="off" aria-label="Series" placeholder="Pick a series, or a new name" hidden>
+        <button class="btn" type="button" id="bulk-apply">Apply</button>
+      </span>
+    </div>
+  </div>
+
+  <datalist id="all-series"></datalist>
+  <footer class="note">
+    Built from the Amazon library on <span data-name="first"></span>’s account. <b>Have it</b> means bought, or borrowed on Kindle Unlimited at some point (returned KU books stay listed). Where you are in a book comes from your Kindle, once a day, when your Amazon account is connected in Settings; the percentage is worked out from the page count. What you have finished beyond Amazon’s flag, and where you stopped, is your own — click a series or book to open it: tick what you have read, including in print or on another app, set its status, or hide it. Every change is saved at once and can be undone. The book count per series is Amazon’s series count as of the snapshot; announced pre-orders are shown dotted with their release date and don’t count as “out”. Synopses come from Hardcover and Amazon, “You might like” from Hardcover.
+  </footer>
+</div>
+
+<script type="application/json" id="data">__DATA__</script>
+<script>
+__PAGE_READERS__
+__PAGE_MARKS__
+__PAGE_BULK__
+__PAGE_COVER__
+__PAGE_GROUPS__
+__PAGE_FINISHED__
+__PAGE_ITEMS__
+__PAGE_VIEW__
+__PAGE_KEYS__
+__PAGE_KINDLE__
+__PAGE_PLACE__
+__PAGE_RETURN__
+__PAGE_LOANS__
+__PAGE_UNDO__
+__PAGE_SORT__
+__PAGE_SORTER__
+(function () {
+  const DATA = JSON.parse(document.getElementById('data').textContent);
+  const SERIES = DATA.series;
+  const READERS = DATA.readers;   // [{id, name, app}]; the library comes from the first one's Amazon account
+  const ME = DATA.owner;          // whose shelf this is, whoever looks at it
+  const [FIRST, SECOND] = READERS, mate = READERS.find(r => r.id !== ME);
+  const THEM = mate && mate.id, OTHER = mate && mate.name;
+  const $ = (s, el) => (el || document).querySelector(s);
+  const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+
+  // ---------- state ----------
+  let filter = 'all';
+  let sort = 'recent', group = '';
+  let q = '';
+  let genre = '';
+  let openKey = null;
+
+  // Relative addresses: Home Assistant serves this page under a path that changes.
+  const jsonBody = body => body && { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+  async function get(path) { const r = await fetch('api/' + path, { cache: 'no-store' }); if (!r.ok) throw new Error(path + ': ' + r.status); return r.json(); }
+  // store.overrides: key -> {on, status, hidden, by:<reader> for each, genre, note, rd:[book numbers read], rda:[asins read]}
+  const store = createMarks({ shelf: ME, storage: localStorage, send: async body => {
+    const r = await fetch('api/state/' + ME, { ...jsonBody(body) });
+    if (!r.ok || !/json/.test(r.headers.get('content-type') || '')) throw new Error('marks: ' + r.status);
+    return r.json();
+  } });
+  try { const p = localStorage.getItem('series-shelf-prefs'); if (p) { const o = JSON.parse(p); sort = o.sort || sort; group = o.group || group; } } catch (e) {}
+
+  // ---------- helpers ----------
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const today = () => new Date().toLocaleDateString('en-CA');   // their day, as 2026-12-21
+  const fmtDate = d => { if (!d) return ''; if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return d.replace(/^(\w{3})\w*\s/, '$1 '); const [y, m, dd] = d.split('-'); return `${M[+m-1]} ${+dd}, ${y}`; };
+  const shortDate = d => { if (!d) return ''; const m = d.match(/^(\w{3})\w*\s+(\d{1,2}),\s+(\d{4})/); return m ? `${m[1]} ${m[2]}` : d; };
+  const dateKey = d => { if (!d) return '9999'; const m = d.match(/^(\w+)\s+(\d{1,2}),\s+(\d{4})/); if (!m) return '9999'; const mi = M.findIndex(x => m[1].startsWith(x)); return `${m[3]}-${String(mi + 1).padStart(2, '0')}-${m[2].padStart(2, '0')}`; };
+  const ordinal = n => { const s = ['th','st','nd','rd'], v = n % 100; return n + (s[(v-20)%10] || s[v] || s[0]); };
+  const STL = { A: 'Borrowed now', R: 'Read on KU', P: 'Bought', O: 'In library' };
+  // nodl=1 is Amazon's own opt-out: their apple-app-site-association excludes any URL carrying it,
+  // so iOS leaves the link in the browser instead of handing it to the Amazon app (which, mid-Apple
+  // dispute, just bounces back to the browser anyway).
+  const amzDp = a => `https://www.amazon.com/dp/${esc(a)}?nodl=1`;
+  const amzSearch = t => `https://www.amazon.com/s?i=digital-text&nodl=1&k=${encodeURIComponent(t)}`;
+
+  // Books Amazon has taken down: to Hardcover where it has them, else a search, which finds a new listing.
+  const DEAD = DATA.dead || {};
+  const bookUrl = (a, title, au) => !Object.hasOwn(DEAD, a) ? amzDp(a) : DEAD[a] ? `https://hardcover.app/books/${encodeURIComponent(DEAD[a])}`
+    : amzSearch((title.split(/[:(]/)[0].trim() || title) + ' ' + (au || '').split(';')[0]);
+  const LOOKUPS = [['Hardcover', 'https://hardcover.app/search?q='], ['Goodreads', 'https://www.goodreads.com/search?q='], ['Google', 'https://www.google.com/search?q=']];
+  const lookups = (title, au, what = 'book') => {
+    const words = encodeURIComponent((title.split(/[:(]/)[0].trim() || title) + ' ' + (au || '').split(/[;,]/)[0] + (what === 'series' ? ' series' : ''));
+    return `<span class="lookups">Look up: ${LOOKUPS.map(([name, url]) => `<a href="${url}${name === 'Hardcover' ? encodeURIComponent(title.split(/[:(]/)[0].trim() || title) : words}" target="_blank" rel="noopener">${name}</a>`).join(' ')}</span>`;
+  };
+  const goneTag = a => Object.hasOwn(DEAD, a) ? `<span class="tag miss">no longer on Amazon${DEAD[a] ? ', opens Hardcover' : ', opens a search'}</span>` : '';
+
+  // '', a reader's id, or 'both'.
+  const ownerOf = (k, x) => { const who = readersOf(store.overrides, k, x); return who.length > 1 ? 'both' : who[0] || ''; };
+  const readers = (k, change) => { const { s } = itemOf(k); return readerChanges(store.overrides, k, s.book || s, change); };
+  const WHO = { me: ME, them: THEM, other: OTHER };
+  function ov(s) { return store.overrides[s.k] || {}; }
+  const SA_KEY = '__standalone';
+  function marksOf(k) { const o = store.overrides[k] || {}; return Array.isArray(o.rd) ? o.rd : []; }
+  function asinMarks(k) { const o = store.overrides[k] || {}; return Array.isArray(o.rda) ? o.rda : []; }
+  function toggleMark(k, num) {
+    const s = seriesOf(k), fields = tickNumber(ov(s), num, s.rt == null ? null : Number(s.rt)), was = view(s);
+    const read = !(was.marks.has(num) || (was.readThrough != null && num <= was.readThrough));
+    changeMarks({ [k]: fields }, `${s.t}, book ${num}: ${read ? 'read' : 'not read'}.`);
+  }
+  function toggleAsin(k, asin) {
+    const book = singles().find(b => b.a === asin) || seriesOf(k).books.find(b => b.a === asin);
+    const set = new Set(asinMarks(k)), all = [asin, ...(book.also || [])], was = all.some(a => set.has(a));   // one tick for every edition
+    if (was) all.forEach(a => set.delete(a)); else set.add(asin);
+    changeMarks({ [k]: { rda: set.size ? [...set] : null } }, `${book.t}: ${was ? 'not read' : 'read'}.`);
+  }
+  function genreOf(s) { const o = ov(s); return (o.genre != null && o.genre !== '') ? o.genre : (s.g || ''); }
+  function allGenres() { const c = {}; allItems().forEach(({ s }) => { const g = genreOf(s); if (g) c[g] = (c[g] || 0) + 1; }); return Object.entries(c).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); }
+  function renderGenreSelect() {
+    const sel = $('#genre'); const cur = genre;
+    sel.innerHTML = '<option value="">All genres</option>' + allGenres().map(([g, n]) => `<option value="${esc(g)}">${esc(g)} (${n})</option>`).join('');
+    sel.value = cur; if (sel.value !== cur) { genre = ''; }
+    let dl = $('#genres'); if (!dl) { dl = document.createElement('datalist'); dl.id = 'genres'; document.body.appendChild(dl); }
+    dl.innerHTML = allGenres().map(([g]) => `<option value="${esc(g)}"></option>`).join('');
+  }
+
+  const view = s => seriesView(s, { mark: ov(s), own: ownerOf(s.k, s), me: ME, other: OTHER, shortDate, fmtDate });
+
+  // Single books are filed by their ASIN. For sorting and grouping one is a series of one, with the book in .book.
+  const placeOf = a => (store.overrides[a] || {}).in;   // put into a series; the next pages show it there
+  function bookItem(b) {
+    const read = new Set(asinMarks(SA_KEY));
+    return { s: { k: b.a, t: b.t, au: b.au, last: b.d || '', have: 1, books: [b], pos: {}, cv: b.cv, book: b },
+      v: bookView(b, { mark: store.overrides[b.a] || {}, own: ownerOf(b.a, b), read: !!b.read || [b.a, ...(b.also || [])].some(a => read.has(a)), me: ME, other: OTHER }) };
+  }
+  // Loans of books only the other one reads come apart: they count for the account's limit, and are on this shelf once claimed.
+  const lent = () => DATA.lent || { series: [], standalone: [] };
+  // The rest of what only the other one reads, fetched for the first search. Something claimed a moment ago can be in both.
+  let elsewhere = null;
+  const rest = () => { const d = elsewhere || { series: [], standalone: [] }, had = new Set([...SERIES.map(s => s.k), ...DATA.standalone.map(b => b.a)]); return { series: d.series.filter(s => !had.has(s.k)), standalone: d.standalone.filter(b => !had.has(b.a)) }; };
+  const singles = () => [...DATA.standalone, ...lent().standalone, ...rest().standalone], seriesOf = k => [...SERIES, ...lent().series, ...rest().series].find(s => s.k === k);
+  const rowsIn = d => [...d.series.map(s => ({ s, v: view(s) })), ...d.standalone.filter(b => !placeOf(b.a)).map(bookItem)];
+  const others = () => [...rowsIn(lent()), ...rowsIn(rest())];
+  const allItems = () => [...rowsIn(DATA), ...others().filter(x => !x.v.notMine)];
+  const wide = () => !!THEM && filter === 'all' && !!q.trim();   // a search from Reading goes through the whole library
+  let fetching = false;
+  async function widen() {
+    if (!wide() || elsewhere || fetching) return;
+    fetching = true;
+    try { elsewhere = await get('elsewhere/' + ME); render(); } catch (e) { say(`${OTHER}’s books could not be searched. Type again to retry.`); }
+    fetching = false;
+  }
+  const itemOf = k => { const s = seriesOf(k); return s ? { s, v: view(s) } : bookItem(singles().find(b => b.a === k)); };
+
+  // ---------- filters / sort ----------
+  let narrow = '';   // inside Unfiled: 'no' or 'yes', has the second reader had it
+  const matches = (s, v) => s.book ? bookMatches(s.book, v, { filter, q, genre, narrow, bookGenre: genreOf(s) })
+    : seriesMatches(s, v, { filter, q, genre, narrow, itsGenre: genreOf(s) });
+  const sorters = {
+    recent: (a, b) => b.s.last.localeCompare(a.s.last) || a.s.t.localeCompare(b.s.t),
+    backlog: (a, b) => (backlog(b) - backlog(a)) || b.s.last.localeCompare(a.s.last),
+    deep: (a, b) => ((b.v.readThrough ?? b.s.hi ?? 0) - (a.v.readThrough ?? a.s.hi ?? 0)) || b.s.last.localeCompare(a.s.last),
+    size: (a, b) => (b.s.have - a.s.have) || b.s.last.localeCompare(a.s.last),
+    title: (a, b) => a.s.t.localeCompare(b.s.t),
+    author: (a, b) => (a.s.au || 'zz').localeCompare(b.s.au || 'zz') || a.s.t.localeCompare(b.s.t),
+    release: (a, b) => dateKey(a.v.coming && a.v.coming.date).localeCompare(dateKey(b.v.coming && b.v.coming.date)) || b.s.last.localeCompare(a.s.last),
+  };
+  function s_g(k) { const s = seriesOf(k); return s ? (s.g || '') : ''; }
+  function backlog(x) { const n = x.s.n || 0; const at = x.v.readThrough ?? x.s.hi ?? 0; const preAhead = Object.keys(x.v.pre || {}).filter(k => +k > at).length; return Math.max(0, n - at - preAhead); }
+
+  // ---------- rendering ----------
+  function strip(s, v) {
+    const n = v.n, hi = v.hi;
+    if (!hi && !n) return '';
+    const total = Math.max(n || 0, hi || 0);
+    const cap = 48;
+    const shown = Math.min(total, cap);
+    let html = ''; const said = [];
+    for (let i = 1; i <= shown; i++) {
+      const st = s.pos[String(i)];
+      let cls = 'cell', label = i;
+      const preDate = v.pre[String(i)];
+      const is = (name, what) => { cls += ' ' + name; said.push([what, i]); };
+      if (st === 'A') is('borrow', 'borrowed now');
+      else if (st) is('have', 'have');
+      else if (preDate != null) is('soon', 'announced');
+      else if (hi != null && i < hi) is('gap', 'missing');
+      else if (hi != null && i === v.nextOut && v.readThrough == null) is('next', 'next');
+      else if (v.readThrough != null && i === v.nextForReader) is('next', 'next');
+      else is('out', 'not in the library');
+      const isRead = (v.readThrough != null && i <= v.readThrough) || v.marks.has(i);
+      if (isRead) cls += ' rd';
+      if (v.readThrough != null && i === v.readThrough) { cls += ' marker'; }
+      html += `<i class="${cls}" title="Book ${i}${st ? ' · ' + STL[st] : (preDate != null ? ' · pre-order, ' + (fmtDate(preDate) || 'date TBA') : '')}${isRead ? ' · read' : ''}">${label}</i>`;
+    }
+    if (total > cap) html += `<span class="more">+${total - cap} more</span>`;
+    return `<div class="strip" role="img" aria-label="${stripText(said)}">${html}</div>`;
+  }
+
+  function coverImg(s, v, height, cls = 'cover') {
+    const at = coverPos(s.cv, [v.nextForReader, v.nextOutR, v.nextOut, v.coming && v.coming.num]);
+    return at == null ? `<span class="${cls} blank" aria-hidden="true"></span>` : `<img class="${cls}" src="https://m.media-amazon.com/images/I/${esc(s.cv[at])}._SY${height}_.jpg" alt="" loading="lazy"${s.book ? '' : ` title="${at === '*' ? 'Newest book' : 'Book ' + at}"`}>`;
+  }
+  function rowHead(s, v) {
+    const au = s.au ? `<span class="au">${esc(s.au.split(';')[0])}</span>` : '';
+    const g = genreOf(s); const gtag = g ? `<span class="genre" title="${esc((s.cats || []).join(' · ') || 'set by you')}">${esc(g)}</span>` : '';
+    const meta = [];
+    if (s.book) {
+      if (s.last) meta.push(`added ${fmtDate(s.last)}`);
+      if (s.book.f) meta.push(s.book.f.map(esc).join(' + ')); else if (s.book.bd === 'A') meta.push('audiobook');
+      if (s.book.sd && SECOND) meta.push(`on ${esc(SECOND.name)}’s Kindle`);
+    } else {
+      meta.push(`${s.books.length === 1 ? '1 title' : s.books.length + ' titles'}`);
+      meta.push(`last activity ${fmtDate(s.last)}`);
+      if (s.audio) meta.push('audiobook');
+      if (s.onk && SECOND) meta.push(`${s.onk} on ${esc(SECOND.name)}’s Kindle now`);
+      if (s.others && OTHER) meta.push(`${esc(OTHER)} reads this too`);
+      if (s.readn) meta.push(`${s.readn} flagged read by Amazon`);
+    }
+    if (v.own === 'both') meta.push('marked: both of you read this');
+    else if (v.own) meta.push(`marked ${v.own === ME ? 'yours' : esc(OTHER) + '’s'}`);
+    if (v.note) meta.push(`note: ${esc(v.note)}`);
+    return `<div class="row-head">
+      ${coverImg(s, v, 160)}<div class="title-block"><h2 class="title"><button class="open" type="button" id="open-${esc(s.k)}" aria-expanded="${openKey === s.k}">${esc(s.t)}</button> ${au}${gtag}</h2><div class="where">${v.where || 'Not part of a series'}</div>${stopLine(s, v)}</div>
+      <button class="pill ${v.pillClass}" type="button" data-status="${esc(s.k)}" aria-haspopup="dialog" aria-label="${esc(v.pillText)}. Change status">${esc(v.pillText)} <span aria-hidden="true">▾</span></button>
+      ${strip(s, v)}
+      <div class="meta">${meta.map(m => `<span>${m}</span>`).join('')}</div>
+    </div>`;
+  }
+
+  // Marked on a single book that later went into a series, it is still filed under the book.
+  const stopBooks = s => s.book ? [] : s.books.filter(b => (store.overrides[b.a] || {}).stop);
+  function stopOf(s) {
+    const own = ov(s).stop, [b] = own ? [] : stopBooks(s);
+    return own || (b ? { ...store.overrides[b.a].stop, b: b.p ?? null } : null);
+  }
+  const readingNow = (s, v) => s.book ? null : v.readThrough != null ? v.readThrough + 1 : v.hi;
+  const isRead = (s, v, b) => !!b.read || (s.book ? v.read : (b.p != null && (v.readThrough != null && b.p <= v.readThrough || v.marks.has(b.p))) || v.asins.has(b.a));
+  const nowIn = (s, v) => placeIn(s.books, b => isRead(s, v, b));
+  function whereAt(k) {
+    const { s, v } = itemOf(k), b = nowIn(s, v);
+    return b && { b: s.book ? null : b.p ?? null, c: placeText(b.at) };
+  }
+  function stopLine(s, v) {
+    if (ov(s).status === 'finished') return '';
+    const stop = stopOf(s);
+    if (stop) return `<div class="where stop">Stopped at <b>${esc(stopText(stop))}</b> <span class="dim">(noted ${fmtDate(stop.d)})</span></div>`;
+    const b = nowIn(s, v);
+    if (b) return `<div class="where stop">You are at <b>${esc(stopText({ b: s.book ? null : b.p ?? null, c: placeText(b.at) }))}</b>${b.at.d ? ` <span class="dim">(${fmtDate(b.at.d)})</span>` : ''}</div>`;
+    return v.kind === 'paused' ? '<div class="where stop dim">No stopping place noted</div>' : '';
+  }
+
+  // ---------- synopses ----------
+  const longOpen = new Set();   // synopses shown in full; kept here because every change draws the list again
+  const synopsis = (k, text) => text ? `<div class="syn${longOpen.has(k) ? ' open' : ''}" data-syn="${esc(k)}"><p>${esc(text)}</p><button class="syn-more" type="button" aria-expanded="${longOpen.has(k)}">${longOpen.has(k) ? 'Less' : 'More'}</button></div>` : '';
+  // "More" only where lines are cut off. All measured before any is changed, or each would cost a layout.
+  function trimMore() {
+    const closed = $$('.syn:not(.open)').map(el => [$('.syn-more', el), $('p', el).scrollHeight > $('p', el).clientHeight + 1]);
+    closed.forEach(([button, cut]) => { button.hidden = !cut; });
+  }
+
+  // ---------- recommendations ----------
+  const recsLeft = () => (DATA.recs || []).filter(r => !(store.overrides[r.k] || {}).hidden);
+  function recRows() {
+    const t = q.trim().toLowerCase();
+    return recsLeft().filter(r => !t || [r.t, r.au, r.s].join(' ').toLowerCase().includes(t)).map(r => {
+      const link = r.a ? amzDp(r.a) : amzSearch(r.t + ' ' + (r.au || ''));
+      const facts = [r.s && r.s !== r.t ? 'Series: ' + esc(r.s) : '', r.r ? Number(r.r).toFixed(1) + ' of 5 on Hardcover' : ''].filter(Boolean).join(' · ');
+      return `<section class="row rec" data-key="${esc(r.k)}">
+        ${r.img ? `<img class="cover" src="${esc(r.img)}" alt="" loading="lazy">` : '<span class="cover blank" aria-hidden="true"></span>'}
+        <div class="rec-text"><h2 class="title">${esc(r.t)} ${r.au ? `<span class="au">${esc(r.au)}</span>` : ''}</h2>
+          <div class="where">Because you read <b>${r.why.map(esc).join('</b>, <b>')}</b></div>${facts ? `<div class="meta">${facts}</div>` : ''}
+          ${synopsis(r.k, r.sy)}
+          <div class="rec-do"><a class="btn" href="${link}" target="_blank" rel="noopener">${r.a ? 'Open' : 'Find'} on Amazon ↗</a><button class="btn quiet" type="button" data-dismiss="${esc(r.k)}" data-title="${esc(r.t)}">Not for me</button></div></div></section>`;
+    }).map(html => ({ html }));
+  }
+
+  // ---------- borrowed books ----------
+  const atText = b => `At ${esc(placeText(b.at))}${b.at.d ? ` on ${fmtDate(b.at.d)}` : ''}`;
+  const giveButton = (s, b) => `<button class="btn give" type="button" data-give="${esc(b.a)}" data-of="${esc(s.k)}" aria-label="Return ${esc(b.t)}">Return</button>`;
+  const claimButtons = (s, v) => claimChoices(v.own, WHO).map(([does, text]) => `<button class="btn" type="button" data-who="${does}" data-of="${esc(s.k)}" aria-label="${text}: ${esc(s.t)}">${text}</button>`).join('');
+  const loans = asked => loansOf([...rowsIn(DATA), ...rowsIn(lent())], { genreOf, isRead, other: OTHER, ...asked });
+  function loanRow({ b, s, v }) {
+    const own = s.book ? s : { ...s, cv: (s.cv || {})[b.p] ? { [b.p]: s.cv[b.p] } : null };   // the cover of another book would mislead here
+    const facts = [!s.book && esc(s.t) + (b.p != null ? `, book ${b.p}` : ''), v.own === 'both' && 'Both of you', v.kind !== 'borrow' && !v.notMine && !v.unfiled && esc(v.pillText), isRead(s, v, b) && 'Read', b.d && `borrowed ${fmtDate(b.d)}`, b.sd && SECOND && `on ${esc(SECOND.name)}’s Kindle`].filter(Boolean);
+    return `<section class="row rec loan" data-key="${esc(b.a)}">${coverImg(own, v, 160)}
+      <div class="rec-text"><h2 class="title">${esc(b.t)} ${s.au ? `<span class="au">${esc(s.au.split(';')[0])}</span>` : ''}</h2>
+        <div class="where">${[...new Set(facts)].join(' · ')}</div>${b.at ? `<div class="at">${atText(b)}</div>` : ''}
+        <div class="rec-do">${giveButton(s, b)}${claimButtons(s, v)}</div></div></section>`;
+  }
+
+  const moreOpen = new Set();
+  function fieldsForm(s, v) {
+    const o = ov(s), stop = stopOf(s) || { b: null, c: '' }, id = esc(s.k), maxN = Math.max(v.n || 0, v.hi || 0, 1);
+    const options = (now, list) => list.map(([value, text]) => `<option value="${value}"${value === now ? ' selected' : ''}>${text}</option>`).join('');
+    const statuses = [['auto', s.book ? 'None' : 'Auto (from library)'], ...(v.back ? [['back', 'Finished before, new book since']] : []),
+      ['finished', s.book ? 'Finished (liked it)' : 'Finished (back when there is a new book)'], ['dropped', 'Dropped (didn’t like it)'], ...(s.book ? [] : [['paused', 'Paused']])];
+    return `<form class="controls" data-key="${id}">
+      ${s.book ? '' : `<div class="field"><label for="stop-${id}">Stopped in book</label><input type="number" id="stop-${id}" name="stopb" min="0" max="9999" step="any" value="${stop.b ?? ''}" placeholder="${readingNow(s, v) ?? ''}"></div>`}
+      <div class="field"><label for="${s.book ? 'stop' : 'chapter'}-${id}">${s.book ? 'Stopped at chapter' : 'Chapter'}</label><input type="text" class="chapter" id="${s.book ? 'stop' : 'chapter'}-${id}" name="stopc" maxlength="200" autocomplete="off" value="${esc(stop.c)}" placeholder="e.g. 12"></div>
+      <div class="field"><label for="status-${id}">Status</label><select id="status-${id}" name="status">${options(v.back ? 'back' : o.status || 'auto', statuses)}</select></div>
+      ${v.unfiled ? '' : `<div class="field" role="group" aria-labelledby="who-${id}"><span class="label" id="who-${id}">Read by ${readBy(v.own, WHO)}</span><span class="who">${readerChoices(v.own, WHO).map(([does, text]) => `<button class="btn" type="button" data-who="${does}">${text}</button>`).join('')}</span></div>`}
+      <div class="field"><label for="genre-${id}">Genre</label><input type="text" class="short" id="genre-${id}" name="genre" list="genres" maxlength="200" value="${esc(o.genre || '')}" placeholder="${esc(s.g || 'e.g. LitRPG')}"></div>
+      <div class="field grow"><label for="note-${id}">Note</label><input type="text" id="note-${id}" name="note" maxlength="2000" value="${esc(o.note || '')}" placeholder="${s.book ? 'e.g. lent to a friend' : 'e.g. got repetitive after book 6'}"></div>
+      <button class="btn quiet" type="button" data-act="hide">${v.hidden ? 'Unhide' : 'Hide from shelf'}</button>
+      <span class="hint">Saved as you change it.</span>
+      ${s.book ? '' : `<details class="more" data-more="${id}"${moreOpen.has(s.k) ? ' open' : ''}><summary>Type “finished through” as a number</summary><div class="field"><label for="on-${id}">Finished through book</label><input type="number" id="on-${id}" name="on" min="0" max="${maxN + 50}" step="1" value="${o.on != null ? esc(o.on) : ''}" placeholder="${v.readThrough != null ? v.readThrough : (s.rt != null ? s.rt : (v.hi != null ? v.hi : ''))}"></div><span class="hint">Blank goes by Amazon’s read flag, or by the latest book in the library.</span></details>`}
+    </form>`;
+  }
+  // Only for a single book: the series it belongs to, when Amazon does not say so. Two values that go together, so it has a button.
+  function placeForm(b) {
+    const guess = guessPlace(b.t, b.au, SERIES), id = esc(b.a);
+    return `<form class="controls place" data-asin="${id}" data-title="${esc(b.t)}">
+      <div class="field grow"><label for="in-${id}">Part of a series</label><input type="text" id="in-${id}" name="series" list="all-series" required maxlength="200" autocomplete="off" value="${esc(guess.s)}" placeholder="Pick one, or type a new name"></div>
+      <div class="field"><label for="no-${id}">Book number</label><input type="number" id="no-${id}" name="number" min="0" max="9999" step="any" value="${guess.n ?? ''}" placeholder="none"></div>
+      <button class="btn" type="submit">Put it there</button></form>`;
+  }
+
+  function rowBody(s, v, inSheet) {
+    const rows = s.books.map(b => {
+      const p = b.p != null ? b.p : (b.r ? `${b.r[0]}–${b.r[1]}` : (b.o ? 'set' : '—'));
+      const rdOn = s.book ? v.read : b.p != null ? ((v.readThrough != null && b.p <= v.readThrough) || v.marks.has(b.p)) : v.asins.has(b.a);
+      const rdBox = `<td class="rdc"><label class="hit"><input type="checkbox"${rdOn ? ' checked' : ''}${s.book && b.read ? ' disabled' : ''} data-rdbook="${esc(b.a)}" data-num="${b.p != null ? b.p : ''}" data-key="${esc(s.book ? SA_KEY : s.k)}" title="${s.book && b.read ? 'Amazon has this flagged as read' : 'Mark this book read'}" aria-label="Read: ${esc(b.t)}"></label></td>`;
+      const tags = (b.st === 'A' ? '<span class="tag borrow">borrowed now</span>' : '') + (b.read ? '<span class="tag done">read</span>' : '') + (b.sd && SECOND ? `<span class="tag">on ${esc(SECOND.name)}’s Kindle</span>` : '') + (b.md ? `<span class="tag">on ${esc(FIRST.name)}’s device</span>` : '') + (b.sh ? '<span class="tag">from the other Amazon account</span>' : '') + (b.bd === 'A' ? '<span class="tag audio">audio</span>' : '') + (b.bd === 'H' ? '<span class="tag">print</span>' : '');
+      return { at: b.p != null ? b.p : (b.r ? b.r[0] : 9998),
+        html: `<tr>${rdBox}<td class="p">${esc(p)}</td><td><a class="amz" href="${bookUrl(b.a, b.t, s.au)}" target="_blank" rel="noopener">${esc(b.t)}</a>${goneTag(b.a)}${tags}${placedTag(b)}${b.at ? `<div class="at">${atText(b)}</div>` : ''}${canReturn(b) ? giveButton(s, b) : ''}</td><td class="s">${STL[b.st] || ''}</td><td class="d">${esc(b.d)}</td></tr>` };
+    });
+    // positions not in the library: Amazon's own title + link where the series page gave us one, a search otherwise
+    const it = s.it || {};
+    for (let i = 1; i <= (v.n || 0); i++) {
+      if (s.pos[String(i)] != null) continue;
+      const item = it[String(i)] || [];
+      const asin = item[0], title = item[1];
+      const preDate = v.pre[String(i)];
+      const done = (v.readThrough != null && i <= v.readThrough) || v.marks.has(i);
+      const href = asin ? bookUrl(asin, title || s.t + ' book ' + i, s.au) : amzSearch(s.t + ' book ' + i);
+      const tg = `<span class="tag miss">not in your library</span>` + goneTag(asin)
+        + (preDate != null ? `<span class="tag">pre-order${preDate ? ' · ' + fmtDate(preDate) : ''}</span>` : '');
+      rows.push({ at: i, html: `<tr class="miss"><td class="rdc"><label class="hit"><input type="checkbox"${done ? ' checked' : ''} data-rdbook="${esc(asin || '')}" data-num="${i}" data-key="${esc(s.k)}" title="Mark this book read" aria-label="Read: book ${i}"></label></td><td class="p">${i}</td><td><a class="amz" href="${href}" target="_blank" rel="noopener">${esc(title || ('Book ' + i))}</a>${tg}</td><td class="s">—</td><td class="d"></td></tr>` });
+    }
+    const rowsHtml = rows.sort((a, b) => a.at - b.at).map(r => r.html).join('');
+    const total = Math.max(v.n || 0, v.hi || 0, 0);
+    let pick = '';
+    if (total) {
+      let cells = '';
+      for (let i = 1; i <= total; i++) {
+        const own = s.pos[String(i)] != null;
+        const done = (v.readThrough != null && i <= v.readThrough) || v.marks.has(i);
+        cells += `<button type="button" class="cell${own ? ' own' : ''}${done ? ' rd' : ''}" data-mark="${i}" data-key="${esc(s.k)}" aria-pressed="${done}" title="Book ${i}${own ? ' · in your library' : ' · not in your Kindle library'}${done ? ' · read' : ''}">${i}</button>`;
+      }
+      pick = `<div class="pick-wrap"><div class="pick-label">Mark what you’ve read</div><div class="strip pick">${cells}</div>
+        <div class="pick-hint">Click a number when you have read it, in print or another app too. A run from the start counts as “finished through”; anything past it shows as “also read”.</div></div>`;
+    }
+    const seriesLink = s.book ? `<a class="btn" href="${bookUrl(s.k, s.t, s.au)}" target="_blank" rel="noopener">${!Object.hasOwn(DEAD, s.k) ? 'Open on Amazon' : DEAD[s.k] ? 'Open on Hardcover' : 'Find on Amazon'} ↗</a>` : /^B[A-Z0-9]{9}$/.test(s.k) ? `<a class="btn" href="${amzDp(s.k)}" target="_blank" rel="noopener">Whole series on Amazon ↗</a>` : '';
+    const nb = s.nextb && s.nextb.asin ? amzDp(s.nextb.asin) : null;
+    const cb = v.coming && v.coming.asin ? amzDp(v.coming.asin) : null;
+    const next = v.nextOut ? `<a class="btn" href="${nb || amzSearch(s.t + ' book ' + v.nextOut)}" target="_blank" rel="noopener">${nb ? 'Open' : 'Find'} Book ${v.nextOut} on Amazon ↗</a>` : (v.coming ? `<a class="btn" href="${cb || amzSearch(s.t + ' book ' + v.coming.num)}" target="_blank" rel="noopener">Book ${v.coming.num} pre-order ↗</a>` : '');
+    return `<div class="row-body">
+      ${v.unfiled || inSheet ? '' : synopsis(s.k, s.sy || (s.book || {}).sy)}
+      <div class="links">${next}${seriesLink}${lookups(s.t, s.au, s.book ? 'book' : 'series')}</div>
+      ${fieldsForm(s, v)}
+      ${pick}
+      <div class="tbl-wrap"><table class="books"><thead><tr><th class="rdc">Read</th><th>#</th><th>Title</th><th>How</th><th>Added</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>
+      ${s.book ? placeForm(s.book) : ''}
+    </div>`;
+  }
+
+  const fileAs = (k, title) => `<div class="file-as">Whose is it?
+    <button class="btn" type="button" data-who="mine">Mine</button>${THEM ? `<button class="btn" type="button" data-who="theirs">${esc(OTHER)}’s</button><button class="btn" type="button" data-who="both">Both of us</button>` : ''}</div>`;
+  const REMADE = 'It shows there in a few seconds.';
+  // The server makes the pages again after a book moved; take over their data instead of asking for a reload.
+  const freshData = () => get('page/' + ME);
+  function takeOver(doc) { SERIES.splice(0, SERIES.length, ...doc.series); DATA.standalone = doc.standalone; DATA.lent = doc.lent; elsewhere = null; widen(); }
+  let waiting = 0;
+  async function showMoved() {
+    const mine = ++waiting;
+    for (let i = 0; i < 30; i++) {
+      await new Promise(r => setTimeout(r, 2500));
+      if (mine !== waiting) return;
+      let doc;
+      try { doc = await freshData(); } catch (e) { continue; }
+      if (mine !== waiting) return;
+      if (!settled(doc, store.overrides)) continue;
+      takeOver(doc); render(); return;
+    }
+    say('The pages have not been made again yet. Your change is saved; reload later to see it.');
+  }
+  const giving = createReturn({ readers: READERS, box: $('#give-back'), giveBack: (a, sure) => kindle.giveBack(a, sure), esc });
+  const kindle = createKindle({
+    ask: async body => {
+      let r;
+      try { r = await fetch('api/kindle', { ...jsonBody(body) }); } catch (e) { /* no connection */ }
+      if (r && r.status === 409) throw new Error('Another book is being returned. Try again in a minute.');
+      if (r && r.status === 429) throw new Error('Just checked. Try again in two minutes.');
+      if (!r || !r.ok || !/json/.test(r.headers.get('content-type') || '')) throw new Error('Home Assistant could not be reached. Try again.');
+      return r.json();
+    },
+    show: line => { $('#kindle-text').textContent = line.text; $('#kindle-text').classList.toggle('bad', line.bad); $('#new-books').disabled = line.busy; },
+    returned: async back => {
+      if (back.ok) try { takeOver(await freshData()); render(); } catch (e) { /* the next load shows it */ }
+      if (!giving.told(back)) say(back.text);
+    },
+    arrived: async s => {
+      let doc;
+      try { doc = await freshData(); } catch (e) { say('The new books are in. Reload the page to see them.'); return; }
+      const had = new Set([...SERIES.flatMap(x => x.books), ...DATA.standalone].map(b => b.a));
+      takeOver(doc); Object.assign(DATA, { total: doc.total, exported: doc.exported }); Object.assign(DEAD, doc.dead); stats();
+      const toFile = [...doc.series, ...doc.standalone].filter(x => !ownerOf(x.k || x.a, x) && (x.books || [x]).some(b => !had.has(b.a))).length;
+      if (toFile && !selecting && !openKey && !sorter.open) { filter = 'unfiled'; sort = $('#sort').value = 'recent'; }   // the new ones are on top there
+      render();
+      if (s.new) say(`${s.new} new book${s.new === 1 ? '' : 's'}${toFile ? `, ${toFile} to file` : ''}.`);
+    },
+  });
+  const moves = changes => Object.values(changes).some(f => 'in' in f);
+  // A book somebody put into this series can be taken out again.
+  const placedTag = b => !b.pl ? '' : placeOf(b.a) || !Object.keys(store.overrides).length
+    ? `<button class="btn takeout" type="button" data-takeout="${esc(b.a)}" data-title="${esc(b.t)}">Take out of the series</button>` : '<span class="tag">taken out</span>';
+  // ---------- changing one or many, with Undo ----------
+  const undos = createUndo(20);
+  function say(message, again = 'Undo last change') {
+    $('#done-text').textContent = message; $('#undo').textContent = again; $('#undo').hidden = !undos.size; $('#done-bar').hidden = false;
+  }
+  function changeMarks(changes, message) {
+    changes = pausedAt(changes, whereAt, k => stopOf(itemOf(k).s), today());
+    undos.push({ changes: store.change(withEditions(changes, singles())), message }); if (sorter.open) sorter.changed(message); persist(); render();
+    say(message, 'Undo');
+    if (moves(changes)) showMoved();
+  }
+  // Returns the keys of what changed back.
+  function undoLast() {
+    const last = undos.pop(); if (!last) return [];
+    store.change(last.changes); persist(); render();
+    say('Undone: ' + last.message.replace(' ' + REMADE, ''), 'Undo one more');
+    if (moves(last.changes)) showMoved();
+    return Object.keys(last.changes);
+  }
+  const SAID = { finished: 'finished', dropped: 'dropped', paused: 'paused' };
+  function saveField(el) {
+    const k = el.form.dataset.key, { s, v } = itemOf(k);
+    if (el.value === el.defaultValue || !el.reportValidity()) return;
+    const fields = fieldChange(el.name, el.value, { unfiled: v.unfiled, me: ME, genre: s.g || '', fin: s.book ? null : finishedAt(s), stop: stopOf(s), reading: readingNow(s, v), today: today() });
+    const stopped = () => fields.stop ? `stopped at ${stopText(fields.stop)}` : 'stopping place removed';
+    const said = { stopb: stopped, stopc: stopped, on: () => fields.on === null ? 'finished through: automatic' : `finished through book ${fields.on}`, note: () => fields.note ? 'note saved' : 'note removed',
+      genre: () => `genre ${fields.genre || s.g || 'removed'}`, status: () => SAID[fields.status] || 'status cleared' }[el.name]();
+    el.defaultValue = el.value;
+    saving = true;   // the focus is still moving; see render()
+    const moved = 'stop' in fields ? stopBooks(s).map(b => [b.a, { stop: null }]) : [];
+    changeMarks({ [k]: fields, ...Object.fromEntries(moved) }, `${s.t}: ${said}${fields['by:' + ME] ? ', and yours' : ''}.${fields.fin ? ' It comes back when there is a new book.' : ''}`);
+    setTimeout(() => { saving = false; if (owed) render(); });
+  }
+  const hideRow = (s, v) => changeMarks({ [s.k]: { hidden: v.hidden ? null : true } }, `${s.t}: ${v.hidden ? 'shown again' : 'hidden from this shelf'}.`);
+  const NOW = { mine: 'yours', theirs: OTHER + '’s', both: 'both of yours', notmine: 'taken off your shelf', nottheirs: `taken off ${OTHER}’s shelf` };
+
+  let selecting = false; const picked = new Set();
+  const kindOf = k => { const s = seriesOf(k); if (s) return view(s).unfiled ? 'unfiled' : 'series'; const b = singles().find(x => x.a === k); return b && !ownerOf(k, b) ? 'unfiled book' : 'book'; };
+  const shownKeys = () => $$('#list [data-pick]').map(b => b.dataset.pick);
+  const tick = k => selecting ? `<label class="sel"><input type="checkbox" data-pick="${esc(k)}"${picked.has(k) ? ' checked' : ''} aria-label="Select"></label>` : '';
+  function renderBulk() {
+    $('#list').classList.toggle('selecting', selecting);
+    $('#select').setAttribute('aria-pressed', String(selecting));
+    $('#bulk').hidden = !selecting; if (!selecting) return;
+    const shown = shownKeys(), away = picked.size - shown.filter(k => picked.has(k)).length;
+    $('#bulk-count').textContent = picked.size ? `${picked.size} selected${away ? ` (${away} not in this view)` : ''}` : 'Tick what to change';
+    $('#bulk-all').textContent = `Select all ${shown.length} shown`; $('#bulk-all').disabled = shown.every(k => picked.has(k));
+    $('#bulk-none').disabled = !picked.size;
+    const placingAll = $('#bulk-action').value === 'place'; $('#bulk-series').hidden = !placingAll;
+    $('#bulk-apply').disabled = !picked.size || !$('#bulk-action').value || (placingAll && !$('#bulk-series').value.trim());
+  }
+  function setPicked(k, on) {
+    if (on) picked.add(k); else picked.delete(k);
+    const box = $(`[data-pick="${CSS.escape(k)}"]`); if (box) box.checked = on;
+  }
+  function applyBulk(keys = [...picked]) {
+    const select = $('#bulk-action'), series = $('#bulk-series').value.trim();
+    const { changes, skipped } = bulkChanges({ keys, action: select.value, kindOf, me: ME, them: THEM, readers, finishedAt: k => finishedAt(seriesOf(k)),
+      placeIn: k => ({ s: series, n: guessPlace(DATA.standalone.find(b => b.a === k).t, '', []).n }) });
+    const n = keys.filter(k => changes[k]).length, about = Object.hasOwn(NOW, select.value) ? ' already so.' : ` single ${skipped === 1 ? 'book' : 'books'} skipped: only a series can be paused.`;
+    if (select.value === 'place') {
+      keys.forEach(k => picked.delete(k)); select.value = ''; $('#bulk-series').value = '';
+      if (n) changeMarks(changes, `${n} put into ${series}. ${REMADE}` + (skipped ? ` ${skipped} skipped: already a series.` : ''));
+      else { say('Only single books can be put into a series.'); render(); }
+      return;
+    }
+    const claimed = Object.keys(changes).filter(k => changes[k]['by:' + ME] && !Object.hasOwn(NOW, select.value)).length;
+    const text = `${n} set to “${select.selectedOptions[0].textContent}”.` + (claimed ? ` ${claimed} unfiled now yours.` : '') + (skipped ? ` ${skipped}${about}` : '')
+      + (keys.length < picked.size ? ` ${picked.size - keys.length} ticked but not in this view: not changed.` : '');
+    keys.forEach(k => picked.delete(k)); select.value = '';
+    if (n) changeMarks(changes, text); else { say(text); render(); }
+  }
+
+  // The same control again after the rows were replaced; where its row is gone, the row now in that place.
+  function rememberFocus() {
+    const el = document.activeElement, row = el && el.closest('#list .row');
+    if (!row) return () => {};
+    const names = [...el.attributes].filter(a => a.name === 'href' || a.name.startsWith('data-')).map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join('');
+    const same = el.id ? '#' + CSS.escape(el.id) : `.row[data-key="${CSS.escape(row.dataset.key)}"] ${el.localName}${names}`, at = $$('#list .row').indexOf(row);
+    return () => {
+      const rows = $$('#list .row'), next = $(same) || $('.open, .rec-do a, .rec-do button', rows[Math.min(at, rows.length - 1)] || $('#list'));
+      if (next) next.focus({ preventScroll: true });
+    };
+  }
+  // Drawing replaces every row. While a button is held down that would swallow the click, while a field is
+  // being left it would lose the focus, and while one is being typed in, the text. Then it waits.
+  let held = false, saving = false, owed = false;
+  const typing = () => { const el = document.activeElement; return !!el && el.matches(':is(#list, #about) form:not(.place) input') && el.value !== el.defaultValue; };
+  function render() {
+    if (held || saving || typing()) { owed = true; return; }
+    if ($('#sorter').open) { sorter.refresh(); return; }   // the list is drawn when the cards close
+    owed = false;
+    const back = rememberFocus(), typed = $$('#list form.place input').filter(i => i.value !== i.defaultValue).map(i => [i.id, i.value]);
+    const every = allItems(), order = sorters[sort] || sorters.recent, items = every.filter(x => matches(x.s, x.v)).sort(order);
+    if (wide()) items.push(...others().filter(x => x.v.notMine && matches(x.s, x.v)).sort(order));   // after this reader's own
+    const list = $('#list');
+    const recs = filter === 'recs' ? recRows() : [], lent = filter === 'borrow' ? loans({ q, genre }) : null, lentN = (lent || []).reduce((n, g) => n + g.rows.length, 0);
+    if (lentN) list.innerHTML = lent.map(g => `<h2 class="group">${esc(g.label)} <span>${g.rows.length}</span></h2>` + g.rows.map(loanRow).join('')).join('');
+    else if (lent || (!items.length && !recs.length)) { list.innerHTML = `<div class="empty">${filter === 'unfiled' && !q && !genre ? (narrow ? 'Nothing left here.' : 'Everything is filed. New series and books show up here after the weekly sync.') : lent && !q && !genre ? 'Nothing is borrowed right now.' : filter === 'recs' && !q ? 'No suggestions yet. They are made after the weekly sync, from the series filed as yours.' : (q.trim() && filter !== 'all' ? 'Nothing here matches.<br><button class="btn" type="button" data-filter="all">Search everything</button>' : 'Nothing matches. Try another filter or clear the search.')}</div>`; }
+    else {
+      const rows = items.map(({ s, v }) => ({ au: s.au, genre: genreOf(s), kind: v.kind, html: `<section class="row" data-key="${esc(s.k)}"${openKey === s.k ? ' open' : ''}>${tick(s.k)}${rowHead(s, v)}${v.unfiled ? synopsis(s.k, s.sy || (s.book || {}).sy) + fileAs(s.k, s.t) : ''}${openKey === s.k ? rowBody(s, v) : ''}</section>` }));
+      list.innerHTML = groupRows([...rows, ...recs], filter === 'recs' ? '' : group).map(g => (g.label ? `<h2 class="group">${esc(g.label)} <span>${g.rows.length}</span></h2>` : '') + g.rows.map(r => r.html).join('')).join('');
+    }
+    typed.forEach(([id, value]) => { const i = document.getElementById(id); if (i) i.value = value; });
+    back();
+    $('#count').textContent = filter === 'recs' ? `${recs.length} suggested` : lent ? `${lentN} borrowed` : wide() ? `${items.length} found${elsewhere ? ' in the whole library' : ''}` : `${items.length} of ${every.length}`;
+    trimMore();
+    renderTiles(every);
+    renderGenreSelect();
+    $('#all-series').innerHTML = [...new Set(SERIES.map(s => s.t))].sort((a, b) => a.localeCompare(b)).map(t => `<option value="${esc(t)}"></option>`).join('');
+    renderBulk();
+  }
+
+  function renderTiles(every) {
+    const vs = every.filter(x => !x.v.hidden && !x.v.notMine && !x.v.unfiled && x.v.kind !== 'finished');
+    const unfiled = every.filter(x => x.v.unfiled), had = unfiled.filter(({ s }) => s.book ? s.book.sd || s.book.sh : s.had).length, all = unfiled.length;
+    $('#n-unfiled').textContent = all; $('#n-recs').textContent = recsLeft().length;
+    $('#fold').textContent = ['Genre and sorting', genre].filter(Boolean).join(' · ');
+    $('#select').disabled = ['recs', 'borrow'].includes(filter) && !selecting;   // nothing there to select
+    $('#n-narrow-no').textContent = all - had; $('#n-narrow-yes').textContent = had;
+    $('#stat-series').textContent = every.filter(x => !x.s.book && !x.v.unfiled).length.toLocaleString();
+    $('#narrow').hidden = filter !== 'unfiled'; $('#sorter-open').disabled = !$('#list .row:not(.rec)');
+    $$('#narrow .chip').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.narrow === narrow)));
+    $('#n-paused').textContent = vs.filter(x => x.v.kind === 'paused').length;
+    $('#n-borrow').textContent = loans({ q: '', genre: '' }).reduce((n, g) => n + g.rows.length, 0);
+    $('#n-next').textContent = vs.filter(x => x.v.kind === 'next').length;
+    $('#n-caught').textContent = vs.filter(x => x.v.kind === 'caught').length;
+    $('#n-started').textContent = vs.filter(x => x.s.have === 1 && x.s.hi === 1 && (x.s.n || 0) > 1 && x.v.kind !== 'dropped' && x.v.kind !== 'paused').length;
+    $$('#tiles .tile').forEach(t => t.setAttribute('aria-pressed', String(t.dataset.filter === filter)));
+    $$('#chips .chip').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.filter === filter)));
+  }
+
+  // ---------- saving ----------
+  function setSync(on) {
+    $('#sync').classList.toggle('on', on); $('#sync').classList.toggle('off', !on); $('#retry').hidden = on;
+    $('#sync-text').textContent = on ? 'progress saved' : 'not saved yet: only on this device';
+  }
+  // Without a connection the marks stay in this browser and go out on the next visit.
+  async function talk(work) {
+    const before = JSON.stringify(store.overrides);
+    try { await work(); } catch (e) { setSync(false); return false; }
+    setSync(true);
+    if (JSON.stringify(store.overrides) !== before) render();
+    return true;
+  }
+  const persist = async () => { if (await talk(() => store.save())) kindle.look(); };
+  const pull = async () => { if (await talk(() => store.sync())) kindle.look(); };
+
+  // ---------- events ----------
+  // Not for a select: its list swallows the mouseup.
+  document.addEventListener('mousedown', e => { held = !!e.target.closest('button, a, label, input, .row-head'); }, true);
+  document.addEventListener('click', () => { held = false; }, true);
+  const release = () => setTimeout(() => { held = false; if (owed) render(); });
+  ['mouseup', 'dragend', 'blur'].forEach(name => window.addEventListener(name, release));
+  document.addEventListener('focusout', () => setTimeout(() => { if (owed) render(); }));
+  document.addEventListener('click', e => {
+    const mk = e.target.closest('[data-mark]');
+    if (mk) { toggleMark(mk.dataset.key, Number(mk.dataset.mark)); return; }
+    const tile = e.target.closest('[data-filter]');
+    if (tile) { filter = (filter === tile.dataset.filter && tile.classList.contains('tile')) ? 'all' : tile.dataset.filter; render(); showFilter(); return; }
+    const nar = e.target.closest('[data-narrow]');
+    if (nar) { narrow = nar.dataset.narrow; render(); return; }
+    const more = e.target.closest('.syn-more');
+    if (more) {
+      const box = more.closest('.syn'), k = box.dataset.syn, open = !longOpen.has(k);
+      if (open) longOpen.add(k); else longOpen.delete(k);
+      box.classList.toggle('open', open); more.setAttribute('aria-expanded', String(open)); more.textContent = open ? 'Less' : 'More'; return;
+    }
+    const no = e.target.closest('[data-dismiss]');
+    if (no) { changeMarks({ [no.dataset.dismiss]: { hidden: true } }, `${no.dataset.title}: won’t be suggested again.`); return; }
+    const out = e.target.closest('[data-takeout]');
+    if (out) { changeMarks({ [out.dataset.takeout]: { in: null } }, `${out.dataset.title}: a single book again. ${REMADE}`); return; }
+    const who = e.target.closest('[data-who]');
+    if (who) { markOne(who.dataset.of || (who.form || who.closest('[data-key]')).dataset.key, who.dataset.who); return; }
+    if (e.target.closest('#undo')) {
+      undoLast(); return;
+    }
+    const give = e.target.closest('[data-give]');
+    if (give) { const { s, v } = itemOf(give.dataset.of); giving.open(s.books.find(b => b.a === give.dataset.give), v.own); return; }
+    if (e.target.closest('#keys-open')) { showKeys(); return; }
+    if (e.target.closest('#retry')) { pull(); return; }
+    if (e.target.closest('#fold')) { $('#fold').setAttribute('aria-expanded', String($('.wrap').classList.toggle('unfolded'))); return; }
+    if (e.target.closest('#select')) { selecting = !selecting; picked.clear(); $('#bulk-action').value = ''; render(); return; }
+    if (e.target.closest('#bulk-all')) { shownKeys().forEach(k => setPicked(k, true)); renderBulk(); return; }
+    if (e.target.closest('#bulk-none')) { [...picked].forEach(k => setPicked(k, false)); renderBulk(); return; }
+    if (e.target.closest('#bulk-apply')) { applyBulk(); return; }
+    if (e.target.closest('#to-top')) { scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
+    if (e.target.closest('#sorter-open')) { sorter.start($$('#list .row').map(r => r.dataset.key)); return; }
+    const pill = e.target.closest('[data-status]');
+    if (pill && !selecting) { openStatus(pill.dataset.status); return; }
+    const head = e.target.closest('.row-head');
+    if (head && selecting) { const k = head.closest('.row').dataset.key; setPicked(k, !picked.has(k)); renderBulk(); return; }
+    if (head && smallScreen.matches) { const rows = $$('#list .row').map(r => r.dataset.key); openKey = null; sorter.start(rows, rows.indexOf(head.closest('.row').dataset.key)); return; }
+    // A click without detail came from the keyboard: then what opened has to be in view.
+    if (head) { const k = head.closest('.row').dataset.key; openKey = openKey === k ? null : k; render(); if (openKey) { $('#list .row-body').classList.add('opening'); const el = $(`.row[data-key="${CSS.escape(openKey)}"]`); if (el) { goTo(el); if (!e.detail && el.getBoundingClientRect().bottom > innerHeight) $('.row-head', el).scrollIntoView(); } } return; }
+    const act = e.target.closest('[data-act="hide"]');
+    if (act) { const { s, v } = itemOf(act.form.dataset.key); hideRow(s, v); return; }
+  });
+  // The row the keys work on is the one with the focus.
+  const rowNow = () => document.activeElement && document.activeElement.closest('#list .row');
+  const goTo = row => { $('.open, .rec-do a, .rec-do button', row).focus({ preventScroll: true }); ($('.row-head', row) || row).scrollIntoView({ block: 'nearest' }); };
+  function markRow(row, action) {
+    if (selecting && picked.size) {
+      const keys = tickedInView(picked, shownKeys());
+      if (!keys.length) { say('Nothing changed: what you ticked is not in this view.'); return; }
+      $('#bulk-action').value = action; applyBulk(keys); return;
+    }
+    const k = row && row.dataset.key;
+    if (!k) return;
+    if (row.matches('.rec')) { const does = $(action === 'hide' ? '[data-dismiss]' : `[data-who="${action}"]`, row); if (does) does.click(); return; }
+    markOne(k, action);
+  }
+  // Whether it changed anything.
+  function markOne(k, action) {
+    const { s, v } = itemOf(k);
+    if (action === 'hide') { hideRow(s, v); return true; }
+    const { changes } = bulkChanges({ keys: [k], action, kindOf, me: ME, them: THEM, readers, finishedAt: () => finishedAt(s) }), fields = changes[k];
+    if (!fields) { say(`${s.t}: ${action === 'paused' ? 'only a series can be paused' : `read by ${readBy(v.own, WHO)}, as before`}.`); return false; }
+    const nobody = action === 'notmine' && v.own === ME || action === 'nottheirs' && v.own === THEM;
+    changeMarks(changes, `${s.t}: ${['status' in fields && (SAID[fields.status] || 'status cleared'), NOW[action] ? NOW[action] + (action === 'mine' && v.own === THEM || action === 'theirs' && v.own === ME ? ' too' : '') : fields['by:' + ME] && NOW.mine, nobody && 'unfiled'].filter(Boolean).join(', and ')}.`);
+    return true;
+  }
+  // The filters stay at the top while the list scrolls: another filter starts at its first row.
+  function showFilter() {
+    const chip = $('#chips [aria-pressed="true"]'), strip = $('#chips');
+    if (chip) {
+      const at = chip.getBoundingClientRect(), row = strip.getBoundingClientRect();
+      if (at.left < row.left + 16) strip.scrollLeft += at.left - row.left - 48;
+      else if (at.right > row.right - 56) strip.scrollLeft += at.right - row.right + 72;
+    }
+    if ($('.toolbar').getBoundingClientRect().top < 0) $('.toolbar').scrollIntoView();
+  }
+
+  // ---------- status in one press ----------
+  function openStatus(k) {
+    const { s, v } = itemOf(k), now = ov(s).status || '', choice = (action, text, on) => `<button class="btn" type="button" data-set="${action}" aria-pressed="${on}">${text}</button>`;
+    $('#status').dataset.key = k;
+    $('#status').innerHTML = `<h2 id="status-title">${esc(s.t)}</h2>
+      <h3>Status</h3><div class="choices">${choice('auto-status', s.book ? 'None' : 'Automatic', !now)}${choice('finished', 'Finished', now === 'finished')}${s.book ? '' : choice('paused', 'Paused', now === 'paused')}${choice('dropped', 'Dropped', now === 'dropped')}</div>
+      <h3>Read by ${readBy(v.own, WHO)}</h3><div class="choices">${readerChoices(v.own, WHO).map(([does, text]) => choice(does, text, false)).join('')}${v.own || !THEM ? '' : choice('both', 'Both of us', false)}</div>
+      ${v.unfiled ? '<p>Finished, paused or dropped also files it as yours.</p>' : ''}
+      <div class="sheet-end"><button class="btn quiet" type="button" data-set="hide">${v.hidden ? 'Unhide' : 'Hide from shelf'}</button><button class="btn" type="button" data-set="">Cancel</button></div>`;
+    $('#status').showModal();
+  }
+  $('#status').addEventListener('click', e => {
+    const set = e.target.closest('[data-set]');
+    if (!set && e.target !== e.currentTarget) return;
+    e.currentTarget.close();
+    if (set && set.dataset.set && set.getAttribute('aria-pressed') !== 'true') markOne(e.currentTarget.dataset.key, set.dataset.set);
+  });
+
+  // ---------- filing one by one ----------
+  const facts = (s, v) => [s.book && (s.book.f ? s.book.f.join(' + ') : s.book.bd === 'A' && 'audiobook'), s.last && fmtDate(s.last), genreOf(s)].filter(Boolean).map(esc).join(' · ');
+  const howFar = (s, v) => { const p = progress(s, v); return `<div class="how-far"><p><b>${p.count}</b> · ${p.read}</p><i class="bar" aria-hidden="true"><i style="width:${Math.round(p.part * 100)}%"></i></i></div>`; };
+  const extras = (s, v) => [s.gaps && s.gaps.length && `Missing ${s.gaps.length === 1 ? 'book' : 'books'} ${s.gaps.slice(0, 6).join(', ')}${s.gaps.length > 6 ? '…' : ''}`,
+    v.coming && `Book ${v.coming.num} comes ${fmtDate(v.coming.date) || 'soon'}`, v.note && `Note: ${esc(v.note)}`].filter(Boolean).map(x => `<p class="extra">${x}</p>`).join('');
+  const signOf = s => !SECOND ? '' : (s.book ? s.book.sd || s.book.sh : s.had) ? `${esc(SECOND.name)} has had it` : `No sign of ${esc(SECOND.name)}`;
+  const smallScreen = matchMedia('(max-width: 560px)');   // no room there to open a row in place
+  const exists = k => !!seriesOf(k) || (!placeOf(k) && singles().some(b => b.a === k));
+  const words = s => s.sy || (s.book || {}).sy || '';
+  const sorter = createSorter({
+    box: $('#sorter'), sheet: $('#about'), sides: { right: ME === FIRST.id ? 'mine' : 'theirs', ...(SECOND && { left: ME === SECOND.id ? 'mine' : 'theirs' }) }, names: { right: FIRST.name, left: SECOND && SECOND.name },
+    card: k => { const { s, v } = itemOf(k); return `<div class="sort-head">${coverImg(s, v, 300, 'sort-cover')}<div><h2>${esc(s.t)}</h2><p class="by">${esc((s.au || '').split(';')[0])}</p></div></div>${howFar(s, v)}<p class="facts">${facts(s, v)}${v.unfiled && signOf(s) ? `<br><b>${signOf(s)}</b>` : ''}</p>${v.unfiled ? '' : `<p><span class="pill ${v.pillClass}">${esc(v.pillText)}</span></p>${stopLine(s, v)}`}${extras(s, v)}${words(s) ? `<p class="sort-syn">${esc(words(s))}</p>` : '<p class="facts">No synopsis. “More” has places to look it up.</p>'}`; },
+    about: k => { const { s, v } = itemOf(k); return `<h2>${esc(s.t)}</h2><p>${esc(s.au || '')}</p><p>${facts(s, v)}${v.unfiled && signOf(s) ? ' · ' + signOf(s) : ''}</p>${words(s) ? `<p class="full">${esc(words(s))}</p>` : ''}${v.where ? `<p class="where">${v.where}</p>` : ''}${rowBody(s, v, true)}`; },
+    isBook: k => !!itemOf(k).s.book, isOpen: k => exists(k) && itemOf(k).v.unfiled, exists,
+    states: k => { const { s, v } = itemOf(k); return [ov(s).status, ...(v.own === 'both' ? ['mine', 'theirs', 'both'] : [{ [ME]: 'mine', [THEM]: 'theirs' }[v.own]]), v.hidden && 'hide'].filter(Boolean); },
+    mark: (k, action) => ({ done: markOne(k, action), text: $('#done-text').textContent }), undo: undoLast, closed: () => { render(); const row = sorter.current && $(`#list .row[data-key="${CSS.escape(sorter.current)}"]`); if (row) goTo(row); },
+  });
+  const LETTERS = readerKeys(READERS, ME);
+  let keysFrom = null;   // the row to go back to
+  function showKeys() { const row = rowNow(); keysFrom = row && row.dataset.key; $('#keys').showModal(); }
+  $('#keys').addEventListener('close', () => { const row = keysFrom && $(`#list .row[data-key="${CSS.escape(keysFrom)}"]`); if (row) goTo(row); });
+  $('#keys').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });   // beside the box
+  document.addEventListener('keydown', e => {
+    if (sorter.open) { sorter.key(e, keyAction(e, { typing: false, letters: LETTERS })); return; }
+    if ($('#status').open || $('#give-back').open) return;
+    if ($('#keys').open) { if (e.key === '?') { e.preventDefault(); $('#keys').close(); } return; }
+    const el = e.target, field = el.closest('#list form.controls:not(.place) input');
+    if (el.id === 'q' && (e.key === 'Enter' || e.key === 'ArrowDown') && $('#list .row')) { e.preventDefault(); goTo($('#list .row')); return; }
+    if (field && e.key === 'Enter' && el.name === 'stopb') { e.preventDefault(); const next = el.form.elements.stopc; next.focus(); next.select(); return; }
+    if (el.closest('#list form') && (e.key === 'Escape' || (field && e.key === 'Enter'))) {
+      e.preventDefault();
+      if (e.key === 'Escape' && el.defaultValue != null) el.value = el.defaultValue;
+      goTo(el.closest('.row')); return;   // leaving the field saves it
+    }
+    const does = keyAction(e, { typing: el.matches('input:not([type=checkbox]), select, textarea'), letters: LETTERS });
+    if (!does) return;
+    const row = rowNow();
+    if (does.field && (!row || row.matches('.rec'))) return;
+    e.preventDefault();
+    if (does.move) {
+      const rows = $$('#list .row'), next = row ? rows[rows.indexOf(row) + does.move] : rows.find(r => r.getBoundingClientRect().bottom > 0);
+      if (next) goTo(next);
+    } else if (does.help) showKeys();
+    else if (does.search) { $('#q').focus(); $('#q').select(); }
+    else if (does.undo) {
+      const keys = undoLast();
+      const again = $$('#list .row').find(r => keys.includes(r.dataset.key)); if (again) goTo(again);
+    }
+    else if (does.field) {
+      const k = row.dataset.key;
+      if (openKey !== k) { openKey = k; render(); }
+      const input = document.getElementById(`${does.field}-${k}`);
+      input.focus(); input.select();
+    } else {
+      markRow(row, does.mark);
+      if (rowNow()) goTo(rowNow());   // the next one, when the marked row left the list
+    }
+  });
+  document.addEventListener('submit', e => {
+    const place = e.target.closest('form.place');
+    if (place) {
+      e.preventDefault();
+      const s = place.elements.series.value.trim(), number = place.elements.number.value;
+      if (!s) { place.elements.series.focus(); return; }
+      changeMarks({ [place.dataset.asin]: { in: { s, n: number === '' ? null : Number(number) } } }, `${place.dataset.title}: ${number === '' ? 'part' : 'book ' + number} of ${s}. ${REMADE}`);
+      return;
+    }
+    if (e.target.closest('form.controls')) e.preventDefault();   // Enter in a field: its change is saved already
+  });
+  document.addEventListener('change', e => {
+    if (e.target.dataset.pick) { setPicked(e.target.dataset.pick, e.target.checked); renderBulk(); return; }
+    if (e.target.id === 'bulk-action') { renderBulk(); if (e.target.value === 'place') $('#bulk-series').focus(); return; }
+    if (e.target.closest(':is(#list, #about) form.controls:not(.place)')) { saveField(e.target); return; }
+    const cb = e.target.closest('input[data-rdbook]'); if (!cb) return;
+    const k = cb.dataset.key, num = cb.dataset.num;
+    if (num) toggleMark(k, Number(num)); else toggleAsin(k, cb.dataset.rdbook);
+  });
+  // Drawing the row again must not fold it. This event does not bubble.
+  document.addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.more; if (k) { if (e.target.open) moreOpen.add(k); else moreOpen.delete(k); } }, true);
+  window.addEventListener('resize', trimMore);
+  const stripEnd = () => { const c = $('#chips'); c.classList.toggle('at-end', c.scrollLeft + c.clientWidth >= c.scrollWidth - 8); };
+  $('#chips').addEventListener('scroll', stripEnd, { passive: true }); window.addEventListener('resize', stripEnd);
+  window.addEventListener('scroll', () => { $('#to-top').hidden = scrollY < innerHeight; }, { passive: true });
+  $('#bulk-series').addEventListener('input', renderBulk);
+  $('#q').addEventListener('input', e => { q = e.target.value; render(); widen(); });
+  $('#genre').addEventListener('change', e => { genre = e.target.value; render(); });
+  const keepPrefs = () => { try { localStorage.setItem('series-shelf-prefs', JSON.stringify({ sort, group })); } catch (er) {} render(); };
+  $('#sort').addEventListener('change', e => { sort = e.target.value; keepPrefs(); });
+  $('#group').addEventListener('change', e => { group = e.target.value; keepPrefs(); });
+  $('#sort').value = sort; $('#group').value = group;
+
+  // ---------- boot ----------
+  $$('[data-for]').forEach(el => { if (!SECOND || el.dataset.for === 'second' && ME !== SECOND.id) el.remove(); });
+  $$('[data-name]').forEach(el => { el.textContent = { first: FIRST.name, second: SECOND && SECOND.name, other: OTHER }[el.dataset.name]; });
+  if (THEM) { $('#bulk-theirs').textContent = `${OTHER}’s`; $('#bulk-nottheirs').textContent = `Take off ${OTHER}’s shelf`; }
+  $('#who-keys').innerHTML = [...Object.keys(LETTERS).map(k => [k, `${esc(LETTERS[k].name)}’s${THEM ? ' too' : ''}`]), ...(THEM ? [['b', 'Both']] : []), ['u', 'Not mine']].map(([k, text]) => `<dt><kbd>${esc(k)}</kbd></dt><dd>${text}</dd>`).join('');
+  const home = r => r.id === DATA.viewer ? './' : './?shelf=' + encodeURIComponent(r.id);
+  $('#places').innerHTML = (THEM ? READERS.map(r => `<a href="${home(r)}"${r.id === ME ? ' aria-current="page"' : ''}>${r.id === DATA.viewer ? 'My shelf' : esc(r.name) + '’s shelf'}</a>`).join('') : '')
+    + `<a href="settings"${DATA.trouble ? ' class="bad"' : ''}>${DATA.trouble ? 'Settings: Amazon sign-in lost' : 'Settings'}</a>`;
+  if (DATA.viewer && DATA.viewer !== ME) { $('#other-shelf').hidden = false; $('#other-shelf').innerHTML = `This is <b>${esc(READERS.find(r => r.id === ME).name)}’s</b> shelf. “Mine” here means theirs, not yours. <a href="./">Back to my shelf</a>`; }
+  function stats() { $('#stat-titles').textContent = DATA.total.toLocaleString(); $('#stat-date').textContent = fmtDate(DATA.exported); }
+  stats();
+  $('#new-books').addEventListener('click', kindle.getBooks);
+  render();
+  stripEnd();
+  pull();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') pull();
+    else if (typing()) saveField(document.activeElement);   // closing the tab would lose it
+  });   // marks made on another device
+})();
+</script>

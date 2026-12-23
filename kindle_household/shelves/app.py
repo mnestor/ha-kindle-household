@@ -1,0 +1,119 @@
+"""The app itself: starts the web process, and the jobs when they are due or asked for.
+
+Each job is a process of its own (cli.py), so one that breaks does not take the rest along. They run in lanes, one at a
+time in each: `slow` asks Amazon, `quick` makes the pages again and does not wait for a slow one that is only waiting
+itself, `connect` has a person in front of it. A new database is put in place when all of them are idle.
+"""
+import datetime, json, os, pwd, secrets, signal, socket, subprocess, sys, time, urllib.request
+from . import db, marks, places, web
+from .amazon import log
+
+WEB_USER = 'web'   # made in the Dockerfile; without it, as on somebody's own computer, everything runs as one user
+LOOK = 1   # seconds
+# (weekday or None for every day, hour, minute), in Home Assistant's time zone
+TIMES = {'weekly': (2, 8, 0), 'keepalive': (None, 6, 0), 'mail-releases': (None, 7, 30)}
+DOMAIN = 'kindle_household'
+
+def last_time(when, now):
+    """The last moment it should have run."""
+    weekday, hour, minute = when
+    at = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    while at > now or weekday is not None and at.weekday() != weekday: at -= datetime.timedelta(days=1)
+    return at
+
+class App:
+    def __init__(self, data, start=subprocess.Popen, now=datetime.datetime.now):
+        self.data, self.start, self.now = data, start, now
+        self.running = {}   # lane: (command, process)
+        self.tried, self.rebuilt, self.connected = None, None, marks.asked(data, marks.CONNECT)
+        self.full = db.read(data, 'schedule', {}).get('full', '')
+
+    def go(self, lane, *command):
+        log('start:', *command)
+        self.running[lane] = command, self.start([sys.executable, '-m', 'shelves', '--data', str(self.data), *command])
+
+    def finish(self):
+        for lane, (command, process) in list(self.running.items()):
+            if process.poll() is None: continue
+            del self.running[lane]; log('done:', *command, '' if not process.returncode else f'(ended with {process.returncode})')
+
+    def due(self):
+        """What the clock says, the longest overdue first. Noted before it runs: a job that kills the app must not do so for ever."""
+        kept = db.read(self.data, 'schedule', {}); now = self.now()
+        fresh = {job: now.isoformat() for job in TIMES if job not in kept}   # nothing to catch up on in a new installation
+        if fresh: kept.update(fresh); db.write(self.data, 'schedule', kept)
+        late = [(last_time(when, now), job) for job, when in TIMES.items() if last_time(when, now) > datetime.datetime.fromisoformat(kept[job])]
+        if not late: return None
+        job = min(late)[1]; db.write(self.data, 'schedule', {**kept, job: now.isoformat()})
+        return job
+
+    def signed_in(self):
+        people = marks.ids(self.data)
+        return bool(people) and places.app(self.data, people[0], people[0]).exists()
+
+    def slow(self):
+        full = marks.asked(self.data, marks.FULL)
+        if full != self.full:
+            self.full = full; db.write(self.data, 'schedule', {**db.read(self.data, 'schedule', {}), 'full': full})
+            return ['weekly']
+        done, wanted = db.read(self.data, 'now', {}).get('done', {}), [(what, marks.asked(self.data, name)) for name, what in ((marks.BOOKS, 'books'), (marks.KINDLE, 'marks'), (marks.RETURN, 'return'))]
+        if wanted != self.tried and any(at != done.get(what, '') for what, at in wanted):
+            self.tried = wanted   # once: a job that breaks must not be started again every second
+            return ['now']
+        job = self.due()
+        return [job] if job and (self.signed_in() or job == 'mail-releases') else None
+
+    def step(self):
+        self.finish()
+        if (db.path(self.data).with_name('upload.db')).exists():
+            if not self.running: self.go('slow', 'swap'); self.rebuilt = None
+            return   # nothing new until it is in place
+        wanted = marks.asked(self.data, marks.CONNECT)
+        if 'connect' not in self.running and wanted != self.connected:
+            self.connected = wanted
+            if json.loads(wanted)['do'] == 'start': self.go('connect', 'connect')
+        slow = self.running.get('slow', [()])[0]
+        if 'slow' not in self.running and marks.ids(self.data) and (job := self.slow()): self.go('slow', *job)
+        elif 'quick' not in self.running and slow[:1] not in (('weekly',), ('swap',)):   # these write what the pages are made of
+            asked = marks.asked(self.data, marks.REBUILD)
+            if asked != self.rebuilt: self.rebuilt = asked; self.go('quick', 'rebuild', *(['--asked'] if asked else []))
+
+def prepare(data):
+    """The folder the web process may write in; everything next to it is the jobs' own."""
+    folder = data / 'marks'; folder.mkdir(parents=True, exist_ok=True)
+    try: user = pwd.getpwnam(WEB_USER) if os.geteuid() == 0 else None
+    except KeyError: user = None
+    if user:
+        for path in (folder, *folder.iterdir()): os.chown(path, user.pw_uid, user.pw_gid)
+    for file in data.glob('device*.json'): file.chmod(0o600)
+    return {'user': user.pw_uid, 'group': user.pw_gid, 'extra_groups': []} if user else {}
+
+def key(data):
+    file = data / 'integration.key'
+    if not file.exists():
+        with os.fdopen(os.open(file, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), 'w') as f: f.write(secrets.token_urlsafe(32))
+    return file.read_text()
+
+def announce(secret):
+    """Tells Home Assistant about this app, so the integration only has to be confirmed. It can be set up by hand too."""
+    token = os.environ.get('SUPERVISOR_TOKEN')
+    if not token: return
+    body = json.dumps({'service': DOMAIN, 'config': {'host': socket.gethostname(), 'port': web.INTEGRATION_PORT, 'key': secret}}).encode()
+    req = urllib.request.Request('http://supervisor/discovery', body, {'Authorization': f'Bearer {token}', 'Content-Type': 'application/json'})
+    try:
+        with urllib.request.urlopen(req, timeout=10): log('Home Assistant knows about the integration')
+    except OSError as e: log('Home Assistant was not told about the integration:', e)
+
+def run(data):
+    limits, secret = prepare(data), key(data)
+    # The web process gets no token of Home Assistant's: it does not need one.
+    env = {**{k: v for k, v in os.environ.items() if 'TOKEN' not in k}, 'SHELVES_KEY': secret}
+    start = lambda: subprocess.Popen([sys.executable, '-m', 'shelves', '--data', str(data), 'serve'], env=env, **limits)
+    server, app = start(), App(data)
+    def stop(*_): server.terminate(); [p.terminate() for _, p in app.running.values()]; sys.exit(0)
+    signal.signal(signal.SIGTERM, stop)
+    announce(secret)
+    while True:
+        app.step()
+        if server.poll() is not None: log('the web process stopped; starting it again'); time.sleep(5); server = start()
+        time.sleep(LOOK)
