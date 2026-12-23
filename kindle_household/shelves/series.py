@@ -1,6 +1,6 @@
 """Which books form a series, in what order, and what is still missing from it: what Amazon says, and what a reader said."""
 import collections, datetime, html, re
-from . import covers, db, marks, progress
+from . import amazon, covers, db, marks, progress
 
 WORDS = {'one':1,'two':2,'three':3,'four':4,'five':5,'six':6,'seven':7,'eight':8,'nine':9,'ten':10,'eleven':11,'twelve':12}
 
@@ -189,5 +189,6 @@ def run(data):
     result = {'exported': d['exported'], 'total': d['total'], 'series': out, 'standalone': standalone}
     db.write(data, 'series', result)
     states = collections.Counter(s['st'] for s in out)
-    print('series', len(out), dict(states), 'borrowed', sum(1 for s in out if s['active']))
+    words = {'next': 'with a next book out', 'caught': 'caught up', 'wait': 'waiting for an announced book', 'unnum': 'without book numbers', 'unknown': 'of unknown length'}
+    amazon.log(f'shelves made: {len(out)} series of all readers ({", ".join(f"{n} {words.get(k, k)}" for k, n in states.most_common())}); {sum(1 for s in out if s["active"])} with a borrowed book')
     return result

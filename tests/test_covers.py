@@ -1,5 +1,5 @@
 """Cover pictures: found on the book pages, asked for once, and a broken lookup is said."""
-import unittest, urllib.error
+import datetime, unittest, urllib.error
 from unittest import mock
 from files import Case
 from shelves import amazon, covers
@@ -66,6 +66,13 @@ class Fetch(Case):
     def test_misses_from_the_broken_weeks_are_tried_again(self):
         self.write('covers.json', ({'B1': {'img': None, 'at': '2026-12-16'}}))
         self.assertEqual(self.ensure({'B1': HIT})['B1']['img'], '91Atp99hsZL')
+
+    def test_the_log_says_what_is_counted_and_what_is_looked_up(self):
+        said = []; today = datetime.date.today().isoformat()
+        self.write('covers.json', {'B1': {'img': 'x', 'at': today}, 'B2': {'img': None, 'at': today, 'gone': True}})
+        with mock.patch.object(covers, 'wanted', lambda data: ['B1', 'B2', 'B3', 'B4', 'B5']), mock.patch.object(covers, 'ensure'), mock.patch.object(amazon, 'log', lambda *a: said.append(' '.join(map(str, a)))):
+            covers.fill(self.data, 2); covers.fill(self.data, 9)
+        self.assertRegex(said[0], r'^covers: 4 of the 5 books .*not only yours.*none for 1 .* 3 are still .*looking up 2 '); self.assertIn('looking up 3 ', said[1])
 
     def test_covers_on_the_series_pages_need_no_fetch(self):
         self.write('preorders.json', ({'S': {'items': [{'num': '1', 'asin': 'B1', 'img': 'abc'}]}, 'E': {'error': 'x'}}))

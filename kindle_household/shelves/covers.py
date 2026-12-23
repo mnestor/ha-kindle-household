@@ -63,23 +63,23 @@ def crawl(data, asins, cache, table, *, field, find, describe, broken, name, lim
     if not todo: return cache
     try: s = amazon.Session(data)
     except Exception as e:
-        log(f'{name}: no session —', e); return cache
+        log(f'{name}: could not sign in to Amazon:', e); return cache
     misses, hits, note = [], 0, None   # a miss only counts once a hit has shown that the patterns still work
     for n, a in enumerate(todo[:limit], 1):
         try:
             _, page = s.get(f'/dp/{a}')
             found = find(page)
-            log(f'{name}:', a, str(found or 'nothing found')[:60].replace('\n', ' '), flush=True)
+            log(f'{name}:', a, 'found' if found else 'none on its page')
             if found: cache[a] = {field: found, 'at': today}; db.put(data, table, {a: cache[a]}); hits += 1
             else: misses.append(a); note = note or describe(a, page)
         except Exception as e:
             if getattr(e, 'code', None) != 404:
-                log(f'{name}:', a, 'failed:', e, flush=True); break   # not signed in, throttled — leave it uncached and stop
+                log(f'{name}:', a, 'failed, stopping until the next run:', e); break   # not signed in, throttled — leave it uncached and stop
             cache[a] = {field: None, 'at': today, 'gone': True}; db.put(data, table, {a: cache[a]})
-            log(f'{name}:', a, 'gone (404)', flush=True)
+            log(f'{name}:', a, 'has no page at Amazon any more')
         if not hits and len(misses) == GIVE_UP:
             (data / broken).write_text(note)
-            log(f'{name}: {GIVE_UP} books in a row without one, stopping — see {broken}', flush=True); break
+            log(f'{name}: {GIVE_UP} books in a row without one, stopping — see {broken}'); break
         time.sleep(1.5)
     if hits:
         missed = {a: {field: None, 'at': today, 'gone': False} for a in misses}
@@ -91,7 +91,7 @@ def dead(data):
     """The books whose Amazon page is gone, as far as a cover or a synopsis was looked for."""
     return {a for t in ('covers', 'synopses') for a, e in db.table(data, t).items() if e.get('gone')}
 
-def ensure(data, asins, limit=30, log=print):
+def ensure(data, asins, limit=30, log=amazon.log):
     """Fetch covers for any of `asins` not in the cache (or whose miss has expired). Returns the cache."""
     return crawl(data, asins, load(data), 'covers', field='img', find=find, describe=describe, broken=BROKEN,
                  name='covers', limit=limit, log=log)
@@ -129,5 +129,7 @@ def wanted(data):
 
 def fill(data, limit):
     asked = wanted(data); cache = load(data)
-    print(f"covers: {len(asked)} wanted, {sum(1 for a in asked if not (cache.get(a) or {}).get('img'))} not there yet, fetching up to {limit}")
+    without = [a for a in asked if not (cache.get(a) or {}).get('img')]; due = [a for a in without if not known(cache.get(a), 'img')]
+    amazon.log(f'covers: {len(without)} of the {len(asked)} books on the shelves (not only yours: also the rest of each series) have no cover;',
+               f'Amazon had none for {len(without) - len(due)} of them, {len(due)} are still to be looked up; looking up {min(limit, len(due))} now')
     ensure(data, asked, limit=limit)

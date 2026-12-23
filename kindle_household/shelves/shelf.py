@@ -1,6 +1,6 @@
 """Each reader's page as data: the series and books they read, what nobody filed, and what Amazon and Hardcover say about them."""
 import collections, copy, re
-from . import accounts, covers, db, marks, places, synopsis
+from . import accounts, amazon, covers, db, marks, places, synopsis
 
 RULES = [
     ('LitRPG', r'litrpg|gamelit|game ?lit|gaming fantasy|mage gaming|role.?playing|video game'),
@@ -208,4 +208,4 @@ def run(data):
         doc.update(lent=finish(lent[id], words, pictures), dead=dead,
                    recs=[r for r in recommended.get(id, []) if r['a'] not in listed])   # one may have joined the library since they were made
         db.put(data, 'pages', {id: doc}); db.put(data, 'elsewhere', {id: finish(elsewhere[id], words, pictures)})
-        print(p['name'], 'series', len(series[id]), 'single', len(single[id]))
+        amazon.log(f"shelf of {p['name']}: {len(series[id])} series, {len(single[id])} single books")

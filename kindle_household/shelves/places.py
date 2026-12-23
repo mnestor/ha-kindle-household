@@ -108,7 +108,7 @@ def run(data, person, amazon, full, today=None, log=print, pause=PAUSE):
     for a in read:
         db.put(data, 'page_counts', {a: {'n': amazon.length(a), 'at': today.isoformat()}}); time.sleep(pause)
     if full: db.write(data, 'places_full', {**(db.read(data, 'places_full') or {}), person: today.isoformat()})
-    log(f'places: {person}: asked about {len(asked)} books, {len(asked) - got} refused, {moved} moved, read {len(read)} page counts')
+    log(f'reading places of {person}: asked Amazon about {len(asked)} books, {moved} moved, {len(asked) - got} refused; looked up the length of {len(read)} books')
     return moved + len(read)
 
 def shown(data, person, doc=None):
@@ -137,11 +137,11 @@ def shown(data, person, doc=None):
 def update(data, open_app, full=None, log=print, pause=PAUSE):
     """Everybody's places. full: also the books not on loan; None is once a week. 0, or 1 with the trouble noted for the weekly mail."""
     note, trouble = Path(data) / BROKEN, []
-    if accounts.shared(data): log('places: not read, because the readers share one Amazon account')
+    if accounts.shared(data): log('reading places: not read, because the readers share one Amazon account')
     for person, file in ({} if accounts.shared(data) else apps(data)).items():
         try: run(data, person, open_app(file), due(data, person, datetime.date.today()) if full is None else full, log=log, pause=pause); accounts.note(data, person, True)
         except Exception as e:   # the others still count
-            log(f'places: {person}: failed:', type(e).__name__, e)
+            log(f'reading places of {person}: failed:', type(e).__name__, e)
             if isinstance(e, urllib.error.HTTPError) and e.code in (401, 403): accounts.note(data, person, False, 'Amazon refused the connected Kindle app.')
             trouble.append(f'{datetime.date.today()} {person}: {type(e).__name__}: {e}\n')
     if trouble: note.write_text(''.join(trouble)); return 1

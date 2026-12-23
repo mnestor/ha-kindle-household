@@ -114,11 +114,11 @@ class Steps:
 def ask(data, session, quick, report):
     """Everything the shelves need from Amazon. Returns what is new for the report."""
     csrf = amazon.yourbooks_csrf(session)
-    log('Your Books: signed in')
+    log('signed in to Amazon')
     lib, flat = amazon.library(session, csrf, True), amazon.library(session, csrf, False)
     cache = db.read(data, 'series_books', {}) if quick else {}
     held, todo = ask_series(lib, flat, cache)
-    log(f'library: {len(flat)} titles, {len(held)} series groups, {len(todo)} to ask about')
+    log(f'library: {len(flat)} titles of all readers, returned ones too; asking for the books of {len(todo)} of {len(held)} series')
     books = {sid: cache[sid]['v'] for sid in held if sid not in todo}
     for sid in todo:
         try: books[sid] = amazon.series_books(session, csrf, sid)
@@ -133,7 +133,7 @@ def ask(data, session, quick, report):
     dev = amazon.content(session, db.read(data, 'device_names', {}))
     db.write(data, 'devices', dev)
     report['new'] = len(held_books(export, dev) - (held_books(*last) if all(last) else set()))
-    log(f"Manage Your Content: {len(dev['own'])} items, {len(dev['unknown_devices'])} unnamed devices")
+    log(f"Content & Devices: lists {len(dev['own'])} books, returned ones too; {len(dev['unknown_devices'])} devices without a name")
     report['unknown_devices'] = dev['unknown_devices']
     if quick: return
     draw(data)   # all books are known now; the rest takes long and fills in
@@ -142,7 +142,7 @@ def ask(data, session, quick, report):
 def ask_series_pages(data, session, export):
     known, ids = db.table(data, 'book_series'), [x['id'] for x in export['series'] if x['id']]
     unnamed = [x for x in export['series'] if not x['id']]
-    log('series without a number to look up:', sum(1 for x in unnamed if x['books'][-1]['a'] not in known))
+    log('series whose page has to be found first:', sum(1 for x in unnamed if x['books'][-1]['a'] not in known))
     for x in Steps(data, 'series', unnamed):
         book = x['books'][-1]['a']
         if book not in known:
@@ -153,14 +153,14 @@ def ask_series_pages(data, session, export):
             time.sleep(amazon.PAUSE)
         if known[book].get('series'): ids.append(known[book]['series'])
     ids = list(dict.fromkeys(ids))
-    log(f'series pages: {len(ids)} to check for pre-orders')
+    log(f'reading {len(ids)} series pages for new and announced books')
     for i, sid in enumerate(Steps(data, 'series', ids), 1):
         try: page = amazon.series_page(session, sid)
         except amazon.NotSignedIn: raise
         except Exception as e: page = {'error': str(e)[:80]}
         db.put(data, 'series_pages', {sid: page})
         time.sleep(amazon.PAUSE)
-        if i % 50 == 0: log(f'  {i}/{len(ids)}')
+        if i % 50 == 0: log(f'  {i} of {len(ids)} series pages read')
     return sum(1 for v in db.table(data, 'series_pages').values() if v.get('pre'))
 
 def ask_genres(data, session, doc):
@@ -170,7 +170,7 @@ def ask_genres(data, session, doc):
         reps.append([x['k'], ks[-1]['a']])
     db.write(data, 'genre_reps', reps)
     known = db.table(data, 'genres'); todo = list(dict.fromkeys(a for _, a in reps if a not in known))
-    log(f'genres: {len(todo)} new series to categorise')
+    log(f'genres: {len(todo)} series without one to look up')
     draw(data)
     for asin in Steps(data, 'genres', todo):
         try: genre = amazon.product_genre(session, asin)
@@ -201,5 +201,5 @@ def run(data, quick=False, session=None):
         traceback.print_exc()
         report.update(ok=False, error=f'{type(e).__name__}: {str(e)[:300]}'); code = 1
     db.write(data, 'last_quick' if quick else 'last_sync', report)
-    log('done', json.dumps(report))
+    log('library read:' if report['ok'] else 'library NOT read:', json.dumps(report))
     return code

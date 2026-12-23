@@ -33,7 +33,7 @@ def update(data):
         found = names(rows, known)
         db.write(data, 'amazon_names', {**db.read(data, 'amazon_names', {}), **found})
         for id in found: owners.setdefault(id, set()).add(person)
-        log(f'device names: {len(found)} of the {len(rows)} devices of {person} have books here')
+        log(f'devices: {person} has {len(rows)} at Amazon, {len(found)} of them with books on them')
         if rows and not found: log('  each has:', ', '.join(sorted({k for r in rows for k in r})))   # never what is in them
     if not accounts.shared(data): give(data, {id: who.pop() for id, who in owners.items() if len(who) == 1})
 

@@ -5,7 +5,7 @@ Kindle Unlimited books Hardcover does not know. A series is described by its fir
 """
 import re
 from html.parser import HTMLParser
-from . import covers, db
+from . import amazon, covers, db
 
 BROKEN = 'synopses-broken.txt'
 SHOWN = 700   # characters that go into the page; both pages carry every series
@@ -76,7 +76,7 @@ def _describe(asin, page):
     at = page.lower().find('description')
     return f'{covers.about(asin, page)}: no known description markup\n{page[max(0, at - 200):at + 1500]}\n'
 
-def from_amazon(data, todo, limit=150, log=print):
+def from_amazon(data, todo, limit=150, log=amazon.log):
     """Read the book pages for the entries of `todo` (each a list from candidates()) without a synopsis."""
     cache = load(data)
     asins = []

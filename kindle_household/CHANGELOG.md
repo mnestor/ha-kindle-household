@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.6
+
+- The log says what it counts. *covers: 3082 wanted* was every book on the shelves, with the ones of a series that nobody has.
+
 ## 0.5.5
 
 - When an Amazon account already has an empty collection with the name of a reader, the other collections are made and filled all the same.
