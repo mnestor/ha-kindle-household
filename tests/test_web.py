@@ -1,5 +1,5 @@
 """The server as Home Assistant's ingress and the integration use it: who may see and change what."""
-import http.client, json, threading, time, unittest
+import http.client, json, tempfile, threading, time, unittest
 from pathlib import Path
 from unittest import mock
 from files import Case, readers
@@ -170,6 +170,25 @@ class Upload(Web):
         return db.path(other).read_bytes()
 
     def send(self, body): return self.call('POST', '/api/database', body)
+
+    def in_pieces(self, *pieces):
+        """As Home Assistant passes an upload on: without saying how long it is."""
+        c = http.client.HTTPConnection('127.0.0.1', self.ports[0], timeout=5)
+        try: c.request('POST', '/api/database', iter(pieces), {**ANN, 'Content-Type': 'application/octet-stream'}, encode_chunked=True)
+        except (BrokenPipeError, ConnectionResetError): pass   # refused before all of it was sent
+        r = c.getresponse(); out = r.status, json.loads(r.read()); c.close()
+        return out
+
+    def test_an_upload_as_home_assistant_passes_it_on(self):
+        with tempfile.TemporaryDirectory() as folder:
+            other = Path(folder); (other / 'marks').mkdir(); marks.join(other, 'Ann'); body = db.path(other).read_bytes()
+        code, got = self.in_pieces(*(body[i:i + 5000] for i in range(0, len(body), 5000))); self.assertEqual((code, got.get('readers')), (200, ['Ann']))
+        self.assertEqual(db.path(self.data).with_name('upload.db').read_bytes(), body)
+
+    def test_one_in_pieces_has_the_same_limit(self):
+        with mock.patch.object(web, 'MAX_DATABASE', 600 * 1024):
+            code, got = self.in_pieces(*[b'x' * 100_000] * 7); self.assertEqual(code, 413); self.assertIn('too big', got['error'])
+        self.assertEqual(self.in_pieces()[0], 413); self.assertFalse(db.path(self.data).with_name('upload.db').exists())
 
     def test_it_takes_the_place_of_the_old_one_which_is_kept(self):
         marks.change(self.data, 'ann', {'A1': {'note': 'from here'}}); db.write(self.data, 'mail', {'host': 'here'}); marks.set_person(self.data, 'ann', user='u-ann'); (self.data / 'device.json').write_text('{}')

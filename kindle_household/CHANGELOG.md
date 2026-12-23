@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.3
+
+- Bringing data from another installation works again: every upload was refused with "body size".
+
 ## 0.2.2
 
 - Shelves open right after Amazon is connected and fill in while the library is read, instead of only opening an hour later. The weekly reading fills them in the same way.

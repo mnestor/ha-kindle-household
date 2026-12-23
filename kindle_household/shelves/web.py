@@ -56,9 +56,26 @@ class Base(BaseHTTPRequestHandler):
             self.reply(500, {'error': 'Something went wrong. The log of the app says more.'}); raise
 
     def raw(self, most=MAX_BYTES):
-        n = int(self.headers.get('Content-Length') or 0)
-        if not 0 < n <= most: raise Refused(413, f'This is too big: {most // 1024 // 1024} MB is the most.' if n > MAX_BYTES else 'body size')
+        if (self.headers.get('Transfer-Encoding') or '').lower() == 'chunked': return self.pieces(most)
+        n = int(self.headers.get('Content-Length') or 0); self.fits(n, most)
         return self.rfile.read(n)
+
+    def fits(self, n, most):
+        if 0 < n <= most: return
+        self.close_connection = True   # what was not read would be taken for the next request
+        raise Refused(413, f'This is too big: {most // 1024 // 1024} MB is the most.' if n > MAX_BYTES else 'Nothing arrived, or too much.')
+
+    def pieces(self, most):
+        """Home Assistant passes an upload on without its length (ingress_stream), which http.server leaves to us."""
+        out, size = bytearray(), 0
+        while n := int(self.rfile.readline(100).split(b';')[0], 16):
+            if not 0 < n <= MAX_DATABASE: self.close_connection = True; raise ValueError('chunk')
+            piece = self.rfile.read(n); size += n
+            if len(piece) < n or self.rfile.readline(3) != b'\r\n': self.close_connection = True; raise ValueError('The upload was cut off. Try again.')
+            if size <= most: out += piece   # the rest is read and dropped: an answer before the end would not arrive
+        while self.rfile.readline(1000).strip(): pass   # trailers
+        self.fits(size, most)
+        return bytes(out)
 
     def body(self):
         doc = json.loads(self.raw())
