@@ -31,9 +31,9 @@ class Store(Case):
 
     def test_one_from_the_first_version_gets_what_was_added_and_keeps_the_rest(self):
         marks.change(self.data, 'ann', {'A1': {'note': 'x'}})
-        with db.connect(self.data) as c: c.execute('ALTER TABLE people DROP COLUMN user'); c.execute('PRAGMA user_version = 1')
+        with db.connect(self.data) as c: c.execute('DROP TABLE devices'); c.execute('ALTER TABLE people DROP COLUMN user'); c.execute('ALTER TABLE people ADD COLUMN kindle TEXT'); c.execute("UPDATE people SET kindle='K1' WHERE id='ben'"); c.execute('PRAGMA user_version = 1')
         self.assertEqual([(p['name'], p['user']) for p in marks.people(self.data)], [('Ann', None), ('Ben', None)])
-        self.assertEqual(marks.state(self.data, 'ann')['overrides'], {'A1': {'note': 'x'}})
+        self.assertEqual(marks.state(self.data, 'ann')['overrides'], {'A1': {'note': 'x'}}); self.assertEqual(marks.devices(self.data), {'K1': 'ben'})
         with db.connect(self.data) as c: self.assertEqual(c.execute('PRAGMA user_version').fetchone()[0], db.VERSION)
 
 

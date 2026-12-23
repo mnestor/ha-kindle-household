@@ -93,6 +93,9 @@ class People(Case):
 
     def test_a_home_assistant_user_has_one_shelf(self):
         for name in ('Ann', 'Ben'): marks.join(self.data, name)
+        marks.give_device(self.data, 'IPAD', 'ben'); marks.give_device(self.data, 'PHONE', 'ben'); marks.give_device(self.data, 'KINDLEOFBEN', 'ann')   # each has one owner, a reader has many
+        self.assertEqual(marks.devices(self.data), {'IPAD': 'ben', 'PHONE': 'ben', 'KINDLEOFBEN': 'ann'})
+        marks.give_device(self.data, 'PHONE', None); self.assertEqual(sorted(marks.devices(self.data)), ['IPAD', 'KINDLEOFBEN']); self.assertRaises(ValueError, marks.give_device, self.data, 'X', 'nobody')
         marks.set_person(self.data, 'ann', user='u1'); marks.set_person(self.data, 'ben', user='u1')
         self.assertEqual([p['user'] for p in marks.people(self.data)], [None, 'u1'])
         for bad in ({}, {'name': 'x'}, {'user': 5}): self.assertRaises(ValueError, marks.set_person, self.data, 'ann', **bad)

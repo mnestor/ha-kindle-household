@@ -1,0 +1,43 @@
+configuration:
+  sync_day:
+    name: Day of the weekly sync
+    description: The day the whole library is read again. Restart the app after a change.
+  sync_time:
+    name: Time of the weekly sync
+    description: Hours and minutes, such as 08:00, in Home Assistant's time zone.
+  check_time:
+    name: Time of the daily check
+    description: >-
+      When the Amazon sign-in is kept fresh and reading places are looked up.
+      Reading places are not looked up when the readers share one Amazon account.
+  release_mail_time:
+    name: Time of the release emails
+    description: When emails about pre-ordered books that come out that day are sent.
+  mail_server:
+    name: Mail server
+    description: Such as mail.example.com. Without one no emails are sent. Restart the app after a change.
+  mail_port:
+    name: Mail server port
+    description: Usually 25 without encryption, 587 with STARTTLS and 465 with TLS.
+  mail_security:
+    name: Mail server encryption
+    description: none, starttls or tls.
+  mail_user:
+    name: Mail server user name
+    description: Optional. Only if the server wants a sign-in.
+  mail_password:
+    name: Mail server password
+    description: Optional. Only if the server wants a sign-in.
+  mail_from:
+    name: Emails come from
+    description: The sender's address. Needed for any email.
+  mail_to:
+    name: Weekly summary and problems go to
+    description: >-
+      One address. Each reader sets their own address for the release emails in
+      the app, under Settings.
+  hardcover_token:
+    name: Hardcover token
+    description: >-
+      Optional. Adds synopses and "You might like". Copy it from the settings
+      of a free hardcover.app account, under API.

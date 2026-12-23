@@ -26,9 +26,17 @@ def app(data, person, first):
     return Path(data) / ('device.json' if person == first else f'device-{person}.json')
 
 def apps(data):
-    """{person: file} of everybody whose reading places can be asked for."""
-    ids = marks.ids(data)
+    """{person: file} of everybody with an account of their own here."""
+    ids = marks.ids(data)[:1 if accounts.shared(data) else None]
     return {p: app(data, p, ids[0]) for p in ids if app(data, p, ids[0]).exists()}
+
+def drop_unused(data):
+    """Once one account is shared, the sign-ins of the other readers have no use left."""
+    if not accounts.shared(data): return
+    for p in marks.ids(data)[1:]:
+        file = app(data, p, None)
+        if file.exists(): file.unlink(); db.put(data, 'their_collections', {p: {}})
+    db.write(data, 'accounts', accounts.load(data))   # or they would be shown as connected when everybody has their own again
 
 def load(data, person):
     """{asin: [[day, location], ...]}. Everybody has their own place in a book they share."""
@@ -105,6 +113,7 @@ def run(data, person, amazon, full, today=None, log=print, pause=PAUSE):
 
 def shown(data, person, doc=None):
     """{asin: {l: location, d: day it last moved, pc: percent, sure: 1 when the series told how long a page is}}. doc: the person's page."""
+    if accounts.shared(data): return {}
     ids = marks.ids(data); first = ids[0]
     doc = doc or db.table(data, 'pages')[person]
     known, pages = {p: load(data, p) for p in {first, person}}, db.table(data, 'page_counts')
@@ -128,7 +137,8 @@ def shown(data, person, doc=None):
 def update(data, open_app, full=None, log=print, pause=PAUSE):
     """Everybody's places. full: also the books not on loan; None is once a week. 0, or 1 with the trouble noted for the weekly mail."""
     note, trouble = Path(data) / BROKEN, []
-    for person, file in apps(data).items():
+    if accounts.shared(data): log('places: not read, because the readers share one Amazon account')
+    for person, file in ({} if accounts.shared(data) else apps(data)).items():
         try: run(data, person, open_app(file), due(data, person, datetime.date.today()) if full is None else full, log=log, pause=pause); accounts.note(data, person, True)
         except Exception as e:   # the others still count
             log(f'places: {person}: failed:', type(e).__name__, e)

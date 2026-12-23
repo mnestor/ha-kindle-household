@@ -12,7 +12,7 @@ BROKEN = {covers.BROKEN: 'New covers cannot be fetched: Amazon changed its book 
           synopsis.BROKEN: 'New synopses cannot be fetched: Amazon changed its book pages.',
           places.BROKEN: 'Where somebody is in their books could not be read from Amazon.',
           collections_.BROKEN: 'The Kindle collections could not be brought up to date.',
-          hardcover.BROKEN: 'Hardcover did not answer, so recommendations are not updated. Its token may have expired.'}
+          hardcover.BROKEN: 'Hardcover did not answer, so recommendations are not updated. Its token may have expired: it is in the configuration of the app in Home Assistant.'}
 FONT = "'Avenir Next','Segoe UI',Helvetica,Arial,sans-serif"
 
 def series_index(data):

@@ -46,7 +46,7 @@ def _moment(seconds: float | None) -> datetime | None:
 
 
 READER = (
-    _count("reading", "books", attributes=lambda v: {"titles": v["reading_titles"]}),
+    _count("read_lately", "books", attributes=lambda v: {"titles": v["read_lately_titles"]}),
     _count("borrowed", "books"),
     _count("next_out", "series"),
     _count("caught_up", "series"),

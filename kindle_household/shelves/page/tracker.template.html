@@ -43,7 +43,7 @@ __PAGE_CSS__</style>
     <div class="chip-set">
       <button class="chip" data-filter="soon" aria-pressed="false">Next one announced</button>
       <button class="chip" data-filter="deep" aria-pressed="false">3+ books in</button>
-      <button class="chip" data-filter="kindle" aria-pressed="false" data-for="second">On <span data-name="second"></span>’s Kindle now</button>
+      <button class="chip" data-filter="kindle" aria-pressed="false" data-for="second">On <span data-name="second"></span>’s devices now</button>
       <button class="chip" data-filter="shared" aria-pressed="false" data-for="two"><span data-name="other"></span> reads too</button>
     </div>
   </div>
@@ -153,7 +153,7 @@ __PAGE_CSS__</style>
 
   <datalist id="all-series"></datalist>
   <footer class="note">
-    Built from the Amazon library on <span data-name="first"></span>’s account. <b>Have it</b> means bought, or borrowed on Kindle Unlimited at some point (returned KU books stay listed). Where you are in a book comes from your Kindle, once a day, when your Amazon account is connected in Settings; the percentage is worked out from the page count. What you have finished beyond Amazon’s flag, and where you stopped, is your own — click a series or book to open it: tick what you have read, including in print or on another app, set its status, or hide it. Every change is saved at once and can be undone. The book count per series is Amazon’s series count as of the snapshot; announced pre-orders are shown dotted with their release date and don’t count as “out”. Synopses come from Hardcover and Amazon, “You might like” from Hardcover.
+    Built from the Amazon library on <span data-name="first"></span>’s account. <b>Have it</b> means bought, or borrowed on Kindle Unlimited at some point (returned KU books stay listed). <span id="how-read">Where you are in a book comes from your Kindle, once a day, when your Amazon account is connected in Settings; the percentage is worked out from the page count. What you have finished beyond Amazon’s flag, and where you stopped, is your own</span> — click a series or book to open it: tick what you have read, including in print or on another app, set its status, or hide it. Every change is saved at once and can be undone. The book count per series is Amazon’s series count as of the snapshot; announced pre-orders are shown dotted with their release date and don’t count as “out”. Synopses come from Hardcover and Amazon, “You might like” from Hardcover.
   </footer>
 </div>
 
@@ -342,12 +342,12 @@ __PAGE_SORTER__
     if (s.book) {
       if (s.last) meta.push(`added ${fmtDate(s.last)}`);
       if (s.book.f) meta.push(s.book.f.map(esc).join(' + ')); else if (s.book.bd === 'A') meta.push('audiobook');
-      if (s.book.sd && SECOND) meta.push(`on ${esc(SECOND.name)}’s Kindle`);
+      if (s.book.sd && SECOND) meta.push(`on ${esc(SECOND.name)}’s devices`);
     } else {
       meta.push(`${s.books.length === 1 ? '1 title' : s.books.length + ' titles'}`);
       meta.push(`last activity ${fmtDate(s.last)}`);
       if (s.audio) meta.push('audiobook');
-      if (s.onk && SECOND) meta.push(`${s.onk} on ${esc(SECOND.name)}’s Kindle now`);
+      if (s.onk && SECOND) meta.push(`${s.onk} on ${esc(SECOND.name)}’s devices now`);
       if (s.others && OTHER) meta.push(`${esc(OTHER)} reads this too`);
       if (s.readn) meta.push(`${s.readn} flagged read by Amazon`);
     }
@@ -416,7 +416,7 @@ __PAGE_SORTER__
   const loans = asked => loansOf([...rowsIn(DATA), ...rowsIn(lent())], { genreOf, isRead, other: OTHER, ...asked });
   function loanRow({ b, s, v }) {
     const own = s.book ? s : { ...s, cv: (s.cv || {})[b.p] ? { [b.p]: s.cv[b.p] } : null };   // the cover of another book would mislead here
-    const facts = [!s.book && esc(s.t) + (b.p != null ? `, book ${b.p}` : ''), v.own === 'both' && 'Both of you', v.kind !== 'borrow' && !v.notMine && !v.unfiled && esc(v.pillText), isRead(s, v, b) && 'Read', b.d && `borrowed ${fmtDate(b.d)}`, b.sd && SECOND && `on ${esc(SECOND.name)}’s Kindle`].filter(Boolean);
+    const facts = [!s.book && esc(s.t) + (b.p != null ? `, book ${b.p}` : ''), v.own === 'both' && 'Both of you', v.kind !== 'borrow' && !v.notMine && !v.unfiled && esc(v.pillText), isRead(s, v, b) && 'Read', b.d && `borrowed ${fmtDate(b.d)}`, b.sd && SECOND && `on ${esc(SECOND.name)}’s devices`].filter(Boolean);
     return `<section class="row rec loan" data-key="${esc(b.a)}">${coverImg(own, v, 160)}
       <div class="rec-text"><h2 class="title">${esc(b.t)} ${s.au ? `<span class="au">${esc(s.au.split(';')[0])}</span>` : ''}</h2>
         <div class="where">${[...new Set(facts)].join(' · ')}</div>${b.at ? `<div class="at">${atText(b)}</div>` : ''}
@@ -455,7 +455,7 @@ __PAGE_SORTER__
       const p = b.p != null ? b.p : (b.r ? `${b.r[0]}–${b.r[1]}` : (b.o ? 'set' : '—'));
       const rdOn = s.book ? v.read : b.p != null ? ((v.readThrough != null && b.p <= v.readThrough) || v.marks.has(b.p)) : v.asins.has(b.a);
       const rdBox = `<td class="rdc"><label class="hit"><input type="checkbox"${rdOn ? ' checked' : ''}${s.book && b.read ? ' disabled' : ''} data-rdbook="${esc(b.a)}" data-num="${b.p != null ? b.p : ''}" data-key="${esc(s.book ? SA_KEY : s.k)}" title="${s.book && b.read ? 'Amazon has this flagged as read' : 'Mark this book read'}" aria-label="Read: ${esc(b.t)}"></label></td>`;
-      const tags = (b.st === 'A' ? '<span class="tag borrow">borrowed now</span>' : '') + (b.read ? '<span class="tag done">read</span>' : '') + (b.sd && SECOND ? `<span class="tag">on ${esc(SECOND.name)}’s Kindle</span>` : '') + (b.md ? `<span class="tag">on ${esc(FIRST.name)}’s device</span>` : '') + (b.sh ? '<span class="tag">from the other Amazon account</span>' : '') + (b.bd === 'A' ? '<span class="tag audio">audio</span>' : '') + (b.bd === 'H' ? '<span class="tag">print</span>' : '');
+      const tags = (b.st === 'A' ? '<span class="tag borrow">borrowed now</span>' : '') + (b.read ? '<span class="tag done">read</span>' : '') + (b.sd && SECOND ? `<span class="tag">on ${esc(SECOND.name)}’s devices</span>` : '') + (b.md ? `<span class="tag">on ${esc(FIRST.name)}’s device</span>` : '') + (b.sh ? '<span class="tag">from the other Amazon account</span>' : '') + (b.bd === 'A' ? '<span class="tag audio">audio</span>' : '') + (b.bd === 'H' ? '<span class="tag">print</span>' : '');
       return { at: b.p != null ? b.p : (b.r ? b.r[0] : 9998),
         html: `<tr>${rdBox}<td class="p">${esc(p)}</td><td><a class="amz" href="${bookUrl(b.a, b.t, s.au)}" target="_blank" rel="noopener">${esc(b.t)}</a>${goneTag(b.a)}${tags}${placedTag(b)}${b.at ? `<div class="at">${atText(b)}</div>` : ''}${canReturn(b) ? giveButton(s, b) : ''}</td><td class="s">${STL[b.st] || ''}</td><td class="d">${esc(b.d)}</td></tr>` };
     });
@@ -900,6 +900,7 @@ __PAGE_SORTER__
   $('#places').innerHTML = (THEM ? READERS.map(r => `<a href="${home(r)}"${r.id === ME ? ' aria-current="page"' : ''}>${r.id === DATA.viewer ? 'My shelf' : esc(r.name) + '’s shelf'}</a>`).join('') : '')
     + `<a href="settings"${DATA.trouble ? ' class="bad"' : ''}>${DATA.trouble ? 'Settings: Amazon sign-in lost' : 'Settings'}</a>`;
   if (DATA.viewer && DATA.viewer !== ME) { $('#other-shelf').hidden = false; $('#other-shelf').innerHTML = `This is <b>${esc(READERS.find(r => r.id === ME).name)}’s</b> shelf. “Mine” here means theirs, not yours. <a href="./">Back to my shelf</a>`; }
+  if (DATA.shared) $('#how-read').textContent = 'You share one Amazon account, so where somebody is in a book, and what Amazon marks as read, is not used: Amazon does not say whose it is. What you have finished, and where you stopped, is what you enter';
   function stats() { $('#stat-titles').textContent = DATA.total.toLocaleString(); $('#stat-date').textContent = fmtDate(DATA.exported); }
   stats();
   $('#new-books').addEventListener('click', kindle.getBooks);

@@ -144,6 +144,7 @@ class Job:
 def order(data, person, do, id=None):
     """From the web process. Returns how it stands."""
     if person not in marks.ids(data) or do not in ('start', 'confirm', 'cancel'): raise ValueError('connect: a reader, and start, confirm or cancel')
+    if accounts.shared(data) and person != marks.ids(data)[0]: raise ValueError('The readers share one Amazon account, so there is no second one to connect.')
     now = db.read(data, 'connect', {})
     if do == 'start':
         now = {'id': secrets.token_hex(8), 'person': person, 'state': 'asking', 'at': time.time()}

@@ -146,6 +146,7 @@ class Integration(Base):
     def route(self, method):
         if not hmac.compare_digest((self.headers.get('Authorization') or '').encode('latin-1', 'replace'), f'Bearer {self.key}'.encode()): raise Refused(401, 'wrong key')
         if (method, self.path) == ('GET', '/state'): return 200, counts.state(self.data)
+        if (method, self.path) == ('POST', '/users'): return 200, settings.keep_users(self.data, self.body())
         if (method, self.path) == ('POST', '/new-books'): return 200, new_books(self.data)
         raise Refused(404, 'not found')
 

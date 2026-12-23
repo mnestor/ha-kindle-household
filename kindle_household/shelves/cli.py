@@ -30,7 +30,8 @@ def now(a):
     step = steps(a); runner.run(a.data, lambda name: step(*commands[name]))
 
 def rebuild(a, settle=3):
-    from . import marks, pages
+    from . import marks, pages, places
+    places.drop_unused(a.data)
     while True:
         if a.asked: time.sleep(settle)   # several books are often filed in a row
         asked = marks.asked(a.data, marks.REBUILD)

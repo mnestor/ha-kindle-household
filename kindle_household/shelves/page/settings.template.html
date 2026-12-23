@@ -5,7 +5,7 @@ __SETTINGS_CSS__</style>
 <div class="wrap settings">
   <header><h1>Settings</h1><nav class="places" id="places" aria-label="Shelves"></nav></header>
   <p class="bad" id="problem" role="alert" hidden></p>
-  <div id="intro"></div><div id="trouble"></div><div id="readers"></div><div id="emails"></div><div id="collections"></div><div id="mail"></div><div id="more"></div>
+  <div id="intro"></div><div id="trouble"></div><div id="readers"></div><div id="accounts"></div><div id="devices"></div><div id="emails"></div><div id="collections"></div><div id="times"></div><div id="mail"></div><div id="more"></div>
 </div>
 <script type="application/json" id="settings-data">__DATA__</script>
 <script>
@@ -59,29 +59,35 @@ __PAGE_SETTINGS__
   }
   // Where Home Assistant shows this app: this page itself has an address that changes.
   const place = () => { try { return top.location.origin + top.location.pathname; } catch (e) { return ''; } };
+  // For the links in the emails. A test email sets it again, so opening the app at another address and testing changes it.
+  async function keepPlace(again) {
+    const link = place(); if (!doc.you.admin || !link || (doc.link && !again) || doc.link === link) return;
+    try { doc = await talk('settings', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ link }) }); } catch (e) { /* the emails only miss their link */ }
+  }
 
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-do]'); if (!b) return;
     const of = b.dataset.of, does = b.dataset.do;
     if (does === 'start') change({ connect: { person: of, do: 'start' } }, b, 'readers');
     else if (does === 'confirm' || does === 'cancel') change({ connect: { person: of, do: does, id: doc.connect.id } }, b, 'readers');
-    else if (does === 'me') change({ me: of }, b, 'readers').then(ok => { if (ok && doc.library) location.href = './'; });
     else if (does === 'leave') change({ leave: of }, b, 'readers');
     else if (does === 'show-key') { $('.key').hidden = false; b.remove(); }
-    else if (does === 'test-mail') { const to = (doc.readers.find(r => r.you) || {}).email || doc.mail.to || doc.mail.from; change({ test_mail: to }, b, null, '').then(ok => { b.disabled = false; $('#mail [type=submit]').disabled = false; if (ok) tell('mail', 'mail', `Sent to ${to}`); }); }
+    else if (does === 'test-mail') { const to = (doc.readers.find(r => r.you) || {}).email || doc.mail.to || doc.mail.from; keepPlace(true).then(() => change({ test_mail: to }, b, 'mail', `Sent to ${to}`)); }
   });
   document.addEventListener('change', e => {
     const el = e.target;
-    if (el.dataset.switch) change({ [el.dataset.switch]: el.checked }, el, 'collections').then(ok => { if (!ok) el.checked = !el.checked; });
+    if ('shared' in el.dataset) change({ shared: el.value === 'shared' }, el, 'accounts').then(ok => { if (!ok) $$('[data-shared]').forEach(r => { r.checked = r.defaultChecked; }); });
+    else if (el.id === 'f-user') { const name = $('#f-name', el.form), known = doc.users.find(u => u.id === el.value); if (!name.value || doc.users.some(u => u.name === name.value)) name.value = known ? known.name : ''; }
+    else if (el.dataset.switch) change({ [el.dataset.switch]: el.checked }, el, 'collections').then(ok => { if (!ok) el.checked = !el.checked; });
+    else if (el.dataset.device) change({ device: { id: el.dataset.device, [el.dataset.sets]: el.dataset.sets === 'name' ? el.value : el.value || null } }, el, 'devices');
     else if (el.dataset.field) change({ reader: { id: el.dataset.of, [el.dataset.field]: el.value || null } }, el, 'readers');
   });
   document.addEventListener('submit', e => {
     e.preventDefault();
     const f = e.target, v = n => f.elements[n].value.trim(), b = e.submitter || $('button[type=submit]', f), me = doc.readers.find(r => r.you);
-    if (f.dataset.form === 'join') change({ join: v('name') }, b, 'readers');
+    if (f.dataset.form === 'begin') change({ begin: v('name') }, b, 'readers');
+    else if (f.dataset.form === 'join') change({ join: { name: v('name'), user: v('user') } }, b, 'readers');
     else if (f.dataset.form === 'emails') change({ reader: { id: me.id, alerts: f.elements.alerts.checked, email: v('email') } }, b, 'emails');
-    else if (f.dataset.form === 'hardcover') change({ hardcover: v('token') }, b, 'more', v('token') ? 'Saved' : 'Removed');
-    else if (f.dataset.form === 'mail') change({ mail: { host: v('host'), port: Number(v('port')), security: v('security'), from: v('from'), to: v('to'), user: v('user'), link: place(), ...(f.elements.password.value && { password: f.elements.password.value }) } }, b, 'mail');
     else if (f.dataset.form === 'database') upload(f, b);
   });
   async function upload(f, b) {
@@ -92,7 +98,7 @@ __PAGE_SETTINGS__
       f.reset(); doc = await talk('settings'); draw('more'); tell('more', 'database', `Received: ${got.readers.join(' and ')}, ${got.marks} marks.`);
     } catch (e) { told.textContent = e.message; told.className = 'told bad'; b.disabled = false; }
   }
-  draw();
+  draw(); keepPlace();
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') look(); });   // back from amazon.com/code
 })();
 </script>

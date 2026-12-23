@@ -18,7 +18,7 @@ class Amazon:
     def length(self, asin): self.read.append(asin); return self.pages.get(asin)
 
 
-class Places(Case):
+class Base(Case):
     def setUp(self):
         super().setUp(); self.own = {}
         self.day = datetime.date(2026, 12, 23)
@@ -35,6 +35,8 @@ class Places(Case):
     def go(self, amazon, full=False, person='ann'): amazon.asked.clear(); amazon.read.clear(); return pl.run(self.data, person, amazon, full, self.day, log=lambda *a: None, pause=0)
     def shown(self, person='ann'): return pl.shown(self.data, person)
 
+
+class Places(Base):
     def test_reads_the_place_from_the_answer(self):
         self.assertEqual(az.location(sidecar(11714)), 79)   # what the Kindle showed for it
         self.assertEqual([az.location(b) for b in (sidecar(0xffffffff), sidecar(0), b'', b'BPAR')], [None] * 4)

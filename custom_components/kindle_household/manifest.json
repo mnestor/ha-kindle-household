@@ -1,11 +1,12 @@
 {
   "domain": "kindle_household",
   "name": "Kindle household",
+  "after_dependencies": ["hassio"],
   "codeowners": ["@mnestor"],
   "config_flow": true,
   "documentation": "https://github.com/mnestor/ha-kindle-household",
   "integration_type": "service",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/mnestor/ha-kindle-household/issues",
-  "version": "0.1.0"
+  "version": "0.2.0"
 }

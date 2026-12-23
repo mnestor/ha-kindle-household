@@ -25,9 +25,9 @@ def shelf_page(data, person, viewer):
     doc = db.table(data, 'pages').get(person)
     if not doc: return None
     people = marks.people(data); name = next(p['name'] for p in people if p['id'] == person)
-    signed = accounts.load(data)
-    readers = [{'id': p['id'], 'name': p['name'], 'app': bool(signed.get(p['id'], {}).get('ok'))} for p in people]
-    return fill('tracker', f'{name}’s Series Shelf', doc={**doc, 'readers': readers, 'viewer': viewer, 'trouble': any(a['ok'] is False for a in signed.values())})
+    signed, shared = accounts.load(data), accounts.shared(data)
+    readers = [{'id': p['id'], 'name': p['name'], 'app': bool(signed.get(p['id'], {}).get('ok')) and not shared} for p in people]
+    return fill('tracker', f'{name}’s Series Shelf', doc={**doc, 'readers': readers, 'viewer': viewer, 'shared': shared, 'trouble': any(a['ok'] is False for a in signed.values())})
 
 def rebuild(data):
     """The pages again from the last look at Amazon, without asking it."""

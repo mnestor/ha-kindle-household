@@ -1,6 +1,6 @@
 """Each reader's page as data: the series and books they read, what nobody filed, and what Amazon and Hardcover say about them."""
 import collections, copy, re
-from . import covers, db, marks, places, synopsis
+from . import accounts, covers, db, marks, places, synopsis
 
 RULES = [
     ('LitRPG', r'litrpg|gamelit|game ?lit|gaming fantasy|mage gaming|role.?playing|video game'),
@@ -94,10 +94,12 @@ def run(data):
     order = [p['id'] for p in people]
     if not order: return
     main = order[0]   # whose account the library comes from: its read flags are theirs
-    away = {p['kindle']: p['id'] for p in people if p['kindle']}
+    whose = marks.devices(data); away = {d for d, p in whose.items() if p != main}
     account, S = db.read(data, 'devices'), db.read(data, 'series')
+    one_account = accounts.shared(data)
+    flagged_read = lambda i: i['rs'] == 'READ' and not one_account
     owned, by_asin = account['own'], {i['a']: i for i in account['own']}
-    own_devices = {k for k, v in account['devmap'].items() if v.startswith(f"{people[0]['name']}'s")}
+    own_devices = {k for k, v in account['devmap'].items() if v.startswith(f"{people[0]['name']}'s") and k not in away} | {d for d, p in whose.items() if p == main}
     genres, reps = db.table(data, 'genres'), dict(db.read(data, 'genre_reps', []))
     shared_titles = {x.lower() for x in db.read(data, 'shared_series', [])}
     links, dead_asins = db.table(data, 'hardcover_links'), covers.dead(data)
@@ -107,10 +109,10 @@ def run(data):
         i = by_asin.get(a)
         if not i: return {}
         f = {}
-        if any(d in away for d in i['dev']): f['sd'] = 1          # on the Kindle of another account
+        if any(d in away for d in i['dev']): f['sd'] = 1          # on a device of another reader
         if any(d in own_devices for d in i['dev']): f['md'] = 1   # on one of the first reader's devices
         if i['ot'] == 'Sharing': f['sh'] = 1                      # shared from the other Amazon account
-        if i['rs'] == 'READ': f['read'] = 1
+        if flagged_read(i): f['read'] = 1
         return f
 
     # The account has one limit for loans, so each page also gets those of books only somebody else reads.
@@ -161,7 +163,7 @@ def run(data):
     listed = {b['a'] for s in S['series'] for b in s['books']} | {b['a'] for b in S['standalone']}
     for i in owned:
         if i['ot'] == 'Sharing' and i['a'] not in listed:
-            add({'a': i['a'], 't': i['t'].replace('&amp;', '&'), 'au': '', 'st': 'O', 'd': '', 'sh': 1, **({'read': 1} if i['rs'] == 'READ' else {})}, by.get(i['a'], []))
+            add({'a': i['a'], 't': i['t'].replace('&amp;', '&'), 'au': '', 'st': 'O', 'd': '', 'sh': 1, **({'read': 1} if flagged_read(i) else {})}, by.get(i['a'], []))
     for books in single.values(): books.sort(key=lambda b: b.get('d', ''), reverse=True)
 
     for p in order:

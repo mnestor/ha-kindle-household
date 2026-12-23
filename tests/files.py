@@ -23,7 +23,7 @@ class Case(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
         self.data = Path(tmp.name); (self.data / 'marks').mkdir()
         for name in self.PEOPLE: marks.join(self.data, name)
-        if len(self.PEOPLE) > 1: marks.set_person(self.data, 'ben', kindle='KINDLEOFBEN')
+        if len(self.PEOPLE) > 1: marks.give_device(self.data, 'KINDLEOFBEN', 'ben')
 
     def write(self, name, doc):
         """The whole of it: what was there before is gone."""

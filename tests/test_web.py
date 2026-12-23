@@ -24,6 +24,7 @@ class Web(Case):
         return r.status, json.loads(text) if 'json' in r.headers['Content-Type'] else text.decode()
 
     def set(self, who=ANN, **change): return self.call('PATCH', '/api/settings', change, who)
+    def integration(self, path, body): return self.call('POST', path, body, {'Authorization': 'Bearer secret'}, 1)
     def shelves(self):
         for n in marks.ids(self.data): db.put(self.data, 'pages', {n: {'owner': n, 'series': [], 'standalone': [], 'title': f'page of {n}', 'recs': []}})
 
@@ -62,10 +63,10 @@ class Login(Web):
             page = self.call('GET', f'/?shelf={other}', who=who)[1]; self.assertIn(f'"title":"page of {other}"', page); self.assertIn(f'"viewer":"{own}"', page)
         self.assertEqual(self.call('GET', '/?shelf=kim')[0], 404)
 
-    def test_somebody_unknown_gets_settings_and_can_say_who_they_are(self):
+    def test_somebody_unknown_gets_settings_until_an_administrator_links_them(self):
         self.shelves(); self.assertIn('id="settings-data"', self.call('GET', '/', who=BEN)[1])
-        self.assertEqual(self.set(BEN, me='ben')[0], 200); self.assertIn('page of ben', self.call('GET', '/', who=BEN)[1])
-        self.assertEqual(self.set({**BEN, 'X-Remote-User-Id': 'u-kim'}, me='ben')[0], 403)   # taken
+        self.assertEqual(self.set(BEN, reader={'id': 'ben', 'user': 'u-ben'})[0], 403)
+        self.assertEqual(self.set(reader={'id': 'ben', 'user': 'u-ben'})[0], 200); self.assertIn('page of ben', self.call('GET', '/', who=BEN)[1])
 
     def test_nobody_gets_in_past_home_assistant(self):
         self.assertEqual(self.call('GET', '/', who={})[0], 403)
@@ -79,39 +80,57 @@ class Login(Web):
 
 
 class Settings(Web):
-    MAIL = {'host': 'mail.example.com', 'port': 587, 'security': 'starttls', 'from': 'kindle@example.com', 'to': 'ann@example.com', 'user': 'k', 'password': 'pw-1', 'link': 'http://ha.example.com:8123/x'}
+    MAIL = {'host': 'mail.example.com', 'port': 587, 'security': 'starttls', 'from': 'kindle@example.com', 'to': 'ann@example.com', 'user': 'k', 'password': 'pw-1'}
 
     def test_a_password_never_comes_back(self):
-        code, doc = self.set(mail=self.MAIL); self.assertEqual(code, 200); self.assertTrue(doc['mail']['password'] is True)
-        self.set(hardcover='tok-1'); self.set(mail={'host': 'other.example.com'})
-        self.assertEqual(mail_releases.server(self.data)['password'], 'pw-1')   # left out, it stays
-        for path in ('/settings', '/api/settings', '/'): text = json.dumps(self.call('GET', path)[1]); self.assertNotIn('pw-1', text); self.assertNotIn('tok-1', text)
+        db.write(self.data, 'mail', self.MAIL); self.assertEqual(self.call('GET', '/api/settings')[1]['mail'], {'host': 'mail.example.com', 'from': 'kindle@example.com', 'to': 'ann@example.com'})
+        for path in ('/settings', '/api/settings', '/'): text = json.dumps(self.call('GET', path)[1]); self.assertNotIn('pw-1', text)
+
+    def test_the_mails_link_to_where_the_app_was_opened(self):
+        db.write(self.data, 'mail', self.MAIL); code, doc = self.set(link='http://ha.example.com:8123/x'); self.assertEqual((code, doc['link']), (200, 'http://ha.example.com:8123/x'))
+        self.assertEqual(mail_releases.server(self.data)['link'], 'http://ha.example.com:8123/x')
 
     def test_only_who_manages_home_assistant_changes_what_is_shared(self):
-        for change in ({'mail': self.MAIL}, {'hardcover': 'x'}, {'collections': True}, {'join': 'Kim'}, {'leave': 'ben'}, {'test_mail': 'a@example.com'}, {'reader': {'id': 'ann', 'kindle': 'K'}}, {'reader': {'id': 'ann', 'email': 'x@example.com'}}, {'connect': {'person': 'ann', 'do': 'start'}}):
+        for change in ({'link': 'http://x.example.com'}, {'collections': True}, {'join': {'name': 'Kim'}}, {'begin': 'Kim'}, {'shared': True}, {'leave': 'ben'}, {'test_mail': 'a@example.com'}, {'device': {'id': 'K1', 'person': 'ann'}}, {'reader': {'id': 'ann', 'email': 'x@example.com'}}, {'connect': {'person': 'ann', 'do': 'start'}}):
             self.assertEqual(self.set(BEN, **change)[0], 403, change)
         self.assertEqual(self.call('POST', '/api/database', b'x', BEN)[0], 403)
         self.assertNotIn('integration', self.call('GET', '/api/settings', who=BEN)[1]); self.assertEqual(self.call('GET', '/api/settings')[1]['integration']['key'], 'secret')
 
     def test_nobody_else_sees_an_address(self):
-        self.set(mail=self.MAIL); self.set(me='ann'); self.set(reader={'id': 'ann', 'email': 'ann.private@example.com'}); self.set(BEN, me='ben')
+        db.write(self.data, 'mail', self.MAIL); self.set(reader={'id': 'ann', 'user': 'u-ann', 'email': 'ann.private@example.com'}); self.set(reader={'id': 'ben', 'user': 'u-ben'})
         seen = json.dumps(self.call('GET', '/api/settings', who=BEN)[1])
         for private in ('ann.private', 'kindle@example.com', 'mail.example.com', 'u-ann'): self.assertNotIn(private, seen)
         self.assertTrue(json.loads(seen)['mail']['host']); self.assertIn('ann.private', json.dumps(self.call('GET', '/api/settings')[1]))
 
     def test_everybody_sets_their_own_emails_and_connects_their_own_account(self):
-        self.set(BEN, me='ben'); self.assertEqual(self.set(BEN, reader={'id': 'ben', 'alerts': True})[0], 400)   # to where?
+        self.set(reader={'id': 'ben', 'user': 'u-ben'}); self.assertEqual(self.set(BEN, reader={'id': 'ben', 'alerts': True})[0], 400)   # to where?
         self.assertEqual(self.set(BEN, reader={'id': 'ben', 'alerts': True, 'email': 'ben@example.com'})[0], 200)
         self.assertEqual(marks.state(self.data, 'ben')['settings'], {'alerts': True, 'email': 'ben@example.com'})
         self.assertEqual(self.set(BEN, connect={'person': 'ben', 'do': 'start'})[0], 200); self.assertEqual(json.loads(marks.asked(self.data, marks.CONNECT))['person'], 'ben')
 
     def test_nonsense_is_refused_with_a_reason(self):
-        for change in ({}, {'nope': 1}, {'mail': {'port': 'x'}}, {'mail': {'from': 'x'}}, {'mail': {'host': 'h'}}, {'mail': {'host': 'h\r\nX'}}, {'mail': {'link': 'javascript:x'}}, {'mail': {'extra': 1}}, {'collections': 'yes'}, {'test_mail': 'a@example.com'}, {'reader': 5}, {'reader': {'id': 'ann', 'email': 'x'}}, {'join': 'Kim'}, {'connect': {'person': 'ann', 'do': 'confirm', 'id': 'x'}}):
+        for change in ({}, {'nope': 1}, {'hardcover': 'x'}, {'mail': self.MAIL}, {'link': 'javascript:x'}, {'link': 5}, {'collections': 'yes'}, {'test_mail': 'a@example.com'}, {'reader': 5}, {'reader': {'id': 'ann', 'email': 'x'}}, {'join': {'name': 'Kim'}}, {'join': 'Kim'}, {'begin': 'Kim'}, {'shared': 'yes'}, {'me': 'ann'}, {'connect': {'person': 'ann', 'do': 'confirm', 'id': 'x'}}):
             code, doc = self.set(**change); self.assertEqual(code, 400, change); self.assertTrue(doc['error'])
 
     def test_a_reader_with_an_account_is_not_taken_out(self):
         (self.data / 'device-ben.json').write_text('{}'); self.assertEqual(self.set(leave='ben')[0], 400)
         (self.data / 'device-ben.json').unlink(); self.assertEqual(self.set(leave='ben')[0], 200); self.assertEqual(marks.ids(self.data), ['ann'])
+
+    def test_every_device_gets_an_owner_and_a_name(self):
+        item = lambda a, *d: {'a': a, 't': f'Title &amp; {a}', 'dev': list(d)}
+        db.write(self.data, 'devices', {'own': [item('A1', 'K1', 'PHONE'), item('A2', 'K1'), item('A3', 'K1')], 'devmap': {}})
+        first = lambda doc: doc['devices'][0]
+        self.assertEqual(first(self.call('GET', '/api/settings')[1]), {'id': 'K1', 'name': '', 'person': None, 'books': 3, 'titles': ['Title & A1', 'Title & A2']})
+        self.set(device={'id': 'PHONE', 'person': 'ben'}); self.set(device={'id': 'K1', 'person': 'ben'}); code, doc = self.set(device={'id': 'K1', 'name': ' Old Kindle '})
+        self.assertEqual((code, first(doc)['name'], first(doc)['person']), (200, 'Old Kindle', 'ben')); self.assertEqual(marks.devices(self.data)['PHONE'], 'ben'); self.assertTrue(marks.asked(self.data, marks.REBUILD))
+        self.assertIsNone(first(self.set(device={'id': 'K1', 'person': None})[1])['person'])
+        self.assertEqual([d['id'] for d in doc['devices']], ['K1', 'PHONE', 'KINDLEOFBEN'])   # one that has an owner and no books any more is still there
+        for bad in ({'id': 'NOPE', 'person': 'ann'}, {'id': 'K1'}, {'id': 'K1', 'person': 'kim'}, {'id': 'K1', 'x': 1}, 5): self.assertEqual(self.set(device=bad)[0], 400, bad)
+        self.assertNotIn('K1', json.dumps(self.call('GET', '/api/settings', who=BEN)[1]))
+
+    def test_sharing_one_account_makes_the_pages_again(self):
+        self.assertFalse(self.call('GET', '/api/settings')[1]['shared']); code, doc = self.set(shared=True); self.assertEqual((code, doc['shared']), (200, True)); self.assertTrue(marks.asked(self.data, marks.REBUILD))
+        self.assertEqual(self.set(connect={'person': 'ben', 'do': 'start'})[0], 400)
 
     def test_the_collections_follow_the_marks_only_when_wanted(self):
         self.assertFalse(self.call('GET', '/api/settings')[1]['collections'])
@@ -121,8 +140,18 @@ class Settings(Web):
 
 class First(Web):
     PEOPLE = ()
-    def test_a_new_installation_starts_with_adding_readers(self):
-        self.assertIn('id="settings-data"', self.call('GET', '/')[1]); self.assertEqual(self.set(join='Ann')[1]['readers'][0]['first'], True)
+    def test_the_administrator_becomes_the_first_reader_by_connecting(self):
+        code, doc = self.set(begin='Ann'); r = doc['readers'][0]; self.assertEqual((code, r['name'], r['user'], r['you'], r['first'], doc['connect']['state']), (200, 'Ann', 'u-ann', True, True, 'asking'))
+        self.assertEqual(json.loads(marks.asked(self.data, marks.CONNECT))['do'], 'start')
+        self.integration('/users', {'users': [{'id': 'u-ann', 'name': 'Ann A.'}, {'id': 'u-ben', 'name': 'Ben B.'}]})
+        doc = self.set(join={'name': 'Ben', 'user': 'u-ben'})[1]; self.assertEqual([(r['name'], r['user']) for r in doc['readers']], [('Ann', 'u-ann'), ('Ben', 'u-ben')])
+
+    def test_a_login_nobody_knows_adds_no_reader(self):
+        self.set(begin='Ann'); self.assertEqual(self.set(join={'name': 'Ben', 'user': 'u-x'})[0], 400); self.assertEqual(marks.ids(self.data), ['ann'])
+        self.assertEqual(self.set(join={'name': 'Ben'})[0], 200)   # somebody without a login
+
+    def test_a_new_installation_has_no_readers(self):
+        self.assertIn('id="settings-data"', self.call('GET', '/')[1])
         self.assertEqual(self.call('GET', '/state', who={'Authorization': 'Bearer secret'}, port=1)[1]['readers'], [])
 
 
@@ -161,6 +190,14 @@ class Integration(Web):
     def test_only_with_its_key(self):
         for who in ({}, {'Authorization': 'Bearer nope'}, ANN): self.assertEqual(self.call('GET', '/state', who=who, port=1)[0], 401)
         self.assertEqual(self.call('GET', '/api/settings', who=self.KEY, port=1)[0], 404); self.assertEqual(self.call('GET', '/state', who=self.KEY, port=0)[0], 403)
+
+    def test_it_tells_who_can_log_in(self):
+        offered = lambda: {u['id']: u['name'] for u in self.call('GET', '/api/settings')[1]['users']}
+        self.call('GET', '/', who=BEN); self.assertEqual(offered(), {'u-ann': 'Ann A.', 'u-ben': 'ben'}); self.assertFalse(self.call('GET', '/api/settings')[1]['all_users'])   # who opened it
+        self.assertEqual(self.integration('/users', {'users': [{'id': 'u-ann', 'name': 'Ann A.'}, {'id': 'u-kim', 'name': 'Kim'}]})[0], 200)
+        self.assertEqual(offered(), {'u-ann': 'Ann A.', 'u-kim': 'Kim'}); self.assertTrue(self.call('GET', '/api/settings')[1]['all_users'])
+        for bad in ({}, {'users': 5}, {'users': [{'id': 'x'}]}, {'users': [{'id': 5, 'name': 'x'}]}): self.assertEqual(self.integration('/users', bad)[0], 400, bad)
+        self.assertEqual(self.call('POST', '/users', {'users': []}, port=1)[0], 401)
 
     def test_the_counts_and_the_button(self):
         self.shelves(); accounts.note(self.data, 'ann', False, 'gone')

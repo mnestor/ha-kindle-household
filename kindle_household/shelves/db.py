@@ -8,24 +8,27 @@ from contextlib import contextmanager
 from pathlib import Path
 
 NAME = 'shelves.db'
-VERSION = 2
+VERSION = 3
 DOCUMENTS = {'library', 'devices', 'series', 'series_books', 'series_weekly', 'genre_reps', 'shared_series', 'device_names', 'recommendations',
              'collections', 'changes', 'last_sync', 'last_quick', 'last_return', 'places_full', 'now', 'schedule',
-             'accounts', 'connect', 'imported', 'mail', 'options'}
+             'accounts', 'connect', 'imported', 'mail', 'options', 'ha_users'}
 TABLES = {'covers', 'synopses', 'genres', 'series_pages', 'book_series', 'hardcover_links', 'places', 'page_counts', 'notified', 'pages', 'elsewhere', 'users', 'their_collections'}
 
 # No WAL: the whole database is one file, which can be copied, uploaded and restored as it is.
 SCHEMA = '''
-CREATE TABLE people (id TEXT PRIMARY KEY, name TEXT NOT NULL, kindle TEXT, at INTEGER NOT NULL, user TEXT) WITHOUT ROWID;
+CREATE TABLE people (id TEXT PRIMARY KEY, name TEXT NOT NULL, at INTEGER NOT NULL, user TEXT) WITHOUT ROWID;
+CREATE TABLE devices (id TEXT PRIMARY KEY, person TEXT NOT NULL REFERENCES people) WITHOUT ROWID;
 CREATE TABLE readers (item TEXT NOT NULL, person TEXT NOT NULL REFERENCES people, updated_at TEXT NOT NULL, PRIMARY KEY (item, person)) WITHOUT ROWID;
 CREATE TABLE marks (person TEXT NOT NULL, item TEXT NOT NULL, field TEXT NOT NULL, value TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (person, item, field)) WITHOUT ROWID;
 CREATE TABLE settings (person TEXT NOT NULL REFERENCES people, name TEXT NOT NULL, value TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (person, name)) WITHOUT ROWID;
 CREATE TABLE entries (name TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (name, key)) WITHOUT ROWID;
 '''
-# people.kindle: a Kindle that is not registered to the account the library comes from, so Amazon never gives it a name.
+# devices: whose each Kindle, phone or tablet is. Amazon only gives their numbers.
 # people.user: the Home Assistant user whose shelf it is.
 # What each version added to the one before.
-STEPS = {2: 'ALTER TABLE people ADD COLUMN user TEXT'}
+STEPS = {2: ['ALTER TABLE people ADD COLUMN user TEXT'],
+         3: ['CREATE TABLE devices (id TEXT PRIMARY KEY, person TEXT NOT NULL REFERENCES people) WITHOUT ROWID',
+             'INSERT INTO devices SELECT kindle, min(id) FROM people WHERE kindle IS NOT NULL GROUP BY kindle', 'ALTER TABLE people DROP COLUMN kindle']}
 
 def path(data): return Path(data) / 'marks' / NAME
 def give_to_owner(file):
@@ -58,7 +61,7 @@ def transaction(c):
 def _bring_up(c):
     with transaction(c):
         at = c.execute('PRAGMA user_version').fetchone()[0]   # again: another process may have got here first
-        for statement in filter(str.strip, SCHEMA.split(';')) if not at else [STEPS[v] for v in range(at + 1, VERSION + 1)]: c.execute(statement)
+        for statement in filter(str.strip, SCHEMA.split(';')) if not at else [s for v in range(at + 1, VERSION + 1) for s in STEPS[v]]: c.execute(statement)
         c.execute(f'PRAGMA user_version = {VERSION}')
 
 def _known(name, names):

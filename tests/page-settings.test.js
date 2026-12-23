@@ -24,9 +24,41 @@ test('the collections say which account is still missing', () => {
   assert.match(page().collections, /Not connected yet: Ben\./);
   assert.doesNotMatch(page({ readers: [ann, { ...ben, account: ann.account }] }).collections, /Not connected yet/);
 });
+test('the first reader is who connects, the others are picked from the logins of Home Assistant', () => {
+  const users = [{ id: 'u1', name: 'Ann A.' }, { id: 'u2', name: 'Kim <b>' }], none = page({ readers: [] }).readers;
+  assert.match(none, /data-form="begin"[^]*value="Ann A\."[^]*Connect Amazon/); assert.doesNotMatch(none, /data-form="join"/);
+  const one = page({ readers: [ann], users, all_users: true }).readers;
+  assert.match(one, /data-form="join"[^]*<option value="u2">Kim &lt;b&gt;/); assert.doesNotMatch(one, /<option value="u1">Ann A\.<\/option>[^]*data-form="join"[^]*u1/);
+  assert.doesNotMatch(one, /open Kindle once/); assert.match(page({ readers: [ann], users }).readers, /open Kindle once/);
+  assert.equal(page({ readers: [], you: { admin: false } }).readers, ''); assert.doesNotMatch(page({ readers: [ann, ben] }).readers, /data-form="join"/);
+});
+test('with one shared account it says that nothing is read about how far anybody is', () => {
+  const own = page().accounts, shared = page({ shared: true });
+  assert.match(own, /value="own" data-shared checked/); assert.match(shared.accounts, /value="shared" data-shared checked/); assert.match(shared.accounts, /does not say whose/);
+  assert.doesNotMatch(shared.readers, /data-do="start" data-of="ben"/); assert.match(shared.readers, /Uses the Amazon account of Ann/); assert.doesNotMatch(shared.collections, /Not connected yet/);
+  assert.equal(page({ readers: [ann] }).accounts, ''); assert.equal(page({ you: { admin: false } }).accounts, '');
+});
+test('who cannot connect the library is told who can', () => {
+  const start = { readers: [{ ...ann, you: false, account: null }, { ...ben, you: true }], library: null };
+  assert.match(page({ ...start, you: { admin: false, name: 'Ben' } }).intro, /waits until Ann/); assert.match(page({ ...start, you: { admin: true, name: 'Kim' } }).intro, /Connect the Amazon account of Ann/);
+});
+test('the mail server is only shown here, with what is still missing and where to set it', () => {
+  const none = page().mail; assert.match(none, /No mail server is set/); assert.match(none, /Configuration/); assert.match(none, /test-mail"[^>]* disabled/); assert.doesNotMatch(none, /<input/);
+  const half = page({ mail: { host: 'mail.example.com' } }).mail; assert.match(half, /sender is missing/); assert.match(half, /test-mail"[^>]* disabled/);
+  const all = page({ mail: { host: 'mail.example.com', from: 'k@example.com', to: '' } }).mail; assert.match(all, /mail\.example\.com[^]*k@example\.com/); assert.match(all, /weekly summary goes to nobody/); assert.doesNotMatch(all, /test-mail"[^>]* disabled/);
+});
+test('one reader can have several devices, each shown with what is on it', () => {
+  const devices = [{ id: 'K<1', name: '', person: 'ben', books: 12, titles: ['One & Two', 'Three'] }, { id: 'P2', name: 'Phone', person: 'ben', books: 1, titles: ['Four'] }, { id: 'P3', name: '', person: null, books: 0, titles: [] }];
+  const html = page({ devices }).devices; assert.equal(html.match(/<option value="ben" selected/g).length, 2);
+  assert.match(html, /K&lt;1[^]*12 books, such as “One &amp; Two” and “Three”/); assert.match(html, /1 book: “Four”[^]*value="Phone"/); assert.match(html, /no books now/);
+  assert.equal(page().devices, ''); assert.equal(page({ devices, you: { admin: false } }).devices, ''); assert.doesNotMatch(page({ devices }).readers, /Their Kindle/);
+});
+test('it says when the library is read', () => {
+  assert.match(page({ times: { weekly: [2, 8, 0], keepalive: [null, 6, 5], 'mail-releases': [null, 7, 30] } }).times, /Wednesday at 8:00[^]*6:05[^]*7:30/); assert.equal(page().times, '');
+});
 test('each beginning says what to do first', () => {
-  assert.match(page({ readers: [] }).intro, /adding who reads here/); assert.match(page({ readers: [], you: { admin: false } }).intro, /Ask somebody/);
-  assert.match(page({ readers: [{ ...ann, you: false }, ben] }).intro, /Which reader are you/);
+  assert.match(page({ readers: [] }).intro, /Connect the Amazon account that has the library/); assert.match(page({ readers: [], you: { admin: false } }).intro, /Ask somebody/);
+  assert.match(page({ readers: [{ ...ann, you: false }, ben] }).intro, /not linked to a shelf/);
   assert.match(page({ library: null, readers: [{ ...ann, account: null }] }).intro, /Connect the Amazon account of Ann/); assert.equal(page().intro, '');
 });
 test('it keeps looking only while something is going on', () => {

@@ -4,8 +4,8 @@ Each reader opts in under Settings, which stores {alerts, email} in their settin
 caught up on, with a dated pre-order, minus anything they marked paused, dropped or hidden. One email per release: what
 was sent is noted per reader.
 
-The mail server comes from Settings too: {host, port, security: none | starttls | tls, user, password, from, to, link}.
-to: who hears of the weekly sync; link: the address of the app in Home Assistant, for the links in the mails.
+The mail server comes from the app's configuration (config.py): {host, port, security: none | starttls | tls, user, password,
+from, to}. to: who hears of the weekly sync. link: the address of the app in Home Assistant, as the Settings page saw it.
 """
 import datetime, html, smtplib, ssl, urllib.parse
 from email.message import EmailMessage
@@ -23,7 +23,7 @@ def parse_date(s):
 def server(data):
     """The mail server's settings, or None while there is none."""
     mail = db.read(data, 'mail', {})
-    return mail if mail.get('host') and mail.get('from') else None
+    return {**mail, 'link': db.read(data, 'options', {}).get('link', '')} if mail.get('host') and mail.get('from') else None
 
 def open_link(mail, style):
     link = (mail or {}).get('link')

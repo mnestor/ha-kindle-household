@@ -6,12 +6,14 @@
   .card p { margin: 0 0 10px; }
   .dim { color: var(--muted); font-weight: 400; }
   .bad { color: var(--amber); font-weight: 700; } .good { color: var(--accent); font-weight: 700; }
-  .line { margin: 0 0 12px; } .line label, .reader details label, legend { display: block; margin-bottom: 4px; font-weight: 700; font-size: 14px; }
-  .line input, .reader select { display: block; width: 100%; min-height: 40px; padding: 7px 10px; font-size: 16px; font-weight: 400; background: var(--ground); border: 1px solid var(--line-strong); border-radius: var(--radius); }
+  .line { margin: 0 0 12px; } .line label, .reader details label, .details label, legend { display: block; margin-bottom: 4px; font-weight: 700; font-size: 14px; }
+  .line input, .line select, .reader select { display: block; width: 100%; min-height: 40px; padding: 7px 10px; font-size: 16px; font-weight: 400; background: var(--ground); border: 1px solid var(--line-strong); border-radius: var(--radius); }
   .reader select { margin-top: 4px; } .reader details label { margin-top: 12px; }
-  .pair { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 12px; }
   .check { display: flex; gap: 10px; align-items: center; min-height: 40px; } .check input { width: 18px; height: 18px; flex: none; accent-color: var(--accent); }
   .radios { display: flex; flex-wrap: wrap; gap: 0 20px; margin: 0 0 12px; padding: 0; border: 0; } .radios legend { margin: 0; }
+  .stack { display: block; } .choice { align-items: flex-start; padding: 8px 0; } .choice input { margin-top: 3px; } .details { margin: 0 0 12px; } .details .dim { margin-top: 6px; }
+  .device { padding: 12px 0; border-top: 1px solid var(--line); } .device p { margin-bottom: 8px; overflow-wrap: anywhere; } .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px 12px; }
+  .device label { display: block; margin-bottom: 4px; font-weight: 700; font-size: 14px; } .device input, .device select { display: block; width: 100%; min-height: 40px; padding: 7px 10px; font-size: 16px; background: var(--ground); border: 1px solid var(--line-strong); border-radius: var(--radius); }
   .do { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
   .settings .btn { min-height: 40px; padding: 6px 14px; font-size: 15px; }
   summary { cursor: pointer; padding: 6px 0; font-weight: 700; } .reader details { margin-top: 10px; } .reader summary { font-weight: 400; color: var(--muted); }
@@ -19,4 +21,4 @@
   .code { font-family: var(--font-mono); font-size: 34px; font-weight: 600; letter-spacing: .12em; user-select: all; overflow-wrap: anywhere; }
   .who-is { font-family: var(--font-display); font-size: 24px; font-weight: 700; overflow-wrap: anywhere; }
   dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 16px; align-items: center; } dd { margin: 0; overflow-wrap: anywhere; }
-  @media (pointer: coarse) { .settings .btn, .line input, .reader select, .check, summary { min-height: 44px; } summary { display: list-item; padding: 10px 0; } }
+  @media (pointer: coarse) { .settings .btn, .line input, .line select, .reader select, .device input, .device select, .check, summary { min-height: 44px; } summary { display: list-item; padding: 10px 0; } }

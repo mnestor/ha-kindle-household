@@ -1,7 +1,7 @@
 """What runs when."""
 import datetime as dt, json, unittest
 from files import Case
-from shelves import app, db, marks
+from shelves import app, db, mail_releases, marks
 
 
 class Process:
@@ -27,6 +27,25 @@ class Runs(Case):
     def test_the_clock(self):
         self.assertEqual(self.go(hours=18), [['keepalive']]); self.assertEqual(self.go(hours=2), [['mail-releases']]); self.assertEqual(self.go(hours=1), [])
         self.assertEqual(self.go(days=1), [['keepalive'], ['mail-releases'], ['weekly']])   # Wednesday
+
+    def options(self, **o): (self.data / 'options.json').write_text(json.dumps(o)); self.new()
+
+    def test_the_times_come_from_the_app_configuration(self):
+        self.options(sync_day='tuesday', sync_time='21:30', check_time='5:15', release_mail_time='09:00')
+        self.assertEqual(self.go(hours=17), []); self.assertEqual(self.go(minutes=15), [['keepalive']]); self.assertEqual(self.go(hours=4), [['mail-releases']])   # Tuesday 9:15
+        self.assertEqual(self.go(hours=12), []); self.assertEqual(self.go(minutes=15), [['weekly']]); self.assertEqual(db.read(self.data, 'schedule')['times']['weekly'], [1, 21, 30])
+
+    def test_another_time_starts_nothing_at_once(self):
+        self.go(days=4); self.options(sync_day='thursday'); self.assertEqual(self.started, [['rebuild']] if ['rebuild'] in self.started else [])   # yesterday, by the new clock
+        self.assertNotIn(['weekly'], self.go(days=1)); self.assertIn(['weekly'], self.go(days=5))
+
+    def test_the_mail_server_comes_from_the_app_configuration(self):
+        self.assertIsNone(mail_releases.server(self.data))
+        self.options(mail_server=' mail.example.com ', mail_port=587, mail_security='starttls', mail_from='kindle@example.com', mail_to='ann@example.com', mail_user='k', mail_password='pw')
+        db.write(self.data, 'options', {'link': 'http://ha.example.com/x'})
+        self.assertEqual(mail_releases.server(self.data), {'host': 'mail.example.com', 'port': 587, 'security': 'starttls', 'from': 'kindle@example.com', 'to': 'ann@example.com', 'user': 'k', 'password': 'pw', 'link': 'http://ha.example.com/x'})
+        self.options(mail_port=25, mail_security='none'); self.assertIsNone(mail_releases.server(self.data))   # taken out again
+        self.assertNotIn('pw', str(db.read(self.data, 'mail')))
 
     def test_what_was_missed_is_done_once(self):
         self.t += dt.timedelta(days=20); self.new(); self.assertEqual(sorted(s[0] for s in self.started if s != ['rebuild']), ['keepalive', 'mail-releases', 'weekly']); self.assertEqual(self.go(), [])

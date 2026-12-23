@@ -5,7 +5,7 @@ const canReturn = b => b.st === 'A';   // on loan from Kindle Unlimited; a book 
 function returnQuestion(b, own, readers) {
   const its = readers.filter(r => own === 'both' || r.id === own), alone = readers.length < 2;
   const who = !its.length ? 'Nobody has filed this book yet.' : alone ? '' : own === 'both' ? 'You both read this one.' : `This is ${its[0].name}’s book.`;
-  return { title: `Return ${b.t}?`, text: [who, b.sd && !alone ? `It is on ${readers[1].name}’s Kindle now.` : '', its.some(r => r.app) ? 'The reading place is saved first.' : '', 'To read it again you have to borrow it again.'].filter(Boolean).join(' ') };
+  return { title: `Return ${b.t}?`, text: [who, b.sd && !alone ? `It is on a device of ${readers[1].name} now.` : '', its.some(r => r.app) ? 'The reading place is saved first.' : '', 'To read it again you have to borrow it again.'].filter(Boolean).join(' ') };
 }
 
 // box: the <dialog>; giveBack(asin, sure) asks the server; the outcome comes back through told().

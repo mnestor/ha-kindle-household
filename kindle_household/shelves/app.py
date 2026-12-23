@@ -5,13 +5,11 @@ time in each: `slow` asks Amazon, `quick` makes the pages again and does not wai
 itself, `connect` has a person in front of it. A new database is put in place when all of them are idle.
 """
 import datetime, json, os, pwd, secrets, signal, socket, subprocess, sys, time, urllib.request
-from . import db, marks, places, web
+from . import config, db, marks, places, web
 from .amazon import log
 
 WEB_USER = 'web'   # made in the Dockerfile; without it, as on somebody's own computer, everything runs as one user
 LOOK = 1   # seconds
-# (weekday or None for every day, hour, minute), in Home Assistant's time zone
-TIMES = {'weekly': (2, 8, 0), 'keepalive': (None, 6, 0), 'mail-releases': (None, 7, 30)}
 DOMAIN = 'kindle_household'
 
 def last_time(when, now):
@@ -26,7 +24,11 @@ class App:
         self.data, self.start, self.now = data, start, now
         self.running = {}   # lane: (command, process)
         self.tried, self.rebuilt, self.connected = None, None, marks.asked(data, marks.CONNECT)
-        self.full = db.read(data, 'schedule', {}).get('full', '')
+        db.write(data, 'mail', config.mail(data))   # the web process sends the test, and may not read the app's options itself
+        self.times, kept = config.times(data), db.read(data, 'schedule', {})
+        # By another clock the last moment may be one that never was, and nothing is to be caught up on.
+        changed = {job: now().isoformat() for job, when in self.times.items() if job in kept and when != kept.get('times', self.times).get(job)}
+        self.full = kept.get('full', ''); db.write(data, 'schedule', {**kept, **changed, 'times': self.times})
 
     def go(self, lane, *command):
         log('start:', *command)
@@ -40,9 +42,9 @@ class App:
     def due(self):
         """What the clock says, the longest overdue first. Noted before it runs: a job that kills the app must not do so for ever."""
         kept = db.read(self.data, 'schedule', {}); now = self.now()
-        fresh = {job: now.isoformat() for job in TIMES if job not in kept}   # nothing to catch up on in a new installation
+        fresh = {job: now.isoformat() for job in self.times if job not in kept}   # nothing to catch up on in a new installation
         if fresh: kept.update(fresh); db.write(self.data, 'schedule', kept)
-        late = [(last_time(when, now), job) for job, when in TIMES.items() if last_time(when, now) > datetime.datetime.fromisoformat(kept[job])]
+        late = [(last_time(when, now), job) for job, when in self.times.items() if last_time(when, now) > datetime.datetime.fromisoformat(kept[job])]
         if not late: return None
         job = min(late)[1]; db.write(self.data, 'schedule', {**kept, job: now.isoformat()})
         return job

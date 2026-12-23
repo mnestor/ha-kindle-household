@@ -58,7 +58,7 @@ def _reader(data, person, doc, readers, order, today):
     release = next((r for r in mail_releases.candidates(data, person) if r['date'] >= today), None)
     return {'borrowed': len({b['a'] for _, _, books, _ in mine for b in books if b.get('st') == 'A'}), 'next_out': kinds.count('next'), 'caught_up': kinds.count('caught'),
             'finished': kinds.count('finished'), 'paused': kinds.count('paused'), 'unfiled': sum(1 for k, *_ in rows if k == 'unfiled'),
-            'reading': len(reading), 'reading_titles': reading[:10],
+            'read_lately': None if accounts.shared(data) else len(reading), 'read_lately_titles': reading[:10],
             'next_release': release and release['date'].isoformat(), 'next_release_title': release and release['title']}
 
 def state(data, today=None):

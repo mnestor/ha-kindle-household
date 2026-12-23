@@ -35,7 +35,7 @@ def swap(data):
     if not file.exists(): return
     found = check(file)
     # What belongs to this installation and not to the books. The Home Assistant users have other ids in another one.
-    kept = {n: db.read(data, n) for n in ('mail', 'options', 'accounts', 'schedule')}; users = db.table(data, 'users')
+    kept = {n: db.read(data, n) for n in ('mail', 'options', 'accounts', 'schedule', 'ha_users')}; users = db.table(data, 'users')
     theirs = db.table(data, 'their_collections')
     before = {p['id']: p['user'] for p in marks.people(data)}
     if place.exists(): place.replace(place.with_name(f'shelves-before-{datetime.datetime.now():%Y%m%d-%H%M%S}.db'))

@@ -1,7 +1,7 @@
 """Synopses and recommendations, against a stand-in for Hardcover and for the Amazon pages."""
 from unittest import mock
 from files import Case, readers
-from shelves import amazon, covers, db, enrich, hardcover, marks, synopsis
+from shelves import amazon, covers, enrich, hardcover, marks, synopsis
 
 PAGE = '''<html><title>A Book</title><div id="bookDescription_feature_div" class="celwidget" data-csa-c-asin="">
  <div data-a-expander-name="book_description_expander" class="a-row a-expander-container"><div aria-expanded="false" class="a-expander-content a-expander-partial-collapse-content">
@@ -181,11 +181,17 @@ class ByTitle(Case):
 
 class Main(Case):
     def run_main(self, ask, token=True):
-        if token: db.write(self.data, 'options', {'hardcover': 'x'})
+        if token: (self.data / 'options.json').write_text('{"hardcover_token": "x"}')
         self.write('series.json', {'series': [owned('S1', ['A1'])], 'standalone': []})
         with mock.patch.object(hardcover, 'ask', ask), mock.patch.object(synopsis, 'from_amazon') as amazon, mock.patch('builtins.print'):
             enrich.run(self.data)
         return amazon
+
+    def test_the_token_comes_from_the_app_configuration(self):
+        for kept, given in ((None, False), ('{}', False), ('{"hardcover_token": null}', False), ('{"hardcover_token": " "}', False), ('{"hardcover_token": "Bearer tok "}', True)):
+            if kept: (self.data / 'options.json').write_text(kept)
+            self.assertEqual(hardcover.sign_in(self.data), given, kept)
+        self.assertEqual(hardcover._token, 'tok')
 
     def test_without_a_token_only_amazon_is_used(self):
         ask = mock.Mock(); amazon = self.run_main(ask, token=False)

@@ -29,23 +29,29 @@ class KindleClient:
         self._url = f"http://{host}:{port}"
         self._headers = {"Authorization": f"Bearer {key}"}
 
-    async def _ask(self, method: str, path: str) -> dict[str, Any]:
+    async def _ask(
+        self, method: str, path: str, body: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
         try:
             async with self._session.request(
-                method, self._url + path, headers=self._headers, timeout=TIMEOUT
+                method, self._url + path, headers=self._headers, timeout=TIMEOUT, json=body
             ) as answer:
                 if answer.status == 401:
                     raise WrongKey("The app does not accept the key")
-                body = await answer.json()
+                found = await answer.json()
         except (ClientError, TimeoutError, ValueError) as err:
             raise CannotConnect("The Kindle household app does not answer") from err
         if answer.status != 200:
-            raise KindleError(body.get("error", f"The app answered {answer.status}"))
-        return body
+            raise KindleError(found.get("error", f"The app answered {answer.status}"))
+        return found
 
     async def state(self) -> dict[str, Any]:
         """Return the counts of every reader and what they share."""
         return await self._ask("GET", "/state")
+
+    async def users(self, users: list[dict[str, str]]) -> None:
+        """Tell who can log in, so readers can be chosen from them."""
+        await self._ask("POST", "/users", {"users": users})
 
     async def new_books(self) -> None:
         """Have the app look for new books now."""

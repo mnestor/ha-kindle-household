@@ -42,7 +42,7 @@ class State(Case):
         self.write('ann.min.json', doc); self.write('devices.json', {'own': [{'a': a, 'ot': 'Ku', 'st': st, 'dev': []} for a, st in (('READ1', 'Active'), ('X1', 'Active'), ('OLD', 'Revoked'))]})
         marks.change(self.data, 'ann', {'READ': readers('ann'), 'NEXT': readers('ann'), 'WAIT': readers('ann', status='finished', fin=[2, 3]), 'STOP': readers('ann', status='paused'), 'X1': readers('ann')})
         db.write(self.data, 'library', {'total': 9}); accounts.note(self.data, 'ben', False, 'gone'); got = counts.state(self.data, today); [ann] = got['readers']
-        self.assertEqual({k: ann[k] for k in ('borrowed', 'next_out', 'paused', 'unfiled', 'reading', 'reading_titles', 'finished')}, {'borrowed': 2, 'next_out': 1, 'paused': 1, 'unfiled': 1, 'reading': 1, 'reading_titles': ['READ one'], 'finished': 1})
+        self.assertEqual({k: ann[k] for k in ('borrowed', 'next_out', 'paused', 'unfiled', 'read_lately', 'read_lately_titles', 'finished')}, {'borrowed': 2, 'next_out': 1, 'paused': 1, 'unfiled': 1, 'read_lately': 1, 'read_lately_titles': ['READ one'], 'finished': 1})
         self.assertEqual((ann['next_release'], got['loans'], got['titles'], got['sign_in_problem']), ('2027-01-05', 2, 9, ['Ben: gone']))
 
 

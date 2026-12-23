@@ -19,8 +19,9 @@ function connectPanel(c, reader, now) {
   return c.text ? `<p class="${c.state === 'failed' ? 'bad' : 'good'}" role="status">${escHtml(c.text)}</p>` : '';
 }
 
-function accountLine(r) {
+function accountLine(r, doc) {
   const a = r.account;
+  if (doc.shared && !r.first) return `<p class="dim">Uses the Amazon account of ${escHtml(doc.readers[0].name)}.</p>`;
   if (!a) return `<p class="dim">${r.first ? 'Not connected. The library is read from this account, so nothing works without it.' : 'Not connected. Needed for this reader’s own place in each book, and for the collections on a Kindle that belongs to this account.'}</p>`;
   const who = a.name ? ` as <b>${escHtml(a.name)}</b>` : '';
   return a.ok ? `<p>Amazon: connected${who} <span class="dim">· worked ${day(a.checked)}</span></p>`
@@ -30,42 +31,88 @@ function accountLine(r) {
 function readerCard(r, doc, now) {
   const may = doc.you.admin || r.you, c = doc.connect && doc.connect.person === r.id ? doc.connect : null, going = c && GOING.includes(c.state);
   const busy = doc.connect && GOING.includes(doc.connect.state);
-  if (!doc.you.admin) doc = { ...doc, users: [], devices: [] };   // the server keeps these to who may change them
-  const users = `<label>Home Assistant user <select data-field="user" data-of="${escHtml(r.id)}"><option value="">Nobody yet</option>${doc.users.map(u => `<option value="${escHtml(u.id)}"${u.id === r.user ? ' selected' : ''}>${escHtml(u.name)}</option>`).join('')}</select></label>`;
-  const kindle = !r.first && (doc.devices.length || r.kindle) ? `<label>Their Kindle, when it is on another Amazon account <select data-field="kindle" data-of="${escHtml(r.id)}"><option value="">None</option>${[...(r.kindle && !doc.devices.some(d => d.id === r.kindle) ? [{ id: r.kindle }] : []), ...doc.devices].map(d => `<option value="${escHtml(d.id)}"${d.id === r.kindle ? ' selected' : ''}>${escHtml(d.id)}${d.books ? ` (${d.books} books)` : ''}</option>`).join('')}</select></label>` : '';
+  if (!doc.you.admin) doc = { ...doc, users: [] };   // the server keeps these to who may change them
+  const users = `<label>Home Assistant login <select data-field="user" data-of="${escHtml(r.id)}"><option value="">Nobody yet</option>${doc.users.map(u => `<option value="${escHtml(u.id)}"${u.id === r.user ? ' selected' : ''}>${escHtml(u.name)}</option>`).join('')}</select></label>`;
   return `<section class="card reader"><h3>${escHtml(r.name)}${r.you ? ' <span class="dim">(you)</span>' : ''}</h3>
-    ${accountLine(r)}${c ? connectPanel(c, r, now) : ''}
-    <div class="do">${may && !going ? button('start', r.account ? 'Connect Amazon again' : 'Connect Amazon', { kind: !r.account || !r.account.ok ? ' go' : '', of: r.id, off: !!busy }) : ''}${!r.user && !doc.readers.some(x => x.you) ? button('me', 'This is me', { of: r.id }) : ''}${doc.you.admin && r.empty && !r.account && !going ? button('leave', 'Remove', { kind: ' quiet', of: r.id }) : ''}</div>
-    ${doc.you.admin ? `<details><summary>More about ${escHtml(r.name)}</summary>${users}${kindle}</details>` : ''}</section>`;
+    ${accountLine(r, doc)}${c ? connectPanel(c, r, now) : ''}
+    ${doc.you.admin && !r.user ? `<div class="details">${users}<p class="dim">Whose shelf this is: it opens for that login. Without one, others can still open it from their own.</p></div>` : ''}
+    <div class="do">${may && !going && (r.first || !doc.shared) ? button('start', r.account ? 'Connect Amazon again' : 'Connect Amazon', { kind: !r.account || !r.account.ok ? ' go' : '', of: r.id, off: !!busy }) : ''}${doc.you.admin && r.empty && !r.account && !going ? button('leave', 'Remove', { kind: ' quiet', of: r.id }) : ''}</div>
+    ${doc.you.admin && r.user ? `<details><summary>More about ${escHtml(r.name)}</summary>${users}</details>` : ''}</section>`;
 }
 
 const field = (name, label, value, more = '') => `<div class="line"><label for="f-${name}">${label}</label><input id="f-${name}" name="${name}" value="${escHtml(value)}" ${more}></div>`;
-const secret = (name, label, kept) => `<div class="line"><label for="f-${name}">${label}</label><input id="f-${name}" name="${name}" type="password" autocomplete="off" placeholder="${kept ? 'Saved. Type to replace it' : ''}"></div>`;
-const save = (text = 'Save') => `<div class="do"><button class="btn" type="submit">${text}</button><span class="told" role="status"></span></div>`;
+const save = (text = 'Save', kind = '') => `<div class="do"><button class="btn${kind}" type="submit">${text}</button><span class="told" role="status"></span></div>`;
+
+// The first reader is the administrator who connects Amazon; the others are chosen from who can log in.
+function addForm(doc) {
+  if (!doc.you.admin || doc.readers.length >= doc.most) return '';
+  if (!doc.readers.length) return `<form class="card" data-form="begin"><h3>You and the library</h3><p class="dim">The library is read from this Amazon account. With Amazon Household that includes what others share with it.</p>${field('name', 'Your name on the shelves', doc.you.name, 'required maxlength="40" autocomplete="off"')}${save('Connect Amazon', ' go')}</form>`;
+  const free = (doc.users || []).filter(u => !doc.readers.some(r => r.user === u.id));
+  return `<form class="card" data-form="join"><h3>Who else reads?</h3>
+    <div class="line"><label for="f-user">Home Assistant login</label><select id="f-user" name="user"><option value="">Somebody without a login</option>${free.map(u => `<option value="${escHtml(u.id)}">${escHtml(u.name)}</option>`).join('')}</select>${doc.all_users ? '' : '<p class="dim">Somebody missing? They have to open Kindle once, or install the integration to see everybody.</p>'}</div>
+    ${field('name', 'Name on the shelves', '', 'required maxlength="40" autocomplete="off"')}${save('Add')}</form>`;
+}
+
+function accountsPart(doc) {
+  if (!doc.you.admin || doc.readers.length < 2) return '';
+  const choice = (value, title, text) => `<label class="check choice"><input type="radio" name="shared" value="${value}" data-shared${(value === 'shared') === !!doc.shared ? ' checked' : ''}><span><b>${title}</b><br><span class="dim">${text}</span></span></label>`;
+  const second = doc.readers.find(r => !r.first && r.account);
+  return `<section class="card"><fieldset class="radios stack"><legend><h2>Amazon accounts</h2></legend>
+    ${choice('own', 'Everybody has their own', 'Each reader connects their own account, and sees where they are in each book.')}
+    ${choice('shared', 'We all use the same one', `Reading places and Amazon’s read marks are not used at all: Amazon keeps one per book for the whole account and does not say whose it is. You tick what you have read yourselves.${second ? ` The connection of ${escHtml(second.name)} is removed here; also remove its device “${escHtml(second.account.device || 'Kindle household')}” at Amazon.` : ''}`)}
+    </fieldset><span class="told" role="status"></span></section>`;
+}
+
+// One reader can have a Kindle, a phone and a tablet. Where they are in a book is the same on all of them; this is about what is on which.
+function devicesPart(doc) {
+  if (!doc.you.admin || !doc.readers.length || !(doc.devices || []).length) return '';
+  const holds = d => !d.books ? 'no books now' : `${d.books} book${d.books === 1 ? '' : 's'}${d.titles.length < d.books ? ', such as' : ':'} ${d.titles.map(t => `“${escHtml(t)}”`).join(' and ')}`;
+  return `<section class="card"><h2>Kindles, phones and tablets</h2><p class="dim">Choose whose each one is; a reader can have several. Amazon gives only their numbers, so look at the books on them.</p>
+    ${doc.devices.map((d, n) => `<div class="device"><p><b>${escHtml(d.name || d.id)}</b> <span class="dim">· ${holds(d)}</span></p><div class="two">
+      <div><label for="dw-${n}">Whose</label><select id="dw-${n}" data-device="${escHtml(d.id)}" data-sets="person"><option value="">Not said</option>${doc.readers.map(r => `<option value="${escHtml(r.id)}"${r.id === d.person ? ' selected' : ''}>${escHtml(r.name)}</option>`).join('')}</select></div>
+      <div><label for="dn-${n}">Name (optional)</label><input id="dn-${n}" data-device="${escHtml(d.id)}" data-sets="name" value="${escHtml(d.name)}" maxlength="60" autocomplete="off"></div></div></div>`).join('')}
+    <span class="told" role="status"></span></section>`;
+}
+
+const CONFIGURED = '<p class="dim">To change this: Home Assistant, Settings, Apps, Kindle household, Configuration. Restart the app afterwards.</p>';
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+function timesPart(doc) {
+  if (!doc.you.admin || !doc.times || !doc.readers.length) return '';
+  const at = job => `${doc.times[job][1]}:${String(doc.times[job][2]).padStart(2, '0')}`;
+  return `<section class="card"><h2>When it runs</h2><p>The whole library is read every ${DAYS[doc.times.weekly[0]]} at ${at('weekly')}. The sign-in${doc.shared ? ' is' : ' and the reading places are'} looked at every day at ${at('keepalive')}, and emails about new books go out at ${at('mail-releases')}.</p>
+    ${CONFIGURED}</section>`;
+}
+
+// Only shown here: it is set in the app's configuration, so a password is never typed into this page.
+function mailPart(doc) {
+  if (!doc.you.admin || !doc.readers.length) return '';
+  const m = doc.mail, ready = m.host && m.from;
+  const says = !m.host ? 'No mail server is set, so no emails are sent.'
+    : !m.from ? `The sender is missing, so nothing is sent through ${escHtml(m.host)} yet.`
+    : `Emails go through ${escHtml(m.host)}, from ${escHtml(m.from)}. The weekly summary goes to ${m.to ? escHtml(m.to) : 'nobody'}.`;
+  return `<section class="card"><h2>Mail server</h2><p>${says}</p>${CONFIGURED}
+    <div class="do">${button('test-mail', 'Send a test email', { off: !ready })}<span class="told" role="status"></span></div></section>`;
+}
 
 // {name of the part of the page: its html}, '' for one that is not shown.
 function settingsParts(doc, now) {
   const me = doc.readers.find(r => r.you), admin = doc.you.admin, m = doc.mail;
   const trouble = [...(doc.trouble || []), ...(doc.last_sync && doc.last_sync.ok === false ? [`The last weekly sync failed: ${doc.last_sync.error}`] : [])];
   return {
-    intro: !doc.readers.length ? (admin ? '<p>Start by adding who reads here, first the one whose Amazon account has the library.</p>' : '<p>Nothing is set up yet. Ask somebody who manages Home Assistant to open this page.</p>')
-      : !me ? `<p><b>Hello ${escHtml(doc.you.name)}.</b> Which reader are you? Press “This is me”, and your own shelf opens from then on.</p>`
+    intro: !doc.readers.length ? (admin ? '<p>Connect the Amazon account that has the library, or bring your data from another installation (below).</p>' : '<p>Nothing is set up yet. Ask somebody who manages Home Assistant to open this page.</p>')
+      : !me ? `<p><b>Hello ${escHtml(doc.you.name)}.</b> Your login is not linked to a shelf. ${admin ? 'Choose it at your name below' : 'Ask somebody who manages Home Assistant to choose it here'}, and your own shelf opens from then on.</p>`
+      : !doc.library && !doc.readers[0].account && !admin && !doc.readers[0].you ? `<p>Your shelf waits until ${escHtml(doc.readers[0].name)} has connected the Amazon account that has the library.</p>`
       : !doc.library && !doc.readers[0].account ? `<p>Connect the Amazon account of ${escHtml(doc.readers[0].name)}, or bring your data from another installation (below).</p>`
       : !doc.library ? '<p>The library is being read for the first time. That can take an hour; your shelf opens when it is done.</p>' : '',
     trouble: trouble.map(t => `<p class="bad">${escHtml(t)}</p>`).join(''),
-    readers: doc.readers.map(r => readerCard(r, doc, now)).join('')
-      + (admin && doc.readers.length < doc.most ? `<form class="card" data-form="join"><h3>Add a reader</h3>${field('name', 'Name', '', 'required maxlength="40" autocomplete="off"')}${save('Add reader')}</form>` : ''),
+    readers: doc.readers.map(r => readerCard(r, doc, now)).join('') + addForm(doc),
+    accounts: accountsPart(doc), devices: devicesPart(doc), times: timesPart(doc),
     emails: !me ? '' : `<form class="card" data-form="emails"><h2>Your emails</h2><label class="check"><input type="checkbox" name="alerts"${me.alerts ? ' checked' : ''}> Email me the morning a pre-ordered next book comes out</label>
-      ${field('email', 'Your email address', me.email, 'type="email" autocomplete="email"')}${m.host ? '' : '<p class="dim">Nothing is sent until a mail server is set below.</p>'}${save()}</form>`,
+      ${field('email', 'Your email address', me.email, 'type="email" autocomplete="email"')}${m.host || !admin ? '' : '<p class="dim">Nothing is sent until a mail server is set (below).</p>'}${save()}</form>`,
     collections: !admin || !doc.readers.length ? '' : `<section class="card"><h2>Kindle collections</h2><label class="check"><input type="checkbox" data-switch="collections"${doc.collections ? ' checked' : ''}> Keep a collection for each reader on the Kindles</label>
-      <p class="dim">Books go into “${escHtml(doc.readers[0].name)}”, “${escHtml(doc.readers[0].name)} paused” and so on, as they are marked here. A Kindle shows only what its own Amazon account has, so every connected account gets all of them.${doc.readers.some(r => !r.account) ? ` Not connected yet: ${doc.readers.filter(r => !r.account).map(r => escHtml(r.name)).join(' and ')}.` : ''} Collections you made yourself are left alone.</p><span class="told" role="status"></span></section>`,
-    mail: !admin || !doc.readers.length ? '' : `<form class="card" data-form="mail"><h2>Mail server</h2><div class="pair">${field('host', 'Server', m.host || '', 'autocomplete="off" placeholder="mail.example.com"')}${field('port', 'Port', m.port || 25, 'type="number" min="1" max="65535" inputmode="numeric"')}</div>
-      <fieldset class="radios"><legend>Encryption</legend>${[['none', 'None'], ['starttls', 'STARTTLS'], ['tls', 'TLS']].map(([v, t]) => `<label class="check"><input type="radio" name="security" value="${v}"${(m.security || 'none') === v ? ' checked' : ''}> ${t}</label>`).join('')}</fieldset>
-      ${field('from', 'Emails come from', m.from || '', 'type="email" placeholder="kindle@example.com"')}${field('to', 'The weekly summary and problems go to', m.to || '', 'type="email"')}
-      <details${m.user ? ' open' : ''}><summary>Sign in to the server (optional)</summary>${field('user', 'User name', m.user || '', 'autocomplete="off"')}${secret('password', 'Password', m.password)}</details>
-      <div class="do"><button class="btn" type="submit">Save</button>${button('test-mail', 'Send a test email', { off: !m.host })}<span class="told" role="status"></span></div></form>`,
-    more: !admin ? '' : `<details class="card"><summary>Suggestions from Hardcover</summary><form data-form="hardcover"><p class="dim">With a free account at hardcover.app you get synopses and “You might like”. Copy the token from its settings, under API.</p>${secret('token', 'Token', doc.hardcover)}${save()}</form></details>
-      <details class="card"${!doc.readers.length ? ' open' : ''}><summary>Bring data from another installation</summary><form data-form="database"><p class="dim">Choose its file <b>shelves.db</b>. It replaces the marks and shelves here; what is here now is kept aside. Accounts are connected again with a code. Stop the other installation first, or both send emails and change the Kindle collections.</p>
+      <p class="dim">Books go into “${escHtml(doc.readers[0].name)}”, “${escHtml(doc.readers[0].name)} paused” and so on, as they are marked here. ${doc.shared ? 'Every Kindle on the account shows all of them.' : 'A Kindle shows only what its own Amazon account has, so every connected account gets all of them.'}${!doc.shared && doc.readers.some(r => !r.account) ? ` Not connected yet: ${doc.readers.filter(r => !r.account).map(r => escHtml(r.name)).join(' and ')}.` : ''} Collections you made yourself are left alone.</p><span class="told" role="status"></span></section>`,
+    mail: mailPart(doc),
+    more: !admin ? '' : `<details class="card"${!doc.readers.length ? ' open' : ''}><summary>Bring data from another installation</summary><form data-form="database"><p class="dim">Choose its file <b>shelves.db</b>. It replaces the marks and shelves here; what is here now is kept aside. Accounts are connected again with a code. Stop the other installation first, or both send emails and change the Kindle collections.</p>
       <div class="line"><label for="f-file">Database file</label><input id="f-file" name="file" type="file" accept=".db" required></div>${doc.importing ? '<p role="status">Waiting for its turn…</p>' : doc.imported ? `<p class="dim">Last brought in ${day(doc.imported.at)}: ${doc.imported.marks} marks.</p>` : ''}${save('Upload and replace')}</form></details>
       ${doc.integration ? `<details class="card"><summary>Home Assistant integration by hand</summary><p class="dim">Home Assistant finds the app by itself once the integration is installed. Only when it does not, enter this:</p><dl><dt>Host</dt><dd><code>${escHtml(doc.integration.host)}</code></dd><dt>Port</dt><dd><code>${doc.integration.port}</code></dd><dt>Key</dt><dd><code class="key" hidden>${escHtml(doc.integration.key)}</code>${button('show-key', 'Show')}</dd></dl></details>` : ''}`,
   };

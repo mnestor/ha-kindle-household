@@ -48,8 +48,20 @@ FIELDS = {
 SETTINGS = {'alerts': lambda v: isinstance(v, bool), 'email': _text}
 
 def people(data):
-    """[{id, name, kindle, user}], in the order they joined. The library is read from the first one's Amazon account."""
-    with db.connect(data) as c: return [dict(zip(('id', 'name', 'kindle', 'user'), r)) for r in c.execute('SELECT id, name, kindle, user FROM people ORDER BY at, id')]
+    """[{id, name, user}], in the order they joined. The library is read from the first one's Amazon account."""
+    with db.connect(data) as c: return [dict(zip(('id', 'name', 'user'), r)) for r in c.execute('SELECT id, name, user FROM people ORDER BY at, id')]
+
+def devices(data):
+    """{device: person}. A reader can have many: Kindles, phones, tablets."""
+    with db.connect(data) as c: return dict(c.execute('SELECT id, person FROM devices'))
+
+def give_device(data, device, person):
+    """person: None when it is nobody's here."""
+    if not isinstance(device, str) or not 0 < len(device) <= 200: raise ValueError('no such device')
+    with db.connect(data) as c, db.transaction(c):
+        if person is None: c.execute('DELETE FROM devices WHERE id=?', (device,)); return
+        if not c.execute('SELECT 1 FROM people WHERE id=?', (person,)).fetchone(): raise ValueError('no such reader')
+        c.execute('INSERT OR REPLACE INTO devices VALUES (?,?)', (device, person))
 
 def join(data, name):
     """A new reader. Returns their id."""
@@ -68,11 +80,11 @@ def leave(data, person):
     """Takes a reader out who was added by mistake. Not one with anything on their shelf."""
     with db.connect(data) as c, db.transaction(c):
         if any(c.execute(f'SELECT 1 FROM {t} WHERE person=? LIMIT 1', (person,)).fetchone() for t in ('readers', 'marks')): raise ValueError('this reader has books on their shelf')
-        c.execute('DELETE FROM settings WHERE person=?', (person,)); c.execute('DELETE FROM people WHERE id=?', (person,))
+        c.execute('DELETE FROM settings WHERE person=?', (person,)); c.execute('DELETE FROM devices WHERE person=?', (person,)); c.execute('DELETE FROM people WHERE id=?', (person,))
 
 def set_person(data, person, **fields):
-    """kindle or user; None clears it. A Home Assistant user has one shelf, so taking one gives up the other."""
-    if not fields or set(fields) - {'kindle', 'user'} or any(v is not None and not (isinstance(v, str) and 0 < len(v) <= 100) for v in fields.values()): raise ValueError('kindle or user')
+    """user; None clears it. A Home Assistant user has one shelf, so taking one gives up the other."""
+    if not fields or set(fields) - {'user'} or any(v is not None and not (isinstance(v, str) and 0 < len(v) <= 100) for v in fields.values()): raise ValueError('user')
     with db.connect(data) as c, db.transaction(c):
         if not c.execute('SELECT 1 FROM people WHERE id=?', (person,)).fetchone(): raise ValueError('no such reader')
         for name, value in fields.items():

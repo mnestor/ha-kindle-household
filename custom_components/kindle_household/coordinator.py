@@ -9,7 +9,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .client import KindleClient, KindleError
+from .client import CannotConnect, KindleClient, KindleError, WrongKey
 from .const import BUSY_INTERVAL, DOMAIN, SCAN_INTERVAL
 
 _LOGGER = logging.getLogger(__name__)
@@ -30,8 +30,23 @@ class KindleCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
         self.client = client
 
+    async def _tell_users(self) -> None:
+        """The app cannot ask for them itself without being allowed to manage everything."""
+        users = [
+            {"id": user.id, "name": user.name}
+            for user in await self.hass.auth.async_get_users()
+            if user.is_active and not user.system_generated and user.name
+        ]
+        try:
+            await self.client.users(users)
+        except (CannotConnect, WrongKey):
+            raise
+        except KindleError as err:  # an older app, which does not take them
+            _LOGGER.debug("The app did not take the users: %s", err)
+
     async def _async_update_data(self) -> dict[str, Any]:
         try:
+            await self._tell_users()
             state = await self.client.state()
         except KindleError as err:
             raise UpdateFailed(str(err)) from err

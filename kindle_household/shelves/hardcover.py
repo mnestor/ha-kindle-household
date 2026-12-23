@@ -1,7 +1,7 @@
 """Questions to Hardcover's book database (https://docs.hardcover.app/api). Needs a token with read:catalog
-only, from Settings. Limits: 60 questions a minute, 5,000 a day."""
+only, from the app's configuration in Home Assistant. Limits: 60 questions a minute, 5,000 a day."""
 import json, re, time, urllib.error, urllib.request
-from . import db
+from . import config
 
 URL = 'https://api.hardcover.app/v1/graphql'
 BROKEN = 'hardcover-broken.txt'
@@ -15,7 +15,7 @@ class Refused(Exception):
 def sign_in(data):
     """Read the token. False when there is none."""
     global _token
-    _token = db.read(data, 'options', {}).get('hardcover', '').removeprefix('Bearer ').strip()   # their page copies it with the word in front
+    _token = (config.options(data).get('hardcover_token') or '').removeprefix('Bearer ').strip()   # their page copies it with the word in front
     return bool(_token)
 
 def ask(query, variables):

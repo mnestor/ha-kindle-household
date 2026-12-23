@@ -1,5 +1,5 @@
 name: Kindle household
-version: "0.1.0"
+version: "0.2.0"
 slug: kindle_household
 description: Kindle household management. Which series are whose, what comes next, and what is borrowed
 url: https://github.com/mnestor/ha-kindle-household
@@ -18,5 +18,25 @@ panel_title: Kindle
 panel_admin: false
 # The database must not be written to while it is copied.
 backup: cold
+options:
+  sync_day: wednesday
+  sync_time: "08:00"
+  check_time: "06:00"
+  release_mail_time: "07:30"
+  mail_port: 25
+  mail_security: none
+schema:
+  sync_day: list(monday|tuesday|wednesday|thursday|friday|saturday|sunday)
+  sync_time: match(^([01]?\d|2[0-3]):[0-5]\d$)
+  check_time: match(^([01]?\d|2[0-3]):[0-5]\d$)
+  release_mail_time: match(^([01]?\d|2[0-3]):[0-5]\d$)
+  mail_server: str?
+  mail_port: port
+  mail_security: list(none|starttls|tls)
+  mail_user: str?
+  mail_password: password?
+  mail_from: email?
+  mail_to: email?
+  hardcover_token: password?
 discovery:
   - kindle_household

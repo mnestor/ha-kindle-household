@@ -2,7 +2,7 @@
   "entity": {
     "button": { "new_books": { "default": "mdi:book-refresh" } },
     "sensor": {
-      "reading": { "default": "mdi:book-open-variant" },
+      "read_lately": { "default": "mdi:book-open-variant" },
       "borrowed": { "default": "mdi:book-clock" },
       "next_out": { "default": "mdi:book-arrow-right" },
       "caught_up": { "default": "mdi:book-check" },

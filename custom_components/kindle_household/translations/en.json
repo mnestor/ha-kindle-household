@@ -5,9 +5,21 @@
         "title": "Kindle household",
         "description": "Add the book counts of the Kindle household app to Home Assistant?"
       },
-      "user": {
-        "title": "Kindle household",
-        "description": "Home Assistant finds the app by itself when it is installed and running. If it did not, open Kindle in the sidebar, then Settings, then \"Home Assistant integration by hand\", and copy what it shows.",
+      "app": {
+        "title": "Install the Kindle household app?",
+        "description": "The integration needs its app, which is not installed yet. Submit adds the app's repository to Home Assistant, installs the app, starts it and links it. The first installation takes a few minutes."
+      },
+      "failed": {
+        "title": "The app could not be linked",
+        "description": "What went wrong: {error}",
+        "menu_options": {
+          "link": "Try again",
+          "manual": "Type the address and key"
+        }
+      },
+      "manual": {
+        "title": "Type it yourself",
+        "description": "Open Kindle in the sidebar, then Settings, then \"Home Assistant integration by hand\", and copy what it shows.",
         "data": {
           "host": "Host",
           "port": "Port",
@@ -21,27 +33,56 @@
     },
     "abort": {
       "already_configured": "Kindle household is set up already."
+    },
+    "progress": {
+      "link": "Installing, starting and linking the app. This can take a few minutes the first time. You can leave this open."
     }
   },
   "entity": {
     "binary_sensor": {
-      "sign_in": { "name": "Amazon sign-in" }
+      "sign_in": {
+        "name": "Amazon sign-in"
+      }
     },
     "button": {
-      "new_books": { "name": "Get new books" }
+      "new_books": {
+        "name": "Get new books"
+      }
     },
     "sensor": {
-      "reading": { "name": "Reading now" },
-      "borrowed": { "name": "Borrowed" },
-      "next_out": { "name": "Next book out" },
-      "caught_up": { "name": "Caught up" },
-      "finished": { "name": "Finished" },
-      "paused": { "name": "Paused" },
-      "next_release": { "name": "Next release" },
-      "loans": { "name": "Loans in use" },
-      "titles": { "name": "Library" },
-      "unfiled": { "name": "Unfiled" },
-      "last_sync": { "name": "Last sync" }
+      "read_lately": {
+        "name": "Read lately"
+      },
+      "borrowed": {
+        "name": "Borrowed"
+      },
+      "next_out": {
+        "name": "Next book out"
+      },
+      "caught_up": {
+        "name": "Caught up"
+      },
+      "finished": {
+        "name": "Finished"
+      },
+      "paused": {
+        "name": "Paused"
+      },
+      "next_release": {
+        "name": "Next release"
+      },
+      "loans": {
+        "name": "Loans in use"
+      },
+      "titles": {
+        "name": "Library"
+      },
+      "unfiled": {
+        "name": "Unfiled"
+      },
+      "last_sync": {
+        "name": "Last sync"
+      }
     }
   }
 }

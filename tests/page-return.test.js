@@ -11,6 +11,6 @@ test('the question says whose book it is and what happens to the place', () => {
   assert.match(q({}, 'ann').text, /Ann’s book/); assert.match(q({}, 'ann').text, /place is saved first/);
   assert.match(q({}, 'ben').text, /Ben’s book/); assert.doesNotMatch(q({}, 'ben').text, /place/);
   assert.match(q({}, 'both').text, /both read/); assert.match(q({}, '').text, /Nobody has filed/);
-  assert.match(q({ sd: 1 }, 'ann').text, /on Ben’s Kindle now/); assert.doesNotMatch(q({}, 'ann').text, /Kindle now/);
+  assert.match(q({ sd: 1 }, 'ann').text, /on a device of Ben now/); assert.doesNotMatch(q({}, 'ann').text, /device/);
   assert.doesNotMatch(q({ sd: 1 }, 'ann', both.slice(0, 1)).text, /Ann|Ben/);   // alone, there is nobody to tell apart
 });

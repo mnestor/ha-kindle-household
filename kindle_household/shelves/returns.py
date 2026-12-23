@@ -5,7 +5,7 @@ which is looked up fresh every time. Where its readers were in the book is kept 
 last_return: {asin, ok, text, ask}; with ask the page asks again whether to go on.
 """
 import datetime, json, time
-from . import amazon, collections_, db, marks, places
+from . import accounts, amazon, collections_, db, marks, places
 
 LOOKS, WAIT = 3, 3   # how often, and seconds apart, Amazon's list is read until the book is off it
 
@@ -21,6 +21,7 @@ def readers(data, asin):
 
 def keep_places(data, asin, place, log):
     """The place of everybody who reads it and has a Kindle app here; of the first person also when nobody filed it."""
+    if accounts.shared(data): return
     people = marks.people(data); first = people[0]['id']
     who, apps = readers(data, asin) or [first], places.apps(data)
     for p in people:

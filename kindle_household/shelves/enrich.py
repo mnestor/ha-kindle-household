@@ -6,7 +6,6 @@ missing, unfiled books first. Books Amazon has dropped or says nothing about are
 author.
 """
 import datetime
-from pathlib import Path
 from . import covers, db, hardcover, marks, synopsis
 
 SHORTLIST = 150   # similar books looked up per reader; many turn out to be known, or the same series
