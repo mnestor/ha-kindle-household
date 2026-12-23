@@ -36,11 +36,13 @@ function isShown(v, { filter, q, genre, narrow }, { text, itsGenre, had, under }
   }
   return filter === 'all' || !!under[filter];
 }
+// The numbers a reader skipped. One they ticked, or that is below a "finished through" of their own, was read elsewhere.
+const missingOf = (s, v) => (s.gaps || []).filter(n => !v.marks.has(n) && !(v.manual && n <= v.readThrough));
 const bookMatches = (b, v, asked) => isShown(v, asked, { text: b.t + ' ' + b.au, itsGenre: asked.bookGenre || '', had: b.sd || b.sh,
   under: { single: true, kindle: b.sd, shared: v.own === 'both' } });
 const seriesMatches = (s, v, asked) => isShown(v, asked, { text: [s.t, s.au, ...s.books.map(b => b.t)].join(' '), itsGenre: asked.itsGenre, had: s.had,
   under: { next: v.kind === 'next', caught: v.kind === 'caught', soon: v.coming, kindle: s.onk > 0, shared: s.others,
-    started: s.have === 1 && s.hi === 1 && s.n > 1, deep: s.hi >= 3 } });
+    started: s.have === 1 && s.hi === 1 && s.n > 1, gaps: !!(s.gaps || []).length && missingOf(s, v).length > 0 } });
 
 // The strip of numbers for a screen reader: its colours and shapes say nothing there. cells: [what it is, number].
 function stripText(cells) {
@@ -93,4 +95,4 @@ function tickNumber({ on, rd }, num, flagged) {
   } else set.add(num);
   return { on: through, rd: set.size ? [...set].sort((a, b) => a - b) : null };
 }
-if (typeof module !== 'undefined') module.exports = { bookView, bookMatches, seriesMatches, stripText, fieldChange, tickNumber, stopText, progress };
+if (typeof module !== 'undefined') module.exports = { bookView, bookMatches, seriesMatches, stripText, fieldChange, tickNumber, stopText, progress, missingOf };

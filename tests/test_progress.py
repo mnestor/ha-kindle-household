@@ -81,6 +81,11 @@ class Show(Case):
         html = pages.shelf_page(self.data, 'ann', 'ann'); self.assertIn('"standalone":[]', html); self.assertIn('"stage":"library"', html)
         self.assertIn('"owner":"ben"', pages.shelf_page(self.data, 'ben', 'ben'))   # the books come from the first account
 
+    def test_a_shelf_from_an_older_copy_opens_too(self):
+        accounts.note(self.data, 'ann', True)
+        db.put(self.data, 'pages', {'ann': {'owner': 'Ann', 'total': 0, 'exported': '', 'series': [], 'standalone': [], 'recs': [], 'dead': {}}})   # it wrote the name there
+        self.assertIn('"owner":"ann"', pages.shelf_page(self.data, 'ann', 'ann'))
+
     def test_a_series_that_is_not_looked_up_claims_nothing_in_home_assistant_either(self):
         s = {'k': 'S', 'hi': 2, 'n': 5, 'pos': {'1': 'P', '2': 'P'}, 'pre': {}, 'st': 'wait', 'books': []}
         self.assertEqual([counts.series_kind(s, m, ['ann'], 'ann') for m in ({}, {'on': 2}, {'on': 1}, {'status': 'paused'})], ['unknown', 'unknown', 'next', 'paused'])   # book 2 is there

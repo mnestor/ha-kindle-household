@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0
+
+- One menu beside the list holds every view with its count, the switch between the shelves, and Settings. It replaces the tiles and filter buttons above the list. On a phone it slides in from *Views*.
+- New view *Missing books*: series in which you skipped a number.
+- New view *Stats*: books read, by genre and by author.
+- A suggestion you marked *Not for me* stays under *You might like* > *Dismissed*, where you can bring it back.
+- The colour key, the keyboard shortcuts and the explanation are together under *Help*.
+- The view *3+ books in* is gone. Sorting by *Furthest in* puts the same series on top.
+- A shelf opens right after bringing data from another installation, instead of after the next time it is made.
+
 ## 0.2.3
 
 - Bringing data from another installation works again: every upload was refused with "body size".

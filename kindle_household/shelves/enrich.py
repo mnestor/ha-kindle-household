@@ -83,8 +83,11 @@ def from_hardcover(data, log=print):
         if text and not (cache.get(asin) or {}).get('text'): found_now[asin] = {'text': text, 'at': today}
     db.put(data, 'synopses', found_now)
 
-    readers = marks.readers(data)
+    readers, before = marks.readers(data), db.read(data, 'recommendations', {})
     recs = {r: recommend(series, standalone, found, list(found.values()), marks.state(data, r), readers, r) for r in marks.ids(data)}
+    for r in recs:   # what somebody dismissed is no longer suggested, but the page lists it, to bring it back
+        ov = marks.state(data, r)['overrides']
+        recs[r] += [b for b in before.get(r, []) if (ov.get(b['k']) or {}).get('hidden')]
     db.write(data, 'recommendations', recs)
     log('hardcover: recommendations', {r: len(v) for r, v in recs.items()})
 

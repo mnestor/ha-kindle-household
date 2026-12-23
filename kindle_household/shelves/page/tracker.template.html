@@ -4,48 +4,29 @@
 <style>
 __PAGE_CSS__</style>
 
-<div class="wrap">
-  <p class="other-shelf" id="other-shelf" hidden></p>
-  <header class="top">
-    <div class="brand">
-      <h1>__TITLE__</h1>
-      <nav class="places" id="places" aria-label="Shelves and settings"></nav>
-      <div class="sub"><span id="stats"><b id="stat-series">—</b> series across <b id="stat-titles">—</b> Kindle titles · snapshot <b id="stat-date">—</b> · </span><span class="sync" id="sync"><span class="dot"></span><span id="sync-text">progress saved on this device</span></span> <button class="btn" type="button" id="retry" hidden>Try again</button></div>
-      <div class="kindle"><button class="btn" type="button" id="new-books">Get new books</button><span class="line"><span id="kindle-text" role="status"></span> <span id="kindle-count"></span></span></div>
-    </div>
+<div class="shell">
+<nav class="menu" id="menu" aria-label="Views">
+  <div class="menu-top"><h2 id="shelf-name">__TITLE__</h2><button class="btn quiet" type="button" id="menu-close">Close</button><div class="places" id="places"></div></div>
+  <div id="views"></div>
+  <div class="menu-group"><a class="view" id="to-settings" href="settings">Settings</a><button class="view" type="button" id="keys-open" aria-haspopup="dialog">Help</button></div>
+  <p class="menu-foot" id="stats" hidden><b id="stat-series">—</b> series, <b id="stat-titles">—</b> Kindle titles<br>Read from Amazon <span id="stat-date"></span></p>
+</nav>
+<button class="scrim" type="button" id="scrim" tabindex="-1" aria-label="Close the menu"></button>
+<main class="wrap" id="main">
+  <p class="notice" id="other-shelf" hidden></p>
+  <p class="notice" id="lost" hidden>An Amazon sign-in was lost, so not everything new comes in. <a href="settings">Connect it again in Settings</a></p>
+  <div class="topbar">
+    <button class="btn" type="button" id="menu-open" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h8"/></svg>Views</button>
+    <div class="now"><h1 id="view" tabindex="-1"></h1><span class="count" id="count" role="status"></span></div>
+    <span class="whose" id="whose" hidden></span>
+  </div>
+  <div class="find">
     <div class="search">
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
       <input id="q" type="search" placeholder="Search series, book, or author" autocomplete="off" aria-label="Search series, book, or author">
     </div>
-  </header>
-
-  <div class="tiles" id="tiles">
-    <button class="tile borrow" data-filter="borrow" aria-pressed="false"><span class="num" id="n-borrow">0</span><span class="lbl">Borrowed now</span></button>
-    <button class="tile next" data-filter="next" aria-pressed="false"><span class="num" id="n-next">0</span><span class="lbl">Next book is out</span></button>
-    <button class="tile" data-filter="caught" aria-pressed="false"><span class="num" id="n-caught">0</span><span class="lbl">Caught up</span></button>
-    <button class="tile" data-filter="started" aria-pressed="false"><span class="num" id="n-started">0</span><span class="lbl">Only book 1 so far</span></button>
-  </div>
-
-  <div class="chips" id="chips">
-    <div class="chip-set">
-      <button class="chip" data-filter="all" aria-pressed="true">Reading</button>
-      <button class="chip" data-filter="unfiled" aria-pressed="false">Unfiled <span id="n-unfiled">0</span></button>
-      <button class="chip" data-filter="recs" aria-pressed="false">You might like <span id="n-recs">0</span></button>
-      <button class="chip" data-filter="single" aria-pressed="false">Single books</button>
-    </div>
-    <div class="chip-set" role="group" aria-labelledby="away-name"><span class="set-name" id="away-name">Put away</span>
-      <button class="chip" data-filter="finished" aria-pressed="false">Finished</button>
-      <button class="chip" data-filter="paused" aria-pressed="false">Paused <span id="n-paused">0</span></button>
-      <button class="chip" data-filter="dropped" aria-pressed="false">Dropped</button>
-      <button class="chip" data-filter="hidden" aria-pressed="false">Hidden</button>
-      <button class="chip" data-filter="notmine" aria-pressed="false" id="chip-notmine" data-for="two">Marked <span data-name="other"></span>’s</button>
-    </div>
-    <div class="chip-set">
-      <button class="chip" data-filter="soon" aria-pressed="false">Next one announced</button>
-      <button class="chip" data-filter="deep" aria-pressed="false">3+ books in</button>
-      <button class="chip" data-filter="kindle" aria-pressed="false" data-for="second">On <span data-name="second"></span>’s devices now</button>
-      <button class="chip" data-filter="shared" aria-pressed="false" data-for="two"><span data-name="other"></span> reads too</button>
-    </div>
+    <button class="btn" type="button" id="everywhere" data-filter="all" hidden>Search everything</button>
+    <button class="btn" type="button" id="clear" hidden></button>
   </div>
 
   <div class="toolbar">
@@ -55,10 +36,13 @@ __PAGE_CSS__</style>
       <button class="chip" data-narrow="yes" aria-pressed="false" data-for="two"><span data-name="second"></span> has had it <span id="n-narrow-yes">0</span></button>
       <button class="btn go" type="button" id="sorter-open">File one by one</button>
     </div>
+    <div class="chips" id="narrow-recs" role="group" aria-label="Narrow You might like" hidden>
+      <button class="chip" type="button" data-filter="recs">Suggestions</button><button class="chip" type="button" data-filter="norecs">Dismissed <span id="n-norecs">0</span></button>
+    </div>
     <div class="right folded">
       <label for="genre">Genre</label>
       <select id="genre"><option value="">All genres</option></select>
-      <label for="sort">Sort</label>
+      <span class="sorts"><label for="sort">Sort</label>
       <select id="sort">
         <option value="recent">Recent activity</option>
         <option value="backlog">Most unread ahead</option>
@@ -74,16 +58,20 @@ __PAGE_CSS__</style>
         <option value="author">Author</option>
         <option value="genre">Genre</option>
         <option value="kind">What’s next</option>
-      </select>
+      </select></span>
     </div>
     <div class="acts">
-      <button class="btn" type="button" id="fold" aria-expanded="false">Genre and sorting</button>
-      <span class="count" id="count"></span>
+      <button class="btn" type="button" id="fold" aria-expanded="false">Genre, sort</button>
       <button class="btn" type="button" id="select" aria-pressed="false">Select several</button>
+      <button class="btn" type="button" id="new-books">Get new books</button>
     </div>
   </div>
 
-  <div class="legend folded">
+  <p class="line-now"><span id="kindle-text" role="status"></span> <span id="kindle-count"></span></p>
+  <dialog id="keys" aria-labelledby="keys-title">
+    <form method="dialog" class="keys-top"><h2 id="keys-title" tabindex="-1" autofocus>Help</h2><button class="btn">Close</button></form>
+    <section><h3>What the numbers under a series mean</h3>
+  <div class="legend">
     <span><i class="cell have">4</i> have it</span>
     <span><i class="cell borrow">5</i> borrowed now</span>
     <span><i class="cell next">6</i> next, not yet grabbed</span>
@@ -94,17 +82,18 @@ __PAGE_CSS__</style>
     <span><i class="cell have marker">4</i> finished through here (you set it, or Amazon’s “read” flag)</span>
   </div>
 
-  <button class="btn quiet keys" type="button" id="keys-open">Keyboard shortcuts <kbd>?</kbd></button>
-  <dialog id="keys" aria-labelledby="keys-title">
-    <h2 id="keys-title">Keyboard shortcuts</h2>
+    </section>
+    <section class="about-shelf"><h3>Where it comes from</h3>
+      <p>Everything comes from the Amazon library on <span data-name="first"></span>’s account. <b>Have it</b> means bought, or borrowed on Kindle Unlimited at some point; books you gave back stay listed. How many books a series has is Amazon’s count from the last reading. Announced books show their date and do not count as out. Synopses come from Hardcover and Amazon, suggestions from Hardcover.</p>
+      <p><span id="how-read">Where you are in a book comes from your Kindle, once a day, when your Amazon account is connected in Settings; the percentage is worked out from the page count. What you have finished beyond Amazon’s flag, and where you stopped, is your own</span>. Open a series or book to tick what you have read, in print or another app too, to set its status, or to hide it. Every change is saved at once and can be undone.</p></section>
+    <section class="by-key"><h3>Keyboard shortcuts</h3>
     <div class="key-sets">
-      <section><h3>Move around</h3><dl><dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Previous, next</dd><dt><kbd>Space</kbd></dt><dd>Open or close the details</dd><dt><kbd>/</kbd></dt><dd>Search</dd><dt><kbd>?</kbd></dt><dd>This list</dd></dl></section>
-      <section><h3>Whose is it</h3><dl id="who-keys"></dl></section>
-      <section><h3>Status</h3><dl><dt><kbd>f</kbd></dt><dd>Finished</dd><dt><kbd>d</kbd></dt><dd>Dropped</dd><dt><kbd>p</kbd></dt><dd>Paused (series only)</dd><dt><kbd>h</kbd></dt><dd>Hide or unhide</dd><dt><kbd>z</kbd></dt><dd>Undo</dd></dl></section>
-      <section><h3>Go to a field</h3><dl><dt><kbd>c</kbd></dt><dd>Where you stopped: book, <kbd>Enter</kbd>, chapter</dd><dt><kbd>g</kbd></dt><dd>Genre</dd><dt><kbd>n</kbd></dt><dd>Note</dd><dt><kbd>Enter</kbd></dt><dd>Save, back to the row</dd><dt><kbd>Esc</kbd></dt><dd>Back without saving</dd></dl></section>
+      <section><h4>Move around</h4><dl><dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Previous, next</dd><dt><kbd>Space</kbd></dt><dd>Open or close the details</dd><dt><kbd>/</kbd></dt><dd>Search</dd><dt><kbd>?</kbd></dt><dd>This window</dd></dl></section>
+      <section><h4>Whose is it</h4><dl id="who-keys"></dl></section>
+      <section><h4>Status</h4><dl><dt><kbd>f</kbd></dt><dd>Finished</dd><dt><kbd>d</kbd></dt><dd>Dropped</dd><dt><kbd>p</kbd></dt><dd>Paused (series only)</dd><dt><kbd>h</kbd></dt><dd>Hide or unhide</dd><dt><kbd>z</kbd></dt><dd>Undo</dd></dl></section>
+      <section><h4>Go to a field</h4><dl><dt><kbd>c</kbd></dt><dd>Where you stopped: book, <kbd>Enter</kbd>, chapter</dd><dt><kbd>g</kbd></dt><dd>Genre</dd><dt><kbd>n</kbd></dt><dd>Note</dd><dt><kbd>Enter</kbd></dt><dd>Save, back to the row</dd><dt><kbd>Esc</kbd></dt><dd>Back without saving</dd></dl></section>
     </div>
-    <p>They work on the outlined row, or on every ticked row in view in “Select several”.</p>
-    <form method="dialog"><button class="btn">Close</button></form>
+    <p>They work on the outlined row, or on every ticked row in view in “Select several”.</p></section>
   </dialog>
   <div class="list" id="list"></div>
   <dialog id="status" aria-labelledby="status-title"></dialog>
@@ -128,6 +117,7 @@ __PAGE_CSS__</style>
   <dialog id="about" class="sheet" aria-label="More about it"><div class="about-top"><i class="grip"></i><button class="btn" type="button" data-close>Close</button></div><div class="about-text"></div></dialog>
   <div class="dock">
     <button class="btn" type="button" id="to-top" hidden>↑ Top</button>
+    <div class="unsaved" id="sync" role="alert" hidden><span>Not saved yet: only on this device.</span> <button class="btn" type="button" id="retry">Try again</button></div>
     <div class="done-bar" id="done-bar" role="status" hidden><span id="done-text"></span> <button class="btn" type="button" id="undo">Undo</button></div>
     <div id="bulk" role="group" aria-label="Change what is selected" hidden>
       <b id="bulk-count" aria-live="polite"></b>
@@ -152,9 +142,7 @@ __PAGE_CSS__</style>
   </div>
 
   <datalist id="all-series"></datalist>
-  <footer class="note">
-    Built from the Amazon library on <span data-name="first"></span>’s account. <b>Have it</b> means bought, or borrowed on Kindle Unlimited at some point (returned KU books stay listed). <span id="how-read">Where you are in a book comes from your Kindle, once a day, when your Amazon account is connected in Settings; the percentage is worked out from the page count. What you have finished beyond Amazon’s flag, and where you stopped, is your own</span> — click a series or book to open it: tick what you have read, including in print or on another app, set its status, or hide it. Every change is saved at once and can be undone. The book count per series is Amazon’s series count as of the snapshot; announced pre-orders are shown dotted with their release date and don’t count as “out”. Synopses come from Hardcover and Amazon, “You might like” from Hardcover.
-  </footer>
+</main>
 </div>
 
 <script type="application/json" id="data">__DATA__</script>
@@ -176,6 +164,8 @@ __PAGE_LOANS__
 __PAGE_UNDO__
 __PAGE_SORT__
 __PAGE_SORTER__
+__PAGE_MENU__
+__PAGE_STATS__
 (function () {
   const DATA = JSON.parse(document.getElementById('data').textContent);
   const SERIES = DATA.series;
@@ -191,6 +181,7 @@ __PAGE_SORTER__
   let sort = 'recent', group = '';
   let q = '';
   let genre = '';
+  const GROUPS = menuGroups({ me: ME, second: SECOND, other: OTHER });
   let openKey = null;
   let chosen = false;   // a filter was pressed on this visit
 
@@ -290,8 +281,8 @@ __PAGE_SORTER__
 
   // ---------- filters / sort ----------
   let narrow = '';   // inside Unfiled: 'no' or 'yes', has the second reader had it
-  const matches = (s, v) => s.book ? bookMatches(s.book, v, { filter, q, genre, narrow, bookGenre: genreOf(s) })
-    : seriesMatches(s, v, { filter, q, genre, narrow, itsGenre: genreOf(s) });
+  const matches = (s, v, asked = { filter, q, genre, narrow }) => s.book ? bookMatches(s.book, v, { ...asked, bookGenre: genreOf(s) })
+    : seriesMatches(s, v, { ...asked, itsGenre: genreOf(s) });
   const sorters = {
     recent: (a, b) => b.s.last.localeCompare(a.s.last) || a.s.t.localeCompare(b.s.t),
     backlog: (a, b) => (backlog(b) - backlog(a)) || b.s.last.localeCompare(a.s.last),
@@ -396,10 +387,10 @@ __PAGE_SORTER__
   }
 
   // ---------- recommendations ----------
-  const recsLeft = () => (DATA.recs || []).filter(r => !(store.overrides[r.k] || {}).hidden);
-  function recRows() {
+  const recsOf = dismissed => (DATA.recs || []).filter(r => !!(store.overrides[r.k] || {}).hidden === dismissed);
+  function recRows(dismissed) {
     const t = q.trim().toLowerCase();
-    return recsLeft().filter(r => !t || [r.t, r.au, r.s].join(' ').toLowerCase().includes(t)).map(r => {
+    return recsOf(dismissed).filter(r => !t || [r.t, r.au, r.s].join(' ').toLowerCase().includes(t)).map(r => {
       const link = r.a ? amzDp(r.a) : amzSearch(r.t + ' ' + (r.au || ''));
       const facts = [r.s && r.s !== r.t ? 'Series: ' + esc(r.s) : '', r.r ? Number(r.r).toFixed(1) + ' of 5 on Hardcover' : ''].filter(Boolean).join(' · ');
       return `<section class="row rec" data-key="${esc(r.k)}">
@@ -407,7 +398,7 @@ __PAGE_SORTER__
         <div class="rec-text"><h2 class="title">${esc(r.t)} ${r.au ? `<span class="au">${esc(r.au)}</span>` : ''}</h2>
           <div class="where">Because you read <b>${r.why.map(esc).join('</b>, <b>')}</b></div>${facts ? `<div class="meta">${facts}</div>` : ''}
           ${synopsis(r.k, r.sy)}
-          <div class="rec-do"><a class="btn" href="${link}" target="_blank" rel="noopener">${r.a ? 'Open' : 'Find'} on Amazon ↗</a><button class="btn quiet" type="button" data-dismiss="${esc(r.k)}" data-title="${esc(r.t)}">Not for me</button></div></div></section>`;
+          <div class="rec-do"><a class="btn" href="${link}" target="_blank" rel="noopener">${r.a ? 'Open' : 'Find'} on Amazon ↗</a>${dismissed ? `<button class="btn" type="button" data-restore="${esc(r.k)}" data-title="${esc(r.t)}">Bring back</button>` : `<button class="btn quiet" type="button" data-dismiss="${esc(r.k)}" data-title="${esc(r.t)}">Not for me</button>`}</div></div></section>`;
     }).map(html => ({ html }));
   }
 
@@ -671,23 +662,31 @@ __PAGE_SORTER__
     const every = allItems(), order = sorters[sort] || sorters.recent, items = every.filter(x => matches(x.s, x.v)).sort(order);
     if (wide()) items.push(...others().filter(x => x.v.notMine && matches(x.s, x.v)).sort(order));   // after this reader's own
     const list = $('#list');
-    const recs = filter === 'recs' ? recRows() : [], lent = filter === 'borrow' ? loans({ q, genre }) : null, lentN = (lent || []).reduce((n, g) => n + g.rows.length, 0);
-    if (lentN) list.innerHTML = lent.map(g => `<h2 class="group">${esc(g.label)} <span>${g.rows.length}</span></h2>` + g.rows.map(loanRow).join('')).join('');
-    else if (lent || (!items.length && !recs.length)) { list.innerHTML = `<div class="empty">${!q && nothing() ? nothing() : filter === 'all' && !q && !genre && every.some(x => x.v.unfiled) && !every.some(x => !x.v.unfiled) ? 'Nothing is filed yet. Your books are under Unfiled.<br><button class="btn" type="button" data-filter="unfiled">Show Unfiled</button>' : filter === 'unfiled' && !q && !genre ? (narrow ? 'Nothing left here.' : 'Everything is filed. New series and books show up here after the weekly sync.') : lent && !q && !genre ? 'Nothing is borrowed right now.' : filter === 'recs' && !q ? 'No suggestions yet. They are made after the weekly sync, from the series filed as yours.' : (q.trim() && filter !== 'all' ? 'Nothing here matches.<br><button class="btn" type="button" data-filter="all">Search everything</button>' : 'Nothing matches. Try another filter or clear the search.')}</div>`; }
+    const recs = ['recs', 'norecs'].includes(filter) ? recRows(filter === 'norecs') : [], lent = filter === 'borrow' ? loans({ q, genre }) : null, lentN = (lent || []).reduce((n, g) => n + g.rows.length, 0);
+    if (filter === 'stats') list.innerHTML = noBooks() ? `<div class="empty">${nothing()}</div>` : statsHtml(statsOf(every, { me: ME, genreOf, isRead }), { titles: DATA.total, esc });
+    else if (lentN) list.innerHTML = lent.map(g => `<h2 class="group">${esc(g.label)} <span>${g.rows.length}</span></h2>` + g.rows.map(loanRow).join('')).join('');
+    else if (!items.length && !recs.length) list.innerHTML = `<div class="empty">${emptyList(every)}</div>`;
     else {
       const rows = items.map(({ s, v }) => ({ au: s.au, genre: genreOf(s), kind: v.kind, html: `<section class="row" data-key="${esc(s.k)}"${openKey === s.k ? ' open' : ''}>${tick(s.k)}${rowHead(s, v)}${v.unfiled ? synopsis(s.k, s.sy || (s.book || {}).sy) + fileAs(s.k, s.t) : ''}${openKey === s.k ? rowBody(s, v) : ''}</section>` }));
-      list.innerHTML = groupRows([...rows, ...recs], filter === 'recs' ? '' : group).map(g => (g.label ? `<h2 class="group">${esc(g.label)} <span>${g.rows.length}</span></h2>` : '') + g.rows.map(r => r.html).join('')).join('');
+      list.innerHTML = groupRows([...rows, ...recs], recs.length ? '' : group).map(g => (g.label ? `<h2 class="group">${esc(g.label)} <span>${g.rows.length}</span></h2>` : '') + g.rows.map(r => r.html).join('')).join('');
     }
     typed.forEach(([id, value]) => { const i = document.getElementById(id); if (i) i.value = value; });
     back();
-    $('#count').textContent = filter === 'recs' ? `${recs.length} suggested` : lent ? `${lentN} borrowed` : wide() ? `${items.length} found${elsewhere ? ' in the whole library' : ''}` : `${items.length} of ${every.length}`;
+    renderMenu(every, lent ? lentN : ['recs', 'norecs'].includes(filter) ? recs.length : items.length);
     trimMore();
-    renderTiles(every);
     renderGenreSelect();
     $('#all-series').innerHTML = [...new Set(SERIES.map(s => s.t))].sort((a, b) => a.localeCompare(b)).map(t => `<option value="${esc(t)}"></option>`).join('');
     renderBulk();
   }
 
+  // A view that is empty by itself says why; one that a search or genre emptied says that.
+  function emptyList(every) {
+    if (!narrowed() && nothing()) return nothing();
+    if (narrowed()) return `Nothing here matches.${q.trim() && filter !== 'all' ? '<br><button class="btn" type="button" data-filter="all">Search everything</button>' : ''}`;
+    if (filter === 'recs' && recsOf(true).length) return 'You dismissed every suggestion. They are under Dismissed.';
+    if (filter === 'all' && every.some(x => x.v.unfiled) && !every.some(x => !x.v.unfiled)) return 'Nothing is filed yet. Your books are under Unfiled.<br><button class="btn" type="button" data-filter="unfiled">Show Unfiled</button>';
+    return narrow && filter === 'unfiled' ? 'Nothing left here.' : esc(emptyText(filter, OTHER));
+  }
   const noBooks = () => !DATA.total;   // of the whole library: all books can be the other reader's
   const nothing = () => noBooks() ? nothingYet(DATA.sync) : '';
   const numbersOff = () => uncounted(DATA.sync, noBooks() ? 0 : 1);
@@ -697,33 +696,54 @@ __PAGE_SORTER__
     const every = allItems();
     if (every.length && every.every(x => x.v.unfiled)) filter = 'unfiled';
   }
-  function renderTiles(every) {
-    const vs = every.filter(x => !x.v.hidden && !x.v.notMine && !x.v.unfiled && x.v.kind !== 'finished');
-    const unfiled = every.filter(x => x.v.unfiled), had = unfiled.filter(({ s }) => s.book ? s.book.sd || s.book.sh : s.had).length, all = unfiled.length;
-    $('#n-unfiled').textContent = all; $('#n-recs').textContent = recsLeft().length;
-    $('#fold').textContent = ['Genre and sorting', genre].filter(Boolean).join(' · ');
-    $('#select').disabled = ['recs', 'borrow'].includes(filter) && !selecting;   // nothing there to select
-    $('#n-narrow-no').textContent = all - had; $('#n-narrow-yes').textContent = had;
-    $('#stat-series').textContent = (every.filter(x => !x.s.book && !x.v.unfiled).length || every.filter(x => !x.s.book).length).toLocaleString();   // all of them until some are filed
+  // Suggestions have no genre, and Stats has nothing to narrow.
+  const narrowed = () => filter !== 'stats' && !!(q.trim() || genre && !['recs', 'norecs'].includes(filter));
+  // shown: how many rows the list has now.
+  function renderMenu(every, shown) {
+    const unfiled = every.filter(x => x.v.unfiled), had = unfiled.filter(({ s }) => s.book ? s.book.sd || s.book.sh : s.had).length, gone = recsOf(true).length;
+    const counts = { ...menuCounts(GROUPS, { items: every, matches, loans: loans({ q: '', genre: '' }).reduce((n, g) => n + g.rows.length, 0), recs: recsOf(false).length }), norecs: gone };
+    const text = (n, v) => { const el = $(n); if (el.textContent !== String(v)) el.textContent = v; }, unknown = unknownViews(GROUPS, numbersOff());
+    for (const [id, n] of Object.entries(counts)) if (!unknown.includes(id)) { text('#n-' + id, n.toLocaleString()); $('#n-' + id).classList.toggle('none', !n); }
+    unknown.forEach(id => { $('#n-' + id).classList.add('none'); $('#n-' + id).innerHTML = '<span aria-label="not counted yet" role="img">—</span>'; });
+    const rows = !['recs', 'norecs', 'borrow', 'stats'].includes(filter), all = narrow && filter === 'unfiled' ? (narrow === 'yes' ? had : unfiled.length - had) : counts[filter];
+    text('#view', q.trim() && filter === 'all' ? 'Search results' : viewName(GROUPS, filter));
+    text('#count', filter === 'stats' || nothing() || unknown.includes(filter) ? '' : q.trim() && filter === 'all' ? `${shown.toLocaleString()} found${elsewhere ? ' in the whole library' : ''}` : narrowed() ? `${shown.toLocaleString()} of ${all.toLocaleString()} match` : all.toLocaleString());
+    $('#clear').hidden = !narrowed(); text('#clear', [q.trim() && 'Clear search', genre && !['recs', 'norecs'].includes(filter) && (q.trim() ? 'genre' : `Clear genre: ${genre}`)].filter(Boolean).join(' and '));
+    $('#everywhere').hidden = !q.trim() || filter === 'all';
+    text('#fold', ['Genre, sort', genre].filter(Boolean).join(' · '));
+    $('.toolbar .right').hidden = !rows && filter !== 'borrow'; $('.sorts').hidden = !rows; $('#fold').hidden = $('.toolbar .right').hidden;
+    $('#select').hidden = !rows && !selecting; $('.find').hidden = filter === 'stats';
+    $('#n-narrow-no').textContent = unfiled.length - had; $('#n-narrow-yes').textContent = had;
     $('#narrow').hidden = filter !== 'unfiled'; $('#sorter-open').disabled = !$('#list .row:not(.rec)');
+    $('#narrow-recs').hidden = filter !== 'norecs' && !(filter === 'recs' && gone);
     $$('#narrow .chip').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.narrow === narrow)));
-    $('#n-paused').textContent = vs.filter(x => x.v.kind === 'paused').length;
-    $('#n-borrow').textContent = loans({ q: '', genre: '' }).reduce((n, g) => n + g.rows.length, 0);
-    $('#n-next').textContent = vs.filter(x => x.v.kind === 'next').length;
-    $('#n-caught').textContent = vs.filter(x => x.v.kind === 'caught').length;
-    $('#n-started').textContent = vs.filter(x => x.s.have === 1 && x.s.hi === 1 && (x.s.n || 0) > 1 && x.v.kind !== 'dropped' && x.v.kind !== 'paused').length;
-    $('.wrap').classList.toggle('bare', !!nothing());
-    const off = numbersOff();
-    (off === 'all' ? ['borrow', 'next', 'caught', 'started', 'unfiled', 'recs', 'paused'] : off ? ['next', 'caught', 'started', 'recs'] : []).forEach(n => { $('#n-' + n).innerHTML = '<span aria-label="not counted yet" role="img">—</span>'; });
-    $$('#tiles .tile').forEach(t => t.setAttribute('aria-pressed', String(t.dataset.filter === filter)));
-    $$('#chips .chip').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.filter === filter)));
+    $$('#narrow-recs .chip').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.filter === filter)));
+    $$('#views .view').forEach(b => { if (b.dataset.filter === (filter === 'norecs' ? 'recs' : filter)) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+    $('#stat-series').textContent = (every.filter(x => !x.s.book && !x.v.unfiled).length || every.filter(x => !x.s.book).length).toLocaleString();   // all of them until some are filed
+    $('.shell').classList.toggle('bare', !!nothing());
+  }
+
+  // ---------- the menu on a narrow screen: over the page, which waits underneath ----------
+  // Not a <dialog>: the list may go on filling in behind it.
+  const drawer = matchMedia('(max-width: 860px)');
+  function openMenu() {
+    $('#menu').classList.add('open'); $('#menu-open').setAttribute('aria-expanded', 'true'); $('#main').inert = true;
+    $('#menu').setAttribute('role', 'dialog'); $('#menu').setAttribute('aria-modal', 'true');
+    ($('.shell').classList.contains('bare') ? $('#to-settings') : $('#views [aria-current]')).focus();
+  }
+  function closeMenu(to) {
+    if (!$('#menu').classList.contains('open')) return;
+    $('#menu').classList.remove('open'); $('#menu-open').setAttribute('aria-expanded', 'false'); $('#main').inert = false;
+    $('#menu').removeAttribute('role'); $('#menu').removeAttribute('aria-modal');
+    if (to) to.focus({ preventScroll: true });
+  }
+  drawer.addEventListener('change', () => closeMenu());
+  function showView(id) {
+    chosen = true; filter = id; closeMenu($('#view')); render(); scrollTo({ top: 0, behavior: 'instant' });
   }
 
   // ---------- saving ----------
-  function setSync(on) {
-    $('#sync').classList.toggle('on', on); $('#sync').classList.toggle('off', !on); $('#retry').hidden = on;
-    $('#sync-text').textContent = on ? 'progress saved' : 'not saved yet: only on this device';
-  }
+  const setSync = on => { $('#sync').hidden = on; };
   // Without a connection the marks stay in this browser and go out on the next visit.
   async function talk(work) {
     const before = JSON.stringify(store.overrides);
@@ -745,8 +765,11 @@ __PAGE_SORTER__
   document.addEventListener('click', e => {
     const mk = e.target.closest('[data-mark]');
     if (mk) { toggleMark(mk.dataset.key, Number(mk.dataset.mark)); return; }
-    const tile = e.target.closest('[data-filter]');
-    if (tile) { chosen = true; filter = (filter === tile.dataset.filter && tile.classList.contains('tile')) ? 'all' : tile.dataset.filter; render(); showFilter(); return; }
+    const view = e.target.closest('[data-filter]');
+    if (view) { showView(view.dataset.filter); return; }
+    if (e.target.closest('#menu-open')) { openMenu(); return; }
+    if (e.target.closest('#menu-close, #scrim')) { closeMenu($('#menu-open')); return; }
+    if (e.target.closest('#clear')) { q = $('#q').value = ''; genre = $('#genre').value = ''; render(); $('#q').focus(); return; }
     const nar = e.target.closest('[data-narrow]');
     if (nar) { narrow = nar.dataset.narrow; render(); return; }
     const more = e.target.closest('.syn-more');
@@ -755,8 +778,10 @@ __PAGE_SORTER__
       if (open) longOpen.add(k); else longOpen.delete(k);
       box.classList.toggle('open', open); more.setAttribute('aria-expanded', String(open)); more.textContent = open ? 'Less' : 'More'; return;
     }
+    const back = e.target.closest('[data-restore]');
+    if (back) { changeMarks({ [back.dataset.restore]: { hidden: null } }, `${back.dataset.title}: suggested again.`); return; }
     const no = e.target.closest('[data-dismiss]');
-    if (no) { changeMarks({ [no.dataset.dismiss]: { hidden: true } }, `${no.dataset.title}: won’t be suggested again.`); return; }
+    if (no) { changeMarks({ [no.dataset.dismiss]: { hidden: true } }, `${no.dataset.title}: dismissed. It is under “Dismissed” now.`); return; }
     const out = e.target.closest('[data-takeout]');
     if (out) { changeMarks({ [out.dataset.takeout]: { in: null } }, `${out.dataset.title}: a single book again. ${REMADE}`); return; }
     const who = e.target.closest('[data-who]');
@@ -766,7 +791,7 @@ __PAGE_SORTER__
     }
     const give = e.target.closest('[data-give]');
     if (give) { const { s, v } = itemOf(give.dataset.of); giving.open(s.books.find(b => b.a === give.dataset.give), v.own); return; }
-    if (e.target.closest('#keys-open')) { showKeys(); return; }
+    if (e.target.closest('#keys-open')) { closeMenu($('#menu-open')); showKeys(); return; }
     if (e.target.closest('#retry')) { pull(); return; }
     if (e.target.closest('#fold')) { $('#fold').setAttribute('aria-expanded', String($('.wrap').classList.toggle('unfolded'))); return; }
     if (e.target.closest('#select')) { selecting = !selecting; picked.clear(); $('#bulk-action').value = ''; render(); return; }
@@ -809,17 +834,6 @@ __PAGE_SORTER__
     changeMarks(changes, `${s.t}: ${['status' in fields && (SAID[fields.status] || 'status cleared'), NOW[action] ? NOW[action] + (action === 'mine' && v.own === THEM || action === 'theirs' && v.own === ME ? ' too' : '') : fields['by:' + ME] && NOW.mine, nobody && 'unfiled'].filter(Boolean).join(', and ')}.`);
     return true;
   }
-  // The filters stay at the top while the list scrolls: another filter starts at its first row.
-  function showFilter() {
-    const chip = $('#chips [aria-pressed="true"]'), strip = $('#chips');
-    if (chip) {
-      const at = chip.getBoundingClientRect(), row = strip.getBoundingClientRect();
-      if (at.left < row.left + 16) strip.scrollLeft += at.left - row.left - 48;
-      else if (at.right > row.right - 56) strip.scrollLeft += at.right - row.right + 72;
-    }
-    if ($('.toolbar').getBoundingClientRect().top < 0) $('.toolbar').scrollIntoView();
-  }
-
   // ---------- status in one press ----------
   function openStatus(k) {
     const { s, v } = itemOf(k), now = ov(s).status || '', choice = (action, text, on) => `<button class="btn" type="button" data-set="${action}" aria-pressed="${on}">${text}</button>`;
@@ -861,6 +875,12 @@ __PAGE_SORTER__
   $('#keys').addEventListener('close', () => { const row = keysFrom && $(`#list .row[data-key="${CSS.escape(keysFrom)}"]`); if (row) goTo(row); });
   $('#keys').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });   // beside the box
   document.addEventListener('keydown', e => {
+    if ($('#menu').classList.contains('open')) {
+      if (e.key === 'Escape') closeMenu($('#menu-open'));
+      const stops = $$('#menu :is(a, button)').filter(b => b.getClientRects().length), last = stops[stops.length - 1];
+      if (e.key === 'Tab' && document.activeElement === (e.shiftKey ? stops[0] : last)) { e.preventDefault(); (e.shiftKey ? last : stops[0]).focus(); }
+      return;
+    }
     if (sorter.open) { sorter.key(e, keyAction(e, { typing: false, letters: LETTERS })); return; }
     if ($('#status').open || $('#give-back').open) return;
     if ($('#keys').open) { if (e.key === '?') { e.preventDefault(); $('#keys').close(); } return; }
@@ -876,6 +896,7 @@ __PAGE_SORTER__
     if (!does) return;
     const row = rowNow();
     if (does.field && (!row || row.matches('.rec'))) return;
+    if (does.move && !$('#list .row') || does.search && filter === 'stats') return;   // nothing to go to: the key scrolls as usual
     e.preventDefault();
     if (does.move) {
       const rows = $$('#list .row'), next = row ? rows[rows.indexOf(row) + does.move] : rows.find(r => r.getBoundingClientRect().bottom > 0);
@@ -918,8 +939,6 @@ __PAGE_SORTER__
   // Drawing the row again must not fold it. This event does not bubble.
   document.addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.more; if (k) { if (e.target.open) moreOpen.add(k); else moreOpen.delete(k); } }, true);
   window.addEventListener('resize', trimMore);
-  const stripEnd = () => { const c = $('#chips'); c.classList.toggle('at-end', c.scrollLeft + c.clientWidth >= c.scrollWidth - 8); };
-  $('#chips').addEventListener('scroll', stripEnd, { passive: true }); window.addEventListener('resize', stripEnd);
   window.addEventListener('scroll', () => { scrolled = Date.now(); $('#to-top').hidden = scrollY < innerHeight; }, { passive: true });
   $('#bulk-series').addEventListener('input', renderBulk);
   $('#q').addEventListener('input', e => { q = e.target.value; render(); widen(); });
@@ -936,18 +955,19 @@ __PAGE_SORTER__
   $('#who-keys').innerHTML = [...Object.keys(LETTERS).map(k => [k, `${esc(LETTERS[k].name)}’s${THEM ? ' too' : ''}`]), ...(THEM ? [['b', 'Both']] : []), ['u', 'Not mine']].map(([k, text]) => `<dt><kbd>${esc(k)}</kbd></dt><dd>${text}</dd>`).join('');
   const home = r => r.id === DATA.viewer ? './' : './?shelf=' + encodeURIComponent(r.id);
   function places() {
-    const lost = DATA.trouble || DATA.sync.state === 'failed' && DATA.sync.why === 'signin', html = (THEM ? READERS.map(r => `<a href="${home(r)}"${r.id === ME ? ' aria-current="page"' : ''}>${r.id === DATA.viewer ? 'My shelf' : esc(r.name) + '’s shelf'}</a>`).join('') : '')
-      + `<a href="settings"${lost ? ' class="bad"' : ''}>${lost ? 'Settings: Amazon sign-in lost' : 'Settings'}</a>`;
+    const html = THEM ? READERS.map(r => `<a href="${home(r)}"${r.id === ME ? ' aria-current="page"' : ''}>${r.id === DATA.viewer ? 'My shelf' : esc(r.name) + '’s shelf'}</a>`).join('') : '';
     if ($('#places').dataset.html !== html) $('#places').innerHTML = $('#places').dataset.html = html;   // keeps the focus on a link
+    const failed = DATA.sync.state === 'failed' && DATA.sync.why === 'signin', lost = !!DATA.trouble || failed;
+    $('#to-settings').classList.toggle('bad', lost); $('#to-settings').textContent = lost ? 'Settings: Amazon sign-in lost' : 'Settings';
+    $('#lost').hidden = !lost || failed && (DATA.sync.first || $('#kindle-text').classList.contains('bad'));   // the line of the sync says it already
   }
-  places();
-  if (DATA.viewer && DATA.viewer !== ME) { $('#other-shelf').hidden = false; $('#other-shelf').innerHTML = `This is <b>${esc(READERS.find(r => r.id === ME).name)}’s</b> shelf. “Mine” here means theirs, not yours. <a href="./">Back to my shelf</a>`; }
+  places(); $('#views').innerHTML = menuHtml(GROUPS, esc);
+  if (DATA.viewer && DATA.viewer !== ME) { $('.shell').classList.add('theirs'); $('#whose').hidden = false; $('#whose').textContent = `${READERS.find(r => r.id === ME).name}’s`; $('#other-shelf').hidden = false; $('#other-shelf').innerHTML = `This is <b>${esc(READERS.find(r => r.id === ME).name)}’s</b> shelf. “Mine” here means theirs, not yours. <a href="./">Back to my shelf</a>`; }
   if (DATA.shared) $('#how-read').textContent = 'You share one Amazon account, so where somebody is in a book, and what Amazon marks as read, is not used: Amazon does not say whose it is. What you have finished, and where you stopped, is what you enter';
   function stats() { $('#stat-titles').textContent = DATA.total.toLocaleString(); $('#stat-date').textContent = fmtDate(DATA.exported); $('#stats').hidden = !DATA.total; }
   stats();
   $('#new-books').addEventListener('click', () => again ? kindle.readAgain() : kindle.getBooks());
   startFilter(); render();
-  stripEnd();
   pull();
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') pull();

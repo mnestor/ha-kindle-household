@@ -40,7 +40,7 @@ Loaded by one Google Fonts link with `display=swap`; each family has a system fo
 
 - Hover: the border goes to `--ink-2`; a row gets `--surface-2`.
 - Focus: 2px outline in `--focus`, 2px away from the element.
-- Pressed or chosen: `--ink` with `--ground` text for a filter, an `--accent` border for a tile.
+- Pressed or chosen: `--ink` with `--ground` text for a view in the menu or a filter.
 - Disabled: 50 % opacity and a `not-allowed` cursor; `progress` while it is at work.
 - Touch: at least 44px high.
 
@@ -63,6 +63,7 @@ Text on tint, light / dark.
 ## Components
 
 - Button `.btn`: surface with a `--line-strong` border. `.btn.go`: filled accent, one per view. `.btn.quiet`: no border.
+- Menu `.view`: one line, name left and count right. Unknown count: a dash; zero: still there, muted. Beside the list from 861px, below that over it with `--shadow`, 44px lines. The bar above the list always names the view.
 - Row, card, notice: surface or tint, `--radius`, a border or none, no shadow.
 
 ## Voice

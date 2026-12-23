@@ -99,6 +99,13 @@ class Recommend(Case):
         first = recs['ann'][0]
         self.assertEqual((first['k'], first['s'], first['why'], first['sy'], first['a']), ('hc-401', 'Series 40', ['Mine S2', 'Mine S1'], 'First!', 'E401'))
 
+    def test_a_dismissed_suggestion_is_kept_to_bring_it_back(self):
+        self.run_it(); marks.change(self.data, 'ann', {'hc-401': {'hidden': True}})
+        for _ in range(2): self.run_it()   # every week again
+        recs = self.read('recommendations.json')
+        self.assertEqual([r['t'] for r in recs['ann']], ['New single', 'Dismissed', 'New first'])   # after the others, and once
+        self.assertIn('New first', {r['t'] for r in recs['ben']})
+
     def test_each_reader_gets_their_own(self):
         self.run_it()
         self.assertEqual({r['t'] for r in self.read('recommendations.json')['ben']}, {'New first', 'New single'})

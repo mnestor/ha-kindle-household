@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { bookView, bookMatches, fieldChange, tickNumber, stopText, seriesMatches, stripText } = require('../kindle_household/shelves/page/page-items.js');
+const { bookView, bookMatches, fieldChange, tickNumber, stopText, seriesMatches, stripText, missingOf } = require('../kindle_household/shelves/page/page-items.js');
 
 const who = { me: 'ann', other: 'Ben' };
 const see = (book, more) => bookView({ t: 'A Book', au: 'An Author', ...book }, { mark: {}, own: 'ann', read: false, ...who, ...more });
@@ -38,10 +38,18 @@ test('single books are found under the same filters as series', () => {
   assert.equal(shown('all', {}, { q: 'nothing' }), false);
   assert.deepEqual([shown('all', {}, { genre: 'DIY' }), shown('all', { mark: { genre: 'DIY' } }, { genre: 'DIY' })], [false, true]);
 });
+test('a missing book is one below the latest that nobody said was read elsewhere', () => {
+  const missing = v => missingOf({ gaps: [2, 4] }, { marks: new Set(), readThrough: null, manual: false, ...v });
+  assert.deepEqual(missing({}), [2, 4]);
+  assert.deepEqual(missing({ marks: new Set([2]) }), [4]);
+  assert.deepEqual(missing({ readThrough: 3, manual: true }), [4]);
+  assert.deepEqual(missing({ readThrough: 3 }), [2, 4]);   // Amazon's flag says how far, not that each was read
+  assert.deepEqual(missingOf({}, {}), []);
+});
 test('what a series is shown under', () => {
   const s = { t: 'A Series', au: 'An Author', books: [{ t: 'First Volume' }], active: 1, onk: 1, others: 1, coming: { num: 3 }, have: 1, hi: 1, n: 3 };
   const shown = (filter, kind, extra, more) => seriesMatches(s, { kind, coming: s.coming, ...more }, { filter, q: '', genre: '', narrow: '', itsGenre: 'LitRPG', ...extra });
-  const under = (kind, more) => ['all', 'borrow', 'next', 'caught', 'started', 'soon', 'deep', 'kindle', 'shared', 'single', 'recs', 'finished', 'paused', 'dropped', 'hidden', 'notmine', 'unfiled'].filter(f => shown(f, kind, {}, more));
+  const under = (kind, more) => ['all', 'borrow', 'next', 'caught', 'started', 'soon', 'gaps', 'kindle', 'shared', 'single', 'recs', 'finished', 'paused', 'dropped', 'hidden', 'notmine', 'unfiled'].filter(f => shown(f, kind, {}, more));
   assert.deepEqual(under('next'), ['all', 'next', 'started', 'soon', 'kindle', 'shared']);
   // Put away, but a paused one that is still on a Kindle has to go back some day.
   assert.deepEqual(under('paused'), ['kindle', 'paused']);
