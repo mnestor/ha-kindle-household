@@ -26,7 +26,6 @@ function isShown(v, { filter, q, genre, narrow }, { text, itsGenre, had, under }
   if (filter === 'all' && t) return true;
   if (filter === 'unfiled') return v.unfiled && (!narrow || (narrow === 'yes') === !!had);
   if (v.unfiled) return false;
-  if (filter === 'notmine') return v.notMine;
   if (v.notMine) return false;
   if (filter === 'hidden') return v.hidden;
   if (v.hidden) return false;

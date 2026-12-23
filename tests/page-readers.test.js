@@ -14,6 +14,13 @@ test('taking yourself off leaves the other', () => {
   assert.deepEqual(readerChanges({ S: by('ann', 'ben') }, 'S', S, { remove: ['ann'] }), { S: { 'by:ben': true, 'by:ann': null } });
   assert.equal(readerChanges({ S: by('ben') }, 'S', S, { remove: ['ann'] }), null);
 });
+test('a status goes with its reader, and does not wait for them to come back', () => {
+  const dropped = { S: { ...by('ann', 'ben'), status: 'dropped' } }, left = { S: { ...by('ben'), status: 'dropped' } };
+  assert.deepEqual(readerChanges(dropped, 'S', S, { remove: ['ann'], me: 'ann' }), { S: { 'by:ben': true, 'by:ann': null, status: null } });
+  assert.deepEqual(readerChanges(left, 'S', S, { add: ['ann'], me: 'ann' }), { S: { ...by('ben', 'ann'), status: null } });   // left from before this rule
+  // These marks are ann's own, so a change about ben says nothing of a status.
+  assert.deepEqual(readerChanges(dropped, 'S', S, { remove: ['ben'], me: 'ann' }), { S: { 'by:ann': true, 'by:ben': null } });
+});
 test('a series goes by its books until somebody is named for it', () => {
   const marks = { a1: by('ann'), a2: by('kim') };
   assert.deepEqual(readersOf(marks, 'S', S), ['ann', 'kim']);

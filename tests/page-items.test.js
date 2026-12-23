@@ -26,7 +26,7 @@ test('single books are found under the same filters as series', () => {
   assert.equal(shown('all', { own: '' }), false);
   assert.equal(shown('unfiled', { own: '' }), true);
   assert.equal(shown('unfiled', { own: '' }, { narrow: 'no' }, { sd: 1 }), false);
-  assert.equal(shown('notmine', { own: 'ben' }), true);
+  assert.equal(shown('single', { own: 'ben' }), false);
   assert.equal(shown('shared', { own: 'both' }), true);
   assert.equal(shown('hidden', { mark: { hidden: true } }), true);
   assert.equal(shown('all', { mark: { hidden: true } }), false);
@@ -49,14 +49,14 @@ test('a missing book is one below the latest that nobody said was read elsewhere
 test('what a series is shown under', () => {
   const s = { t: 'A Series', au: 'An Author', books: [{ t: 'First Volume' }], active: 1, onk: 1, others: 1, coming: { num: 3 }, have: 1, hi: 1, n: 3 };
   const shown = (filter, kind, extra, more) => seriesMatches(s, { kind, coming: s.coming, ...more }, { filter, q: '', genre: '', narrow: '', itsGenre: 'LitRPG', ...extra });
-  const under = (kind, more) => ['all', 'borrow', 'next', 'caught', 'started', 'soon', 'gaps', 'kindle', 'shared', 'single', 'recs', 'finished', 'paused', 'dropped', 'hidden', 'notmine', 'unfiled'].filter(f => shown(f, kind, {}, more));
+  const under = (kind, more) => ['all', 'borrow', 'next', 'caught', 'started', 'soon', 'gaps', 'kindle', 'shared', 'single', 'recs', 'finished', 'paused', 'dropped', 'hidden', 'unfiled'].filter(f => shown(f, kind, {}, more));
   assert.deepEqual(under('next'), ['all', 'next', 'started', 'soon', 'kindle', 'shared']);
   // Put away, but a paused one that is still on a Kindle has to go back some day.
   assert.deepEqual(under('paused'), ['kindle', 'paused']);
   assert.deepEqual(under('dropped'), ['dropped']);
   assert.deepEqual(under('finished'), ['finished']);
   assert.deepEqual(under('hidden', { hidden: true }), ['hidden']);
-  assert.deepEqual(under('notmine', { notMine: true }), ['notmine']);
+  assert.deepEqual(under('notmine', { notMine: true }), []);   // it moves to the other shelf by itself
   assert.deepEqual(under('unfiled', { unfiled: true }), ['unfiled']);
   // Searching from the first filter finds it wherever it is, by a book's title too.
   for (const more of [{ hidden: true }, { notMine: true }, { unfiled: true }, {}]) assert.equal(shown('all', 'dropped', { q: ' first vol ' }, more), true);

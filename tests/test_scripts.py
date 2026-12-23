@@ -24,8 +24,9 @@ class Scripts(Case):
     def split(self, new_series=(), new_books=(), own=(), keep=()):
         self.write('series.json', {'exported': '2026-12-16', 'total': 2, 'series': [series('A1'), *new_series], 'standalone': list(new_books)})
         self.write('devices.json', {'own': list(own), 'devmap': {}, 'unknown_devices': []})
-        for f in {'genres.json', 'covers.json'} - set(keep): self.write(f, {})
-        self.write('genre_reps.json', []); self.write('shared_series.json', [])
+        for f, empty in {'genres.json': {}, 'covers.json': {}, 'genre_reps.json': []}.items():
+            if f not in keep: self.write(f, empty)
+        self.write('shared_series.json', [])
         with redirect_stdout(io.StringIO()): shelf.run(self.data)
         return {n: self.read(f'{n}.min.json') for n in ('ann', 'ben')}
 
@@ -106,6 +107,15 @@ class Scripts(Case):
             self.assertEqual({s['k']: s.get('sy') for s in got[n]['series']}, {'A1': 'About A1', 'N1': None})
             self.assertTrue(got[n]['standalone'][0]['sy'].endswith('word…'))
         self.assertEqual([[r['k'] for r in got[n]['recs']] for n in ('ann', 'ben')], [['hc-1'], []])
+
+    def test_hardcover_gives_a_genre_only_where_there_is_none(self):
+        self.write('hardcover-genres.json', {'BA1': [['Romance', 9]], 'BN1': [['LitRPG', 4]], '162': [['Fiction', 40], ['Fantasy', 30], ['Romance', 2]]})
+        self.write('genres.json', {'BA1': {'r': ['Space Opera'], 'c': []}})
+        self.write('genre_reps.json', [['A1', 'BA1']])
+        got = self.split([series('N1')], [self.PRINT, self.KINDLE, self.BOOK], keep=('genres.json', 'genre_reps.json'))['ann']
+        self.assertEqual({s['k']: s.get('g') for s in got['series']}, {'A1': 'Space Opera', 'N1': 'LitRPG'})
+        self.assertEqual({b['a']: b.get('g') for b in got['standalone']}, {'BK': 'Fantasy', 'BNEW': None})   # by its print edition; two of 40 do not make it a romance
+        self.assertEqual(next(b for b in got['standalone'] if b['a'] == 'BK')['cats'], ['Fiction', 'Fantasy'])
 
     KINDLE = {'a': 'BK', 't': 'Keto: Slow Cooking', 'au': 'Amy Ramos', 'st': 'R', 'd': '2017-01-01'}
     PRINT = {'a': '162', 't': 'Keto - Slow cooking', 'au': 'Amy  Ramos, Someone', 'st': 'P', 'bd': 'H', 'd': '2018-01-01'}

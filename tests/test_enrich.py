@@ -71,6 +71,23 @@ class Synopsis(Case):
         self.assertEqual(self.read('synopses.json'), {})
 
 
+class Genres(Case):
+    def test_the_genres_readers_voted_for_are_kept(self):
+        tags = {'Genre': [{'tag': 'Fantasy', 'count': 12}, {'tag': 'LitRPG', 'count': 5}], 'Mood': [{'tag': 'dark', 'count': 30}]}
+        self.write('series.json', {'series': [], 'standalone': [{'a': 'B1', 't': 'One', 'd': ''}, {'a': 'B2', 't': 'Two', 'd': ''}, {'a': 'B3', 't': 'Three', 'd': ''}]})
+        said, fake = [], Fake([book(1, 'One', cached_tags=tags), book(2, 'Two', cached_tags={}), book(3, 'Three', cached_tags=None)], {'B1': 1, 'B2': 2, 'B3': 3})
+        with mock.patch.object(hardcover, 'ask', fake): enrich.from_hardcover(self.data, log=lambda *a: said.append(' '.join(map(str, a))))
+        self.assertEqual(self.read('hardcover-genres.json'), {'B1': [['Fantasy', 12], ['LitRPG', 5]]})
+        self.assertIn('hardcover: a genre for 1 of 3 single books', said)
+
+    def test_where_the_two_disagree_is_only_said(self):
+        self.write('series.json', {'series': [owned('S', ['B1'])], 'standalone': []})
+        self.write('genres.json', {'B1': {'r': ['Space Opera'], 'c': []}}); self.write('genre_reps.json', [['S', 'B1']])
+        said, fake = [], Fake([book(1, 'One', cached_tags={'Genre': [{'tag': 'Romance', 'count': 3}]})], {'B1': 1})
+        with mock.patch.object(hardcover, 'ask', fake): enrich.from_hardcover(self.data, log=lambda *a: said.append(' '.join(map(str, a))))
+        self.assertIn('hardcover: another genre than Amazon for 1 of 1 series: Mine S (Space Opera, Hardcover: Romance)', said)
+
+
 class Recommend(Case):
     def setUp(self):
         super().setUp()

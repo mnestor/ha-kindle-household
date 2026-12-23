@@ -1,7 +1,7 @@
 name: Kindle household
-version: "0.3.2"
+version: "0.4.0"
 slug: kindle_household
-description: Kindle household management. Which series are whose, what comes next, and what is borrowed
+description: Manage the Kindle library you share at home. Whose series are whose, what comes next, and your collections
 url: https://github.com/mnestor/ha-kindle-household
 arch:
   - amd64

@@ -39,5 +39,5 @@ configuration:
   hardcover_token:
     name: Hardcover token
     description: >-
-      Optional. Adds synopses and "You might like". Copy it from the settings
-      of a free hardcover.app account, under API.
+      Optional. Adds synopses, missing genres and "You might like". Copy it
+      from the settings of a free hardcover.app account, under API.

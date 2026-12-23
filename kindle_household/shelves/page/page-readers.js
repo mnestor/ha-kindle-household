@@ -13,12 +13,15 @@ function readersOf(marks, key, x) {
 }
 
 // The marks for adding and removing people; null when that is how it is already.
-function readerChanges(marks, key, x, { add = [], remove = [] }) {
+// me: whose marks these are. A status is something of a reader, so it goes with them. One left from before that rule goes
+// when they come back: it is an answer to a question of long ago.
+function readerChanges(marks, key, x, { add = [], remove = [], me }) {
   const now = readersOf(marks, key, x);
   if (add.every(p => now.includes(p)) && !remove.some(p => now.includes(p))) return null;
   // Everybody is written down on the row itself: one name there hides what its books say.
   const stay = [...new Set([...now, ...add])].filter(p => !remove.includes(p));
   const fields = Object.fromEntries([...stay.map(p => [BY + p, true]), ...remove.map(p => [BY + p, null])]);
+  if ((marks[key] || {}).status && (remove.includes(me) || add.includes(me) && !now.includes(me))) fields.status = null;
   const parts = partsOf(x).filter(a => a !== key).map(a => [a, named(marks[a]).filter(p => remove.includes(p))]).filter(([, gone]) => gone.length);
   return { [key]: fields, ...Object.fromEntries(parts.map(([a, gone]) => [a, Object.fromEntries(gone.map(p => [BY + p, null]))])) };
 }

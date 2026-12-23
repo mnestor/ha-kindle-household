@@ -77,6 +77,8 @@ __MENU__
   </div>
 
     </section>
+    <section class="about-shelf"><h3>Putting a series away</h3>
+      <p><b>Paused</b>: not now. No release emails, and under Paused you still see how many more are out and what is coming. <b>Dropped</b>: you did not like it, so similar books are suggested less. <b>Finished</b>: it comes back when there is a new book. <b>Hidden</b>: it should not be here at all. Each reader’s choice is for their own shelf only.</p></section>
     <section class="about-shelf"><h3>Where it comes from</h3>
       <p>Everything comes from the Amazon library on <span data-name="first"></span>’s account. <b>Have it</b> means bought, or borrowed on Kindle Unlimited at some point; returned books stay listed. How many books a series has is Amazon’s count from the last reading. Announced books show their date and do not count as out. Synopses come from Hardcover and Amazon, suggestions from Hardcover.</p>
       <p><span id="how-read">Where you are in a book comes from your Kindle, once a day, when your Amazon account is connected in Settings; the percentage is worked out from the page count. What you have finished beyond Amazon’s flag, and where you stopped, is your own</span>. Open a series or book to tick what you have read, in print or another app too, to set its status, or to hide it. Every change is saved at once and can be undone.</p></section>
@@ -96,7 +98,7 @@ __MENU__
     <div class="sorter-top"><button class="btn" type="button" data-sorter="close">Close</button><span class="sorter-count"></span><button class="btn" type="button" data-sorter="back">Undo</button></div>
     <div class="sorter-mid">
       <div class="sorter-stage" tabindex="-1" aria-live="polite"></div>
-      <div class="sorter-rail" role="group" aria-label="Without filing it as somebody’s">
+      <div class="sorter-rail" role="group" aria-label="Status, which files it as yours, or hide it">
         <button type="button" data-sorter="finished"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Finished</button>
         <button type="button" data-sorter="dropped"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Dropped</button>
         <button type="button" data-sorter="paused"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>Paused</button>
@@ -219,7 +221,7 @@ __PAGE_STATS__
 
   // '', a reader's id, or 'both'.
   const ownerOf = (k, x) => { const who = readersOf(store.overrides, k, x); return who.length > 1 ? 'both' : who[0] || ''; };
-  const readers = (k, change) => { const { s } = itemOf(k); return readerChanges(store.overrides, k, s.book || s, change); };
+  const readers = (k, change) => { const { s } = itemOf(k); return readerChanges(store.overrides, k, s.book || s, { ...change, me: ME }); };
   const WHO = { me: ME, them: THEM, other: OTHER };
   function ov(s) { return store.overrides[s.k] || {}; }
   const SA_KEY = '__standalone';
@@ -252,7 +254,7 @@ __PAGE_STATS__
   const placeOf = a => (store.overrides[a] || {}).in;   // put into a series; the next pages show it there
   function bookItem(b) {
     const read = new Set(asinMarks(SA_KEY));
-    return { s: { k: b.a, t: b.t, au: b.au, last: b.d || '', have: 1, books: [b], pos: {}, cv: b.cv, book: b },
+    return { s: { k: b.a, t: b.t, au: b.au, last: b.d || '', have: 1, books: [b], pos: {}, cv: b.cv, g: b.g, cats: b.cats, book: b },
       v: bookView(b, { mark: store.overrides[b.a] || {}, own: ownerOf(b.a, b), read: !!b.read || [b.a, ...(b.also || [])].some(a => read.has(a)), me: ME, other: OTHER }) };
   }
   // Loans of books only the other one reads come apart: they count for the account's limit, and are on this shelf once claimed.
@@ -344,7 +346,7 @@ __PAGE_STATS__
     if (v.note) meta.push(`note: ${esc(v.note)}`);
     return `<div class="row-head">
       ${coverImg(s, v, 160)}<div class="title-block"><h2 class="title"><button class="open" type="button" id="open-${esc(s.k)}" aria-expanded="${openKey === s.k}">${esc(s.t)}</button> ${au}${gtag}</h2><div class="where">${v.where || 'Not part of a series'}</div>${stopLine(s, v)}</div>
-      <button class="pill ${v.pillClass}" type="button" data-status="${esc(s.k)}" aria-haspopup="dialog" aria-label="${esc(v.pillText)}. Change status">${esc(v.pillText)} <span aria-hidden="true">▾</span></button>
+      <button class="pill ${v.pillClass}" type="button" data-status="${esc(s.k)}" aria-haspopup="dialog" aria-label="${esc(v.pillText)}. ${v.unfiled ? 'Say whose it is' : 'Change status'}">${esc(v.pillText)} <span aria-hidden="true">▾</span></button>
       ${strip(s, v)}
       <div class="meta">${meta.map(m => `<span>${m}</span>`).join('')}</div>
     </div>`;
@@ -817,17 +819,16 @@ __PAGE_STATS__
     const { changes } = bulkChanges({ keys: [k], action, kindOf, me: ME, them: THEM, readers, finishedAt: () => finishedAt(s) }), fields = changes[k];
     if (!fields) { say(`${s.t}: ${action === 'paused' ? 'only a series can be paused' : `read by ${readBy(v.own, WHO)}, as before`}.`); return false; }
     const nobody = action === 'notmine' && v.own === ME || action === 'nottheirs' && v.own === THEM;
-    changeMarks(changes, `${s.t}: ${['status' in fields && (SAID[fields.status] || 'status cleared'), NOW[action] ? NOW[action] + (action === 'mine' && v.own === THEM || action === 'theirs' && v.own === ME ? ' too' : '') : fields['by:' + ME] && NOW.mine, nobody && 'unfiled'].filter(Boolean).join(', and ')}.`);
+    changeMarks(changes, `${s.t}: ${['status' in fields && (SAID[fields.status] || action === 'auto-status' && 'status cleared'), NOW[action] ? NOW[action] + (action === 'mine' && v.own === THEM || action === 'theirs' && v.own === ME ? ' too' : '') : fields['by:' + ME] && NOW.mine, nobody && 'unfiled'].filter(Boolean).join(', and ')}.`);
     return true;
   }
   // ---------- status in one press ----------
   function openStatus(k) {
-    const { s, v } = itemOf(k), now = ov(s).status || '', choice = (action, text, on) => `<button class="btn" type="button" data-set="${action}" aria-pressed="${on}">${text}</button>`;
+    const { s, v } = itemOf(k), now = v.unfiled ? '' : ov(s).status || '', choice = (action, text, on) => `<button class="btn" type="button" data-set="${action}" aria-pressed="${on}">${text}</button>`;
     $('#status').dataset.key = k;
-    $('#status').innerHTML = `<h2 id="status-title">${esc(s.t)}</h2>
-      <h3>Status</h3><div class="choices">${choice('auto-status', s.book ? 'None' : 'Automatic', !now)}${choice('finished', 'Finished', now === 'finished')}${s.book ? '' : choice('paused', 'Paused', now === 'paused')}${choice('dropped', 'Dropped', now === 'dropped')}</div>
-      <h3>Read by ${readBy(v.own, WHO)}</h3><div class="choices">${readerChoices(v.own, WHO).map(([does, text]) => choice(does, text, false)).join('')}${v.own || !THEM ? '' : choice('both', 'Both of us', false)}</div>
-      ${v.unfiled ? '<p>Finished, paused or dropped also files it as yours.</p>' : ''}
+    const status = `<h3>${v.unfiled ? 'Yours, and' : 'Status'}</h3><div class="choices">${v.unfiled ? '' : choice('auto-status', s.book ? 'None' : 'Automatic', !now)}${choice('finished', 'Finished', now === 'finished')}${s.book ? '' : choice('paused', 'Paused', now === 'paused')}${choice('dropped', 'Dropped', now === 'dropped')}</div>`;
+    const who = `<h3>${v.unfiled ? 'Whose is it?' : `Read by ${readBy(v.own, WHO)}`}</h3><div class="choices">${readerChoices(v.own, WHO).map(([does, text]) => choice(does, text, false)).join('')}${v.own || !THEM ? '' : choice('both', 'Both of us', false)}</div>`;
+    $('#status').innerHTML = `<h2 id="status-title">${esc(s.t)}</h2>${v.unfiled ? who + status : status + who}
       <div class="sheet-end"><button class="btn quiet" type="button" data-set="hide">${v.hidden ? 'Unhide' : 'Hide from shelf'}</button><button class="btn" type="button" data-set="">Cancel</button></div>`;
     $('#status').showModal();
   }

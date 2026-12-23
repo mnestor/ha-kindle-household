@@ -1,4 +1,4 @@
-"""Synopses and recommendations, looked up once a week after the sync.
+"""Synopses, recommendations and missing genres, looked up once a week after the sync.
 
 Hardcover is asked about every series and single book by ASIN: that gives the synopses it has and, from the books
 similar to what each reader keeps, the recommendations. Amazon's own book pages then fill in the synopses still
@@ -6,7 +6,7 @@ missing, unfiled books first. Books Amazon has dropped or says nothing about are
 author.
 """
 import datetime
-from . import covers, db, hardcover, marks, synopsis
+from . import covers, db, hardcover, marks, shelf, synopsis
 
 SHORTLIST = 150   # similar books looked up per reader; many turn out to be known, or the same series
 SHOWN = 30        # recommendations per reader
@@ -71,12 +71,23 @@ def recommend(series, standalone, found, known_books, state, readers, reader):
                     'img': image if image.startswith('https://assets.hardcover.app/') else None})
     return out[:SHOWN]
 
+def keep_genres(data, series, standalone, found, log):
+    db.put(data, 'hardcover_genres', {a: tags for a, book in found.items() if (tags := hardcover.genres(book))})
+    tags, amazon, reps = db.table(data, 'hardcover_genres'), db.table(data, 'genres'), dict(db.read(data, 'genre_reps', []))
+    log(f"hardcover: a genre for {sum(bool(shelf.voted_genre(tags, [b['a']])[0]) for b in standalone)} of {len(standalone)} single books")
+    pairs = [(s['t'], shelf.genre_for(amazon.get(reps.get(s['k'])))[0], shelf.voted_genre(tags, synopsis.candidates(s))[0]) for s in series]
+    log(f'hardcover: a genre for {sum(bool(b) for _, a, b in pairs if not a)} of {sum(not a for _, a, _ in pairs)} series without one')
+    # Amazon's stays; this is to judge from whether it should.
+    other = [f'{t} ({a}, Hardcover: {b})' for t, a, b in pairs if a and b and a != b]
+    if other: log(f"hardcover: another genre than Amazon for {len(other)} of {sum(bool(a and b) for _, a, b in pairs)} series: {'; '.join(other[:40])}")
+
 def from_hardcover(data, log=print):
     series, standalone = library(data)
     groups = [synopsis.candidates(s) for s in series] + [[b['a']] for b in standalone]
     found = hardcover.by_asin(a for g in groups for a in g)
     log(f'hardcover: knows {sum(any(a in found for a in g) for g in groups)} of {len(groups)} series and books')
 
+    keep_genres(data, series, standalone, found, log)
     cache, today, found_now = synopsis.load(data), datetime.date.today().isoformat(), {}
     for asin, book in found.items():
         text = synopsis.clean(book.get('description'))

@@ -24,13 +24,19 @@ RULES = [
     ('YA', r'teen|young adult'),
     ('Sci-Fi', r'science fiction'),
     ('Fantasy', r'fantasy|fairy tale|myth'),
-    ('Nonfiction', r'self-help|business|health|cook|history|computer|science & math|biograph|religion|politics|reference|education|craft|travel'),
+    ('Nonfiction', r'non-?fiction|memoir|self-help|business|health|cook|history|computer|science & math|biograph|religion|politics|reference|education|craft|travel'),
 ]
 def genre_for(genre):
     if not genre or genre.get('error'): return None, []
     cats = [c for c in (genre.get('r') or []) if c] + [c for c in (genre.get('c') or []) if c not in ('Kindle Store', 'Kindle eBooks', 'Books')]
     hay = ' | '.join(cats).lower()
     return next((label for label, pat in RULES if re.search(pat, hay)), None), list(dict.fromkeys(cats))[:5]
+
+def voted_genre(tags, asins):
+    """By Hardcover's readers, for what Amazon has no genre for. Only what at least a quarter as many chose as the first one:
+    one of them calling a book a romance does not make it one."""
+    of = next((tags[a] for a in asins if tags.get(a)), [])
+    return genre_for({'r': [name for name, votes in of if votes * 4 >= of[0][1]]})
 
 DONE = 95   # percent; a place is a guess, and books end before their last page
 FORMATS = {'K': 'Kindle', 'A': 'audio', 'H': 'print'}
@@ -109,6 +115,15 @@ def run(data):
     owned, by_asin = account['own'], {i['a']: i for i in account['own']}
     own_devices = {k for k, v in account['devmap'].items() if v.startswith(f"{people[0]['name']}'s") and k not in away} | {d for d, p in whose.items() if p == main}
     genres, reps = db.table(data, 'genres'), dict(db.read(data, 'genre_reps', []))
+    tags = db.table(data, 'hardcover_genres')
+    def tag(row, item, asins):
+        genre, cats = genre_for(genres.get(item))
+        if not genre:
+            other, named = voted_genre(tags, asins)
+            if other: genre, cats = other, named
+        if genre: row['g'] = genre
+        if cats: row['cats'] = cats
+
     shared_titles = {x.lower() for x in db.read(data, 'shared_series', [])}
     links, dead_asins = db.table(data, 'hardcover_links'), covers.dead(data)
     dead = {a: (links.get(a) or {}).get('slug') for a in sorted(dead_asins)}   # gone from Amazon -> Hardcover's name for it
@@ -132,9 +147,7 @@ def run(data):
     for found in S['series']:
         s = copy.deepcopy(found)
         for b in s['books']: b.update(flags(b['a']))
-        genre, cats = genre_for(genres.get(reps.get(s['k'])))
-        if genre: s['g'] = genre
-        if cats: s['cats'] = cats
+        tag(s, reps.get(s['k']), synopsis.candidates(s))
         shared = s['t'].strip().lower() in shared_titles
         had = shared or any(b.get('sd') or b.get('sh') for b in s['books'])
         by_main = shared or any(b.get('md') for b in s['books'])
@@ -164,6 +177,7 @@ def run(data):
         if len(group) > 1:
             b['also'] = [e['a'] for e in group[1:]]
             b['f'] = list(dict.fromkeys(FORMATS.get(e.get('bd', 'K'), 'other') for e in group))
+        tag(b, b['a'], [e['a'] for e in group])
         who = readers_of(b['a'], group, by, order)
         if who and b['a'] not in by: b['oi'] = 1   # set on another edition: the page cannot know that from the marks
         add(b, who)

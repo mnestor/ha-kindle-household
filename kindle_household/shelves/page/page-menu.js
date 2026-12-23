@@ -9,8 +9,7 @@ function menuGroups({ me, second, other }) {
       ['soon', 'Next one announced'], ['started', 'Only book 1 so far'], ['gaps', 'Missing books']]) },
     { name: 'To sort', views: views([['unfiled', 'Unfiled'], ['recs', 'You might like']]) },
     { name: 'Put away', views: views([['paused', 'Paused'], ['finished', 'Finished'], ['dropped', 'Dropped'], ['hidden', 'Hidden']]) },
-    ...(second ? [{ name: `With ${other}`, views: views([['shared', `${other} reads too`], ['notmine', `Marked ${other}’s`]]) }] : []),
-    { name: 'Library', views: views([['single', 'Single books'], ['stats', 'Stats']]) },
+    { name: 'Library', views: views([['single', 'Single books'], second && ['shared', `${other} reads too`], ['stats', 'Stats']]) },
   ];
 }
 const viewsOf = groups => groups.flatMap(g => g.views);
@@ -29,7 +28,7 @@ const unknownViews = (groups, off) => viewsOf(groups).map(v => v.id).filter(id =
 const emptyText = (id, other) => ({ next: 'No next book is out right now.', borrow: 'Nothing is borrowed right now.', kindle: 'None of these are on a device right now.', caught: 'You are not caught up with any series right now.',
   soon: 'No next book is announced.', started: 'No series here has only its first book.', gaps: 'No series here skips a book.',
   unfiled: 'Everything is filed. New series and books show up here after the weekly sync.', recs: 'No suggestions yet. They are made after the weekly sync, from the series filed as yours.', norecs: 'Nothing is dismissed. “Not for me” under a suggestion puts it here.',
-  paused: 'Nothing is paused.', finished: 'Nothing is marked finished.', dropped: 'Nothing is dropped.', hidden: 'Nothing is hidden.', shared: `Nothing here is also read by ${other}.`, notmine: `Nothing here is marked ${other}’s only.`,
+  paused: 'Nothing is paused.', finished: 'Nothing is marked finished.', dropped: 'Nothing is dropped.', hidden: 'Nothing is hidden.', shared: `Nothing here is also read by ${other}.`,
   single: 'There are no single books on this shelf.', all: 'Nothing is on this shelf yet.' }[id]);
 
 // link: gives the address of a view, for a page that does not show the views itself.

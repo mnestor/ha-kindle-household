@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0
+
+- With a Hardcover token, single books get a genre, and so do series Amazon has none for. They come with the next weekly sync. A genre you typed yourself, and Amazon's, stay.
+- Taking a series or book off your shelf also takes away the status you gave it. Undo brings both back.
+- On something unfiled the menu asks whose it is first.
+- The menu no longer has *Marked …'s*, which was nearly always empty: what you mark as the other reader's moves to their shelf by itself.
+- Help explains the difference between paused, dropped, finished and hidden, and the documentation has a part on using the app.
+
 ## 0.3.2
 
 - *Settings* has the same menu and the same fonts as the shelves, on a phone too.

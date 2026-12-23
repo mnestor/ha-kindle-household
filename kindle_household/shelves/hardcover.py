@@ -46,9 +46,13 @@ def by_asin(asins):
     """{asin: book}; of several editions with one ASIN, one whose book has a description."""
     out = {}
     for some in _batches(asins):
-        for e in ask('query ByAsin($asins: [String!]) { editions(where: {asin: {_in: $asins}}) { asin book { %s } } }' % BOOK, {'asins': some})['editions']:
+        for e in ask('query ByAsin($asins: [String!]) { editions(where: {asin: {_in: $asins}}) { asin book { %s cached_tags } } }' % BOOK, {'asins': some})['editions']:
             if e['book'] and (e['asin'] not in out or not out[e['asin']].get('description')): out[e['asin']] = e['book']
     return out
+
+def genres(book):
+    """[[genre, votes], ...] from Hardcover's readers, the most votes first."""
+    return [[t['tag'], t.get('count') or 1] for t in (book.get('cached_tags') or {}).get('Genre') or []][:10]
 
 def name(title): return re.sub(r'\W+', ' ', re.split(r'[:(]', title or '')[0].lower()).strip()
 
