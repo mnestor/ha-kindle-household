@@ -151,6 +151,11 @@
   #keys h3 { margin: 18px 0 8px; font-size: 16px; }
   #keys h4 { margin: 0 0 6px; font-size: 14px; }
   #keys p { margin: 10px 0; font-size: 14px; color: var(--ink-2); }
+  .states { display: grid; grid-template-columns: max-content 1fr; margin: 0; font-size: 14px; line-height: 1.45; }
+  .states dt, .states dd { margin: 0; padding: 8px 0; border-top: 1px solid var(--line); }
+  .states dt { padding-right: 16px; font-weight: 600; }
+  .states dd { color: var(--ink-2); }
+  .states dd b { color: var(--ink); }
   .key-sets { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px 28px; }
   .key-sets dl { display: grid; grid-template-columns: 64px 1fr; gap: 6px 10px; margin: 0; font-size: 14px; }
   .key-sets dd { margin: 0; color: var(--ink-2); }

@@ -84,9 +84,9 @@ All five take something off *Reading*. They differ in why you do it, and in what
 
 | | It means | Use it when | To take it back |
 |---|---|---|---|
-| **Paused** | Mine, but not now | You want to read on some day, without being reminded. For series only | Set the status to *Auto* |
-| **Dropped** | Mine, but I did not like it | You gave up on it and want fewer books like it | Set the status to *Auto* |
-| **Finished** | Mine, and I read it all | You liked it and want to know when there is more | Set the status to *Auto* |
+| **Paused** | Mine, but not now | You want to read on some day, without being reminded. For series only | Set the status to *Automatic* |
+| **Dropped** | Mine, but I did not like it | You gave up on it and want fewer books like it | Set the status to *Automatic* (*None* for a single book) |
+| **Finished** | Mine, and I read it all | You liked it and want to know when there is more | Set the status to *Automatic* (*None* for a single book) |
 | **Hidden** | Mine, but I do not want to see it | It belongs to you but is in the way, such as a manual or a cookbook | *Unhide* |
 | **Ignored** | Not mine | Somebody else reads it, or nobody does | *Mine*, or *Sort it later* to decide another time |
 

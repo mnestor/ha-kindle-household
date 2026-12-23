@@ -46,7 +46,7 @@ Open the series and choose its status. Each reader has their own, so what you dr
 | **Finished** | Yes | Yes | It returns to *Reading*, marked as new, when a book is announced and again when it is out |
 | **Hidden** | Yes | No | It stays under *Hidden* |
 
-*Paused* is for series only; a single book can have the others. *Finished* means you liked it and counts for *You might like*; *Dropped* counts against similar books; *Hidden* says nothing about your taste. Hide what is yours but you do not want to see; what is not yours, ignore. Choose *Auto* to put a series back.
+*Paused* is for series only; a single book can have the others. *Finished* means you liked it and counts for *You might like*; *Dropped* counts against similar books; *Hidden* says nothing about your taste. Hide what is yours but you do not want to see; what is not yours, ignore. Choose *Automatic* (*None* for a single book) to put it back.
 
 The weekly summary leaves out a series once every reader of it has paused, dropped or hidden it.
 

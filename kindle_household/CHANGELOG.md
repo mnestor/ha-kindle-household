@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.2
+
+- Help lists what paused, dropped, finished, hidden and ignored each mean and do, one below the other.
+- The status that lets the library decide is called *Automatic* everywhere.
+
 ## 0.5.1
 
 - *… reads too* lists everything you both read, also what you paused, dropped or finished. A series you just took shows up there at once.

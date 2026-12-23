@@ -77,8 +77,15 @@ __MENU__
   </div>
 
     </section>
-    <section class="about-shelf"><h3>Putting a series away</h3>
-      <p><b>Paused</b>: not now. No release emails, and under Paused you still see how many more are out and what is coming. <b>Dropped</b>: you did not like it, so similar books are suggested less. <b>Finished</b>: it comes back when there is a new book. <b>Hidden</b>: yours, but you do not want to see it. <b>Ignored</b>: not yours. It is in none of your Kindle collections. Everybody answers for their own shelf only.</p></section>
+    <section class="about-shelf"><h3>Paused, dropped, finished, hidden or ignored</h3>
+      <dl class="states">
+        <dt>Paused</dt><dd><b>Mine, but not now.</b> Stays under Paused, which says how many more are out and what is coming. No release emails. For series only.</dd>
+        <dt>Dropped</dt><dd><b>Mine, but I did not like it.</b> Stays under Dropped. No release emails, and similar books are suggested less.</dd>
+        <dt>Finished</dt><dd><b>Mine, and I read it all.</b> Comes back to Reading when there is a new book. Similar books are suggested more.</dd>
+        <dt>Hidden</dt><dd><b>Mine, but I do not want to see it.</b> Stays under Hidden. No release emails, no effect on suggestions.</dd>
+        <dt>Ignored</dt><dd><b>Not mine.</b> Stays under Ignored, and in none of your Kindle collections. No release emails, no effect on suggestions.</dd>
+      </dl>
+      <p>To take one back, set the status to Automatic (None for a single book), press Unhide, or press Mine. Everybody answers for their own shelf only.</p></section>
     <section class="about-shelf"><h3>Where it comes from</h3>
       <p>Everything comes from the Amazon library on <span data-name="first"></span>’s account. <b>Have it</b> means bought, or borrowed on Kindle Unlimited at some point; returned books stay listed. How many books a series has is Amazon’s count from the last reading. Announced books show their date and do not count as out. Synopses come from Hardcover and Amazon, suggestions from Hardcover.</p>
       <p><span id="how-read">Where you are in a book comes from your Kindle, once a day, when your Amazon account is connected in Settings; the percentage is worked out from the page count. What you have finished beyond Amazon’s flag, and where you stopped, is your own</span>. Open a series or book to tick what you have read, in print or another app too, to set its status, or to hide it. Every change is saved at once and can be undone.</p></section>
@@ -425,7 +432,7 @@ __PAGE_STATS__
   function fieldsForm(s, v) {
     const o = ov(s), stop = stopOf(s) || { b: null, c: '' }, id = esc(s.k), maxN = Math.max(v.n || 0, v.hi || 0, 1);
     const options = (now, list) => list.map(([value, text]) => `<option value="${value}"${value === now ? ' selected' : ''}>${text}</option>`).join('');
-    const statuses = [['auto', s.book ? 'None' : 'Auto (from library)'], ...(v.back ? [['back', 'Finished before, new book since']] : []),
+    const statuses = [['auto', s.book ? 'None' : 'Automatic'], ...(v.back ? [['back', 'Finished before, new book since']] : []),
       ['finished', s.book ? 'Finished (liked it)' : 'Finished (back when there is a new book)'], ['dropped', 'Dropped (didn’t like it)'], ...(s.book ? [] : [['paused', 'Paused']])];
     return `<form class="controls" data-key="${id}">
       ${s.book ? '' : `<div class="field"><label for="stop-${id}">Stopped in book</label><input type="number" id="stop-${id}" name="stopb" min="0" max="9999" step="any" value="${stop.b ?? ''}" placeholder="${readingNow(s, v) ?? ''}"></div>`}
