@@ -80,7 +80,30 @@ The library is read once a week. Press *Get new books* to look now. New books ar
 
 ### What is the difference between paused, dropped, finished, hidden and ignored?
 
-*Paused* is "not now", *Dropped* is "I did not like it", *Finished* is "I read it all, tell me if there is more", *Hidden* is "mine, but I do not want to see it", and *Ignored* is "not mine". [The documentation](../kindle_household/DOCS.md#put-a-series-away) says what each one does.
+All five take something off *Reading*. They differ in why you do it, and in what happens afterwards.
+
+| | It means | Use it when | To take it back |
+|---|---|---|---|
+| **Paused** | Mine, but not now | You want to read on some day, without being reminded. For series only | Set the status to *Auto* |
+| **Dropped** | Mine, but I did not like it | You gave up on it and want fewer books like it | Set the status to *Auto* |
+| **Finished** | Mine, and I read it all | You liked it and want to know when there is more | Set the status to *Auto* |
+| **Hidden** | Mine, but I do not want to see it | It belongs to you but is in the way, such as a manual or a cookbook | *Unhide* |
+| **Ignored** | Not mine | Somebody else reads it, or nobody does | *Mine*, or *Sort it later* to decide another time |
+
+What happens then:
+
+| | When a new book comes | Release-day email | Suggestions | Kindle collection, for a reader named Ann |
+|---|---|---|---|---|
+| **Paused** | It stays under *Paused*, which says how many more are out and what is coming | No | More like it | "Ann paused" |
+| **Dropped** | It stays under *Dropped* | No | Fewer like it | "Ann dropped" |
+| **Finished** | It returns to *Reading*, marked as new | Yes | More like it | "Ann", as before |
+| **Hidden** | It stays under *Hidden* | No | No effect | "Ann hidden" |
+| **Ignored** | It stays under *Ignored* | No | No effect | None of Ann's |
+
+- Emails are only sent if you turned them on, collections only exist if they are turned on, and suggestions need [Hardcover](../kindle_household/DOCS.md#suggestions-and-hardcover).
+- Each reader answers for themselves. A series can be *Dropped* on your shelf and *Finished* on the other reader's.
+- **Hidden or Ignored?** Ask whether it is yours. If it is, hide it. If it is not, ignore it.
+- **Paused or Dropped?** Ask whether you would like more books like it. If so, pause it. If not, drop it.
 
 ### I paused a series. How do I see that a new book came out?
 

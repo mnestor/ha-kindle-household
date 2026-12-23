@@ -345,8 +345,8 @@ __PAGE_STATS__
       meta.push(`last activity ${fmtDate(s.last)}`);
       if (s.audio) meta.push('audiobook');
       if (s.onk && SECOND) meta.push(`${s.onk} on ${esc(SECOND.name)}’s devices now`);
-      if (s.others && OTHER) meta.push(`${esc(OTHER)} reads this too`);
       if (s.readn) meta.push(`${s.readn} flagged read by Amazon`);
+      if (s.others && OTHER && v.unfiled) meta.push(`${esc(OTHER)} reads this too`);   // a sign from their devices; once taken, the marks say it
     }
     if (v.own === 'both') meta.push(LOOKING ? `read by ${esc(READERS.map(r => r.name).join(' and '))}` : 'marked: both of you read this');
     else if (v.own && !LOOKING) meta.push(`marked ${v.own === ME ? 'yours' : esc(OTHER) + '’s'}`);

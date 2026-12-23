@@ -29,7 +29,8 @@ test('single books are found under the same filters as series', () => {
   assert.equal(shown('unfiled', { own: '' }, { narrow: 'no' }, { sd: 1 }), false);
   const views = more => ['all', 'unfiled', 'undecided', 'ignored', 'hidden', 'single', 'shared'].filter(f => shown(f, more));
   assert.deepEqual([views({ own: 'ben' }), views({ own: 'ben', mark: { ignored: true } }), views({ own: '', mark: { ignored: true } })], [['undecided'], ['ignored'], ['ignored']]);
-  assert.deepEqual(views({ own: 'both', mark: { status: 'dropped' } }), []);
+  assert.deepEqual(views({ own: 'both', mark: { status: 'dropped' } }), ['shared']);   // who reads it does not depend on how far one got
+  assert.deepEqual(views({ own: 'both', mark: { hidden: true } }), ['hidden']);
   assert.equal(shown('all', { own: 'ben', mark: { ignored: true } }, { q: 'book' }), true);
   assert.equal(shown('single', { own: 'ben' }), false);
   assert.equal(shown('shared', { own: 'both' }), true);
@@ -52,10 +53,12 @@ test('a missing book is one below the latest that nobody said was read elsewhere
   assert.deepEqual(missingOf({}, {}), []);
 });
 test('what a series is shown under', () => {
-  const s = { t: 'A Series', au: 'An Author', books: [{ t: 'First Volume' }], active: 1, onk: 1, others: 1, coming: { num: 3 }, have: 1, hi: 1, n: 3 };
+  const s = { t: 'A Series', au: 'An Author', books: [{ t: 'First Volume' }], active: 1, onk: 1, coming: { num: 3 }, have: 1, hi: 1, n: 3 };
   const shown = (filter, kind, extra, more) => seriesMatches(s, { kind, coming: s.coming, ...more }, { filter, q: '', genre: '', narrow: '', itsGenre: 'LitRPG', ...extra });
   const under = (kind, more) => ['all', 'borrow', 'next', 'caught', 'started', 'soon', 'gaps', 'kindle', 'shared', 'single', 'recs', 'finished', 'paused', 'dropped', 'hidden', 'unfiled', 'undecided', 'ignored'].filter(f => shown(f, kind, {}, more));
-  assert.deepEqual(under('next'), ['all', 'next', 'started', 'soon', 'kindle', 'shared']);
+  assert.deepEqual(under('next'), ['all', 'next', 'started', 'soon', 'kindle']);
+  assert.deepEqual(under('next', { own: 'both' }), ['all', 'next', 'started', 'soon', 'kindle', 'shared']);   // from the marks: right after somebody took it
+  assert.deepEqual(under('finished', { own: 'both' }), ['shared', 'finished']);
   // Put away, but a paused one that is still on a Kindle has to go back some day.
   assert.deepEqual(under('paused'), ['kindle', 'paused']);
   assert.deepEqual(under('dropped'), ['dropped']);

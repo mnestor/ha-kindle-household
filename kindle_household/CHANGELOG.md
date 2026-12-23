@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.1
+
+- *… reads too* lists everything you both read, also what you paused, dropped or finished. A series you just took shows up there at once.
+- The questions page is easier to search, and says more about the difference between paused, dropped, finished, hidden and ignored.
+
 ## 0.5.0
 
 - Everybody sorts for themselves only. You take a series or book as **Mine**, or you **Ignore** it. The buttons *(other reader)'s* and *Both of us* are gone.

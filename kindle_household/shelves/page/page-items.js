@@ -32,7 +32,7 @@ function isShown(v, { filter, q, genre, narrow }, { text, itsGenre, had, under }
   if (v.hidden) return false;
   if (AWAY.includes(v.kind)) {
     // Paused, but still on a Kindle: that has to go back some day.
-    return filter === v.kind || (v.kind === 'paused' && filter === 'kindle' && !!under.kindle);
+    return filter === v.kind || (filter === 'shared' && !!under.shared) || (v.kind === 'paused' && filter === 'kindle' && !!under.kindle);
   }
   return filter === 'all' || !!under[filter];
 }
@@ -41,7 +41,7 @@ const missingOf = (s, v) => (s.gaps || []).filter(n => !v.marks.has(n) && !(v.ma
 const bookMatches = (b, v, asked) => isShown(v, asked, { text: b.t + ' ' + b.au, itsGenre: asked.bookGenre || '', had: b.sd || b.sh,
   under: { single: true, kindle: b.sd, shared: v.own === 'both' } });
 const seriesMatches = (s, v, asked) => isShown(v, asked, { text: [s.t, s.au, ...s.books.map(b => b.t)].join(' '), itsGenre: asked.itsGenre, had: s.had,
-  under: { next: v.kind === 'next', caught: v.kind === 'caught', soon: v.coming, kindle: s.onk > 0, shared: s.others,
+  under: { next: v.kind === 'next', caught: v.kind === 'caught', soon: v.coming, kindle: s.onk > 0, shared: v.own === 'both',
     started: s.have === 1 && s.hi === 1 && s.n > 1, gaps: !!(s.gaps || []).length && missingOf(s, v).length > 0 } });
 
 // The strip of numbers for a screen reader: its colours and shapes say nothing there. cells: [what it is, number].
