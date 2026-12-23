@@ -1,7 +1,7 @@
 // "Group by", and the guess that fills in "Part of a series". pages.py puts this file into the page;
 // tests/page-groups.test.js runs it in node.
 const KINDS = [['borrow', 'Borrowed now'], ['next', 'Next book is out'], ['caught', 'Caught up'], ['finished', 'Finished'], ['paused', 'Paused'], ['dropped', 'Dropped'], ['hidden', 'Hidden'],
-  ['unfiled', 'Unfiled'], ['notmine', 'Not on this shelf'], ['unknown', 'Series length unknown'], ['unnum', 'Unnumbered'], ['book', 'Single books']];
+  ['unfiled', 'Nobody’s yet'], ['undecided', 'Undecided'], ['ignored', 'Ignored'], ['unknown', 'Series length unknown'], ['unnum', 'Unnumbered'], ['book', 'Single books']];
 
 // Amazon lists co-authors and narrators after the author, and writes "J.N." and "J. N." for the same person.
 const firstAuthor = au => (au || '').split(/[;,]/)[0].trim();

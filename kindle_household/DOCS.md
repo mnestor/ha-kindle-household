@@ -8,8 +8,8 @@ Manage the Kindle library you share at home: whose books are whose, what comes n
 
 1. Start the app and open **Kindle** in the sidebar, as an administrator. It begins on its Settings page.
 2. Enter your name and press **Connect Amazon**. Use the account that has the library; with Amazon Household that includes what others share with it. The page shows a code: open amazon.com/code, sign in there and enter it. The page then says whose account it is, and nothing is used before you confirm. Your password never goes through this app.
-3. Open your shelf. The library is read for the first time, and the shelf fills in by itself: all books within a few minutes, then what comes next in each series, genres and covers. That can take an hour. You can file books meanwhile.
-4. **Who else reads?** Choose their Home Assistant login. From then on Kindle opens their own shelf for them. Somebody without a login can be added by name.
+3. Open your shelf. The library is read for the first time, and the shelf fills in by itself: all books within a few minutes, then what comes next in each series, genres and covers. That can take an hour. You can sort books meanwhile.
+4. **Who else reads?** Choose their Home Assistant login. From then on Kindle opens their own shelf for them. Somebody can also be added by name and get a login later; until then nobody can change their shelf.
 5. Under **Amazon accounts**, say whether everybody has their own or you all use the same one (see below).
 
 With the integration installed, every Home Assistant login can be chosen. Without it, only those who have opened Kindle once.
@@ -18,11 +18,18 @@ At Amazon, each connected account shows up as a device named after this app. Rem
 
 ## Using it
 
-### Say whose it is
+### Say what is yours
 
-New series and books are under **Unfiled**, on both shelves, until somebody files them. **File one by one** shows them one at a time, which is quickest on a phone; **Select several** files many at once. Until you say whose a series is, the app does not guess.
+Everybody sorts for themselves, and never for somebody else. For each series or book you say **Mine** or **Ignore**. Two lists under *To sort* hold what you have not answered:
 
-With one reader there is nobody to choose between, but filing still says that you want it on your shelf.
+- **Nobody's yet**: nobody has taken it. New books start here.
+- **Undecided**: somebody else reads it, and you have not said whether you do too.
+
+**Sort one by one** shows them one at a time, which is quickest on a phone: swipe right for *Mine*, left for *Ignore*, up to skip it for now. **Select several** does many at once. When you start, that is the quickest way through *Undecided*: take the few you read, then select all the rest and ignore them.
+
+**Ignored** things are under *Put away*. They are in none of your collections and nobody else notices. *Sort it later* brings one back to the list, and *Mine* takes it. *Not mine* on something of yours ignores it too.
+
+The list at the top of the menu opens the other reader's shelf. You can look at it, but not change it. **Mine too** there puts a series or book on your own as well.
 
 ### Follow your series
 
@@ -30,7 +37,7 @@ With one reader there is nobody to choose between, but filing still says that yo
 
 ### Put a series away
 
-Open the series and choose its status. Each reader has their own, so what you drop stays on the other's shelf. *Paused*, *Dropped* or *Finished* on something unfiled also files it as yours, and taking it off your shelf clears the status.
+Open the series and choose its status. Each reader has their own, so what you drop stays on the other's shelf. *Paused*, *Dropped* or *Finished* on something that is not yours takes it for your shelf, and taking it off your shelf clears the status.
 
 | | Leaves *Reading* | Release-day email | When a new book comes |
 |---|---|---|---|
@@ -39,7 +46,7 @@ Open the series and choose its status. Each reader has their own, so what you dr
 | **Finished** | Yes | Yes | It returns to *Reading*, marked as new, when a book is announced and again when it is out |
 | **Hidden** | Yes | No | It stays under *Hidden* |
 
-*Paused* is for series only; a single book can have the others. *Finished* means you liked it and counts for *You might like*; *Dropped* counts against similar books; *Hidden* says nothing about your taste. Choose *Auto* to put a series back.
+*Paused* is for series only; a single book can have the others. *Finished* means you liked it and counts for *You might like*; *Dropped* counts against similar books; *Hidden* says nothing about your taste. Hide what is yours but you do not want to see; what is not yours, ignore. Choose *Auto* to put a series back.
 
 The weekly summary leaves out a series once every reader of it has paused, dropped or hidden it.
 
@@ -47,7 +54,66 @@ The weekly summary leaves out a series once every reader of it has paused, dropp
 
 **Borrowed now** lists what is in use from Kindle Unlimited. **Return** gives a book back at Amazon.
 
+### Find something new to read
+
+**You might like** suggests up to 30 books to each reader. It needs a free Hardcover account, see [Suggestions and Hardcover](#suggestions-and-hardcover).
+
 Press **?** or choose **Help** in the menu for what the numbers mean and the keyboard shortcuts.
+
+## Suggestions and Hardcover
+
+[Hardcover](https://hardcover.app) is a website where people keep track of what they read. This app can ask it about your books. That is optional, and everything else works without it.
+
+**What you get**
+
+- **You might like**: suggestions for each reader.
+- **Synopses**, also for books Amazon has none for or no longer sells.
+- **Genres** for single books, and for series Amazon gives none. Amazon's genre stays where there is one, and so does what you typed.
+
+**Setting it up**
+
+1. Make a free account at [hardcover.app](https://hardcover.app).
+2. Copy the token from [hardcover.app/account/api](https://hardcover.app/account/api).
+3. In Home Assistant, open *Settings → Apps → Kindle household → Configuration* and paste it at **Hardcover token**.
+4. Restart the app. The first suggestions come with the next weekly sync.
+
+One token is enough for the household. *Settings* in the app shows whether one is set and when Hardcover last answered.
+
+**How the suggestions are chosen**
+
+Hardcover lists similar books for most books. The app looks at those lists for everything on your shelf and adds them up:
+
+| On your shelf | What it does |
+|---|---|
+| Yours, paused or finished | Similar books count for more |
+| Dropped | Similar books count for less |
+| Hidden, ignored, or not sorted yet | Nothing |
+
+What is already in the library is left out, whoever reads it. Of a series you get the first book. Each suggestion says which of your books it comes from.
+
+So the suggestions get better the more you have sorted, and *Dropped* is the way to say "less of this". **Not for me** removes one suggestion and says nothing about similar books. It goes to *Dismissed*, where you can bring it back. New suggestions come once a week.
+
+**What Hardcover gets to see**
+
+The Amazon numbers of books in your library, and the title and author of those it does not find that way, all under your Hardcover account. It is not told who reads what, or what you paused, dropped or finished. Nothing is written to your Hardcover account, and what you keep there is not read.
+
+**When it stops**
+
+*Settings* says so when Hardcover does not answer. Usually the token has expired: copy a new one and restart the app. What you already have stays.
+
+## Pages at Amazon
+
+For what this app does not do. They show the account that is signed in at Amazon in your browser, and are also under *Settings*.
+
+| Page | What for |
+|---|---|
+| [Books](https://www.amazon.com/hz/mycd/digital-console/contentlist/allcontent/dateDsc) | Everything in the account: send a book to a Kindle, return or delete it |
+| [Collections](https://www.amazon.com/hz/mycd/digital-console/contentlist/collection/modDateDsc/) | Rename or delete a collection, such as one with the same name as a reader |
+| [Devices](https://www.amazon.com/hz/mycd/digital-console/alldevices) | Names of Kindles and phones, and the device named after this app, which ends the connection when you remove it |
+| [Kindle Unlimited](https://www.amazon.com/kindle-dbs/ku/ku-central) | What is borrowed, and the membership |
+| [Amazon Family](https://www.amazon.com/myh/manage) | Who shares books with whom. It was called Amazon Household |
+| [Members](https://www.amazon.com/hz/profilepicker/amazonfamily/members) | Everybody in the family, with and without an account of their own |
+| [Enter a code](https://www.amazon.com/code) | Connecting an account to this app |
 
 ## One Amazon account or several
 
@@ -81,8 +147,8 @@ To look for new books at other moments, let an automation press the integration'
 
 - **Your emails**: whether you want the release-day emails, and where to.
 - **Mail server**: shows what is set under *Configuration*. *Send a test email* shows whether it works.
-- **Kindles, phones and tablets**: whose each device is. A reader can have as many as they like. Each is shown with its name at Amazon, when Amazon gives one, and a few of the books on it. You can give it another name here. It is used to show what is on the other reader's devices, and as a hint while filing.
-- **Kindle collections**: keeps a collection per reader on the Kindles, and one each for what they paused, dropped and hid. Every connected account gets all of them, of both readers, with the books that account has. They follow within a few minutes of a change on the shelf, so change the mark there and not the collection on the Kindle. Collections you made yourself are left alone; one with the same name as a reader has to be renamed first. Off until you turn it on.
+- **Kindles, phones and tablets**: whose each device is. A reader can have as many as they like. Each is shown with its name at Amazon, when Amazon gives one, and a few of the books on it. You can give it another name here. It is used to show what is on the other reader's devices, and as a hint while sorting.
+- **Kindle collections**: keeps a collection per reader on the Kindles, and one each for what they paused, dropped and hid. Every connected account gets all of them, of both readers, with the books that account has. What nobody took is in none of them. They follow within a few minutes of a change on the shelf, so change the mark there and not the collection on the Kindle. Collections you made yourself are left alone; one with the same name as a reader has to be renamed first. Off until you turn it on.
 - **Bring data from another installation**: upload its `shelves.db`. Stop the other installation first.
 
 Everybody can change their own emails and connect their own account. The rest needs an administrator.
@@ -93,7 +159,7 @@ On the app's own page in Home Assistant, under *Configuration*. Restart the app 
 
 - **Day and time of the weekly sync**, **time of the daily check**, **time of the release emails**: see *What runs when*.
 - **Mail server**, its port, encryption, user name and password, **emails come from**, and **weekly summary and problems go to**: needed for any email. Each reader's own address for the release emails is under *Settings* in the app.
-- **Hardcover token** (optional): adds synopses, *You might like*, and a genre where Amazon gives none. Get it from a free hardcover.app account: its settings, under API. It is used from the next weekly sync after a restart of the app.
+- **Hardcover token** (optional): see [Suggestions and Hardcover](#suggestions-and-hardcover).
 
 ## Backups
 

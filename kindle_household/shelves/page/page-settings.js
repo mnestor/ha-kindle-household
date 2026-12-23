@@ -35,7 +35,7 @@ function readerCard(r, doc, now) {
   const users = `<label>Home Assistant login <select data-field="user" data-of="${escHtml(r.id)}"><option value="">Nobody yet</option>${doc.users.map(u => `<option value="${escHtml(u.id)}"${u.id === r.user ? ' selected' : ''}>${escHtml(u.name)}</option>`).join('')}</select></label>`;
   return `<section class="card reader"><h3>${escHtml(r.name)}${r.you ? ' <span class="dim">(you)</span>' : ''}</h3>
     ${accountLine(r, doc)}${c ? connectPanel(c, r, now) : ''}
-    ${doc.you.admin && !r.user ? `<div class="details">${users}<p class="dim">Whose shelf this is: it opens for that login. Without one, others can still open it from their own.</p></div>` : ''}
+    ${doc.you.admin && !r.user ? `<div class="details">${users}<p class="dim">Whose shelf this is: it opens for that login. Until one is chosen, others can look at it but nobody can change it.</p></div>` : ''}
     <div class="do">${may && !going && (r.first || !doc.shared) ? button('start', r.account ? 'Connect Amazon again' : 'Connect Amazon', { kind: !r.account || !r.account.ok ? ' go' : '', of: r.id, off: !!busy }) : ''}${doc.you.admin && r.empty && !r.account && !going ? button('leave', 'Remove', { kind: ' quiet', of: r.id }) : ''}</div>
     ${doc.you.admin && r.user ? `<details><summary>More about ${escHtml(r.name)}</summary>${users}</details>` : ''}</section>`;
 }
@@ -94,6 +94,23 @@ function mailPart(doc) {
     <div class="do">${button('test-mail', 'Send a test email', { off: !ready })}<span class="told" role="status"></span></div></section>`;
 }
 
+// Like the mail server: the token is in the app's configuration and never comes here.
+function hardcoverPart(doc) {
+  if (!doc.you.admin || !doc.readers.length || !doc.hardcover) return '';
+  const h = doc.hardcover, gives = 'suggestions under “You might like”, more synopses, and genres Amazon does not give';
+  return `<section class="card"><h2>Suggestions and Hardcover</h2>${h.set
+    ? `<p>A Hardcover token is set. It gives ${gives}.</p><p class="dim">${h.at ? `Last asked ${day(h.at)}, and again with every weekly sync.` : 'It is asked for the first time with the next weekly sync.'}</p>${CONFIGURED}`
+    : `<p>No token is set, so there are no suggestions. With a free account at Hardcover you get ${gives}.</p><ol><li>Make an account at <a href="https://hardcover.app" target="_blank" rel="noopener">hardcover.app</a>.</li><li>Copy the token from <a href="https://hardcover.app/account/api" target="_blank" rel="noopener">hardcover.app/account/api</a>.</li>
+      <li>In Home Assistant, open Settings, Apps, Kindle household, Configuration, and paste it at <b>Hardcover token</b>.</li><li>Restart the app. The first suggestions come with the next weekly sync.</li></ol>`}</section>`;
+}
+
+// Pages this app has no part in: they open for whoever is signed in at Amazon in this browser.
+const AMAZON = [['Books', 'hz/mycd/digital-console/contentlist/allcontent/dateDsc', 'everything in the account: send to a Kindle, return, delete'], ['Collections', 'hz/mycd/digital-console/contentlist/collection/modDateDsc/', 'rename or delete one'],
+  ['Devices', 'hz/mycd/digital-console/alldevices', 'names of Kindles and phones, and the connection of this app'], ['Kindle Unlimited', 'kindle-dbs/ku/ku-central', 'what is borrowed, and the membership'],
+  ['Amazon Family', 'myh/manage', 'who shares books with whom, once called Household'], ['Members', 'hz/profilepicker/amazonfamily/members', 'everybody in the family, with and without an account'], ['Enter a code', 'code', 'to connect an account here']];
+const amazonPart = doc => !doc.readers.length ? '' : `<section class="card"><h2>Pages at Amazon</h2><p class="dim">For what this app does not do. They show the account that is signed in at Amazon in this browser.</p>
+  <ul class="pages">${AMAZON.map(([name, path, what]) => `<li><a href="https://www.amazon.com/${path}" target="_blank" rel="noopener">${name}</a> <span class="dim">· ${what}</span></li>`).join('')}</ul></section>`;
+
 // {name of the part of the page: its html}, '' for one that is not shown.
 function settingsParts(doc, now) {
   const me = doc.readers.find(r => r.you), admin = doc.you.admin, m = doc.mail;
@@ -114,7 +131,7 @@ function settingsParts(doc, now) {
       ${field('email', 'Your email address', me.email, 'type="email" autocomplete="email"')}${m.host || !admin ? '' : '<p class="dim">Nothing is sent until a mail server is set (below).</p>'}${save()}</form>`,
     collections: !admin || !doc.readers.length ? '' : `<section class="card"><h2>Kindle collections</h2><label class="check"><input type="checkbox" data-switch="collections"${doc.collections ? ' checked' : ''}> Keep a collection for each reader on the Kindles</label>
       <p class="dim">Books go into “${escHtml(doc.readers[0].name)}”, “${escHtml(doc.readers[0].name)} paused” and so on, as they are marked here. ${doc.shared ? 'Every Kindle on the account shows all of them.' : 'A Kindle shows only what its own Amazon account has, so every connected account gets all of them.'}${!doc.shared && doc.readers.some(r => !r.account) ? ` Not connected yet: ${doc.readers.filter(r => !r.account).map(r => escHtml(r.name)).join(' and ')}.` : ''} Collections you made yourself are left alone.</p><span class="told" role="status"></span></section>`,
-    mail: mailPart(doc),
+    hardcover: hardcoverPart(doc), amazon: amazonPart(doc), mail: mailPart(doc),
     more: !admin ? '' : `<details class="card"${!doc.readers.length ? ' open' : ''}><summary>Bring data from another installation</summary><form data-form="database"><p class="dim">Choose its file <b>shelves.db</b>. It replaces the marks and shelves here; what is here now is kept aside. Accounts are connected again with a code. Stop the other installation first, or both send emails and change the Kindle collections.</p>
       <div class="line"><label for="f-file">Database file</label><input id="f-file" name="file" type="file" accept=".db" required></div>${doc.importing ? '<p role="status">Waiting for its turn…</p>' : doc.imported ? `<p class="dim">Last brought in ${day(doc.imported.at)}: ${doc.imported.marks} marks.</p>` : ''}${save('Upload and replace')}</form></details>
       ${doc.integration ? `<details class="card"><summary>Home Assistant integration by hand</summary><p class="dim">Home Assistant finds the app by itself once the integration is installed. Only when it does not, enter this:</p><dl><dt>Host</dt><dd><code>${escHtml(doc.integration.host)}</code></dd><dt>Port</dt><dd><code>${doc.integration.port}</code></dd><dt>Key</dt><dd><code class="key" hidden>${escHtml(doc.integration.key)}</code>${button('show-key', 'Show')}</dd></dl></details>` : ''}`,

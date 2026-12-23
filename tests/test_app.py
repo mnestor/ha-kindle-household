@@ -39,6 +39,12 @@ class Runs(Case):
         self.go(days=4); self.options(sync_day='thursday'); self.assertEqual(self.started, [['rebuild']] if ['rebuild'] in self.started else [])   # yesterday, by the new clock
         self.assertNotIn(['weekly'], self.go(days=1)); self.assertIn(['weekly'], self.go(days=5))
 
+    def test_the_pages_know_whether_there_is_a_hardcover_token_but_not_the_token(self):
+        self.options(hardcover_token='tok-1'); self.assertEqual(db.read(self.data, 'hardcover'), {'set': True})
+        db.write(self.data, 'hardcover', {'set': True, 'at': '2026-12-23T08:20:00+00:00'})
+        self.options(hardcover_token='tok-1'); self.assertIn('at', db.read(self.data, 'hardcover'))
+        self.options(hardcover_token=' '); self.assertFalse(db.read(self.data, 'hardcover')['set'])
+
     def test_the_mail_server_comes_from_the_app_configuration(self):
         self.assertIsNone(mail_releases.server(self.data))
         self.options(mail_server=' mail.example.com ', mail_port=587, mail_security='starttls', mail_from='kindle@example.com', mail_to='ann@example.com', mail_user='k', mail_password='pw')

@@ -34,16 +34,19 @@ It uses the same private interfaces as the Kindle apps and is not approved by Am
 ## Using it
 
 **A new book is not there.**
-The library is read once a week. Press *Get new books* to look now. New books are under *Unfiled* first, not under *Reading*.
+The library is read once a week. Press *Get new books* to look now. New books are under *Nobody's yet* first, not under *Reading*.
 
-**What is the difference between paused, dropped, finished and hidden?**
-*Paused* is "not now", *Dropped* is "I did not like it", *Finished* is "I read it all, tell me if there is more", and *Hidden* is "this does not belong here". [The documentation](../kindle_household/DOCS.md#put-a-series-away) says what each one does.
+**What is the difference between paused, dropped, finished, hidden and ignored?**
+*Paused* is "not now", *Dropped* is "I did not like it", *Finished* is "I read it all, tell me if there is more", *Hidden* is "mine, but I do not want to see it", and *Ignored* is "not mine". [The documentation](../kindle_household/DOCS.md#put-a-series-away) says what each one does.
 
 **I paused a series. How do I see that a new book came out?**
 Open *Paused* in the menu. Each series there says how many more books are out and what has been announced. Nothing is sent to you about it.
 
 **A series I finished is back.**
 A new book was announced or came out. It goes away again when you mark it finished again.
+
+**Can I sort the other reader's books for them?**
+No. Everybody answers for their own shelf only, administrators too. You can open their shelf and take something from it for your own with *Mine too*.
 
 **I dropped a series, but the other reader still reads it.**
 Nothing changes for them. A status is for your own shelf only.
@@ -55,7 +58,13 @@ It is Amazon's count. A book you read elsewhere can be ticked in the series, and
 They stay as they are. The app only changes the ones it made. If one of yours has the same name as a reader, rename it first.
 
 **Where do the suggestions come from?**
-From [Hardcover](https://hardcover.app), based on the series you keep and drop. They need a free account and its token in the app's configuration, and arrive with the next weekly sync.
+From [Hardcover](https://hardcover.app), based on the series you keep and drop. They need a free account and its token in the app's configuration, and arrive with the next weekly sync. [How to set it up, and how they are chosen](../kindle_household/DOCS.md#suggestions-and-hardcover).
+
+**The suggestions are not for me.**
+Sort more of the library, and mark what you did not like as *Dropped*: similar books then count for less. *Not for me* only removes that one suggestion.
+
+**Where do I find my books, collections and devices at Amazon?**
+The links are under *Settings* in the app and in [the documentation](../kindle_household/DOCS.md#pages-at-amazon).
 
 **Why did I get no email?**
 Emails need a mail server in the app's configuration. For release days, each reader also turns them on under *Settings*, with their own address. They are only sent for a pre-ordered or announced book with a date, in a series you are caught up with.

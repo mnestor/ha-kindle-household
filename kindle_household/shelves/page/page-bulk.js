@@ -1,6 +1,6 @@
 // What "Select several" can do to the ticked rows. pages.py puts this file into the page;
 // tests/page-bulk.test.js runs it in node.
-const READERS = typeof READER_ACTIONS !== 'undefined' ? READER_ACTIONS : require('./page-readers.js').READER_ACTIONS;
+const ABOUT_ME = typeof SHELF_ACTIONS !== 'undefined' ? SHELF_ACTIONS : require('./page-readers.js').SHELF_ACTIONS;
 const BULK_ACTIONS = {
   'dropped': () => ({ status: 'dropped' }),
   'paused': () => ({ status: 'paused' }),
@@ -10,17 +10,17 @@ const BULK_ACTIONS = {
   'unhide': () => ({ hidden: null }),
 };
 
-// kindOf(key): 'series', 'unfiled' (a series nobody has claimed), 'book' (not part of a series) or 'unfiled book'.
+// kindOf(key): 'series', 'book' (not part of a series), 'apart' (a series that is not theirs) or 'apart book'.
 // finishedAt(key): how far a series is now, noted when it is finished (page-finished.js).
-// readers(key, action): the marks for 'mine', 'notmine' and so on, null when it is so already (page-readers.js).
+// readers(key, action): the marks for one of SHELF_ACTIONS, null when it is so already (page-readers.js).
 // placeIn(key): for 'place', the {s, n} of the series a single book goes into.
-function bulkChanges({ keys, action, kindOf, me, them, placeIn, finishedAt, readers }) {
+function bulkChanges({ keys, action, kindOf, placeIn, finishedAt, readers }) {
   if (action === 'place') {
     const books = [...keys].filter(k => kindOf(k).endsWith('book'));
     return { changes: Object.fromEntries(books.map(k => [k, { in: placeIn(k) }])), skipped: [...keys].length - books.length };
   }
-  if (Object.hasOwn(READERS, action)) {
-    const all = [...keys].map(k => readers(k, READERS[action](me, them))).filter(Boolean);
+  if (ABOUT_ME.includes(action)) {
+    const all = [...keys].map(k => readers(k, action)).filter(Boolean);
     return { changes: Object.assign({}, ...all), skipped: [...keys].length - all.length };
   }
   if (!Object.hasOwn(BULK_ACTIONS, action)) throw new Error('unknown action ' + action);
@@ -30,9 +30,11 @@ function bulkChanges({ keys, action, kindOf, me, them, placeIn, finishedAt, read
     const kind = kindOf(k);
     const book = kind.endsWith('book');
     if (book && action === 'paused') { skipped++; continue; }   // nothing to pause in one book
-    // Somebody who gives it a status reads it, or did; left unfiled it would not seem to react.
-    const claim = kind.startsWith('unfiled') && !(book && 'hidden' in fields) && Object.values(fields).some(v => v !== null);
-    changes[k] = { ...fields, ...(action === 'finished' && !book && { fin: finishedAt(k) }), ...(claim && { ['by:' + me]: true }) };
+    const apart = kind.startsWith('apart');
+    if (apart && action === 'hide') { Object.assign(changes, readers(k, 'ignore')); continue; }   // only what is yours can be hidden
+    // Somebody who gives it a status reads it, or did; left where it is it would not seem to react.
+    if (apart && fields.status) Object.assign(changes, readers(k, 'mine'));
+    changes[k] = { ...changes[k], ...fields, ...(action === 'finished' && !book && { fin: finishedAt(k) }) };
   }
   return { changes, skipped };
 }

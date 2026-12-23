@@ -62,8 +62,9 @@ def editions(books, by, dead):
         else: yield sorted(g, key=lambda b: (b.get('bd', 'K') != 'K', b['a'] in dead))
 
 def readers_of(key, books, by, order):
-    """Who said they read it. A series also takes the readers of its books, from when those stood on their own."""
-    return by.get(key) or [p for p in order if any(p in by.get(b['a'], ()) for b in books)]
+    """Who said they read it, or one of its books: those may have been filed when they stood on their own."""
+    named = {p for k in (key, *(b['a'] for b in books)) for p in by.get(k, ())}
+    return [p for p in order if p in named]
 
 def read_through(s):
     """How far Amazon's read flags reach. Only believed up to the latest book held, or without a hole from book 1."""
@@ -140,7 +141,7 @@ def run(data):
 
     # The account has one limit for loans, so each page also gets those of books only somebody else reads.
     lent = {p: {'series': [], 'standalone': []} for p in order}
-    elsewhere = {p: {'series': [], 'standalone': []} for p in order}   # the rest of what only somebody else reads, for the search
+    elsewhere = {p: {'series': [], 'standalone': []} for p in order}   # the rest of what only somebody else reads
     others_of = lambda who: [p for p in order if who and p not in who]
 
     series = {p: [] for p in order}

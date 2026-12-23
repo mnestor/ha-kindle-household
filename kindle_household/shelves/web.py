@@ -5,7 +5,7 @@
   GET    /api/state/<reader>   -> {"overrides": {...}, "updatedAt": "..."}
   PATCH  /api/state/<reader>   <- {"changes": {series: {field: value or null}}} -> the new state; anything left out stays
   GET    /api/page/<reader>    -> the data of that page, after the pages were made again
-  GET    /api/elsewhere/<reader>  -> what only somebody else reads, for the search
+  GET    /api/elsewhere/<reader>  -> what only somebody else reads
   GET    /api/kindle           -> how the Kindle collections and the search for new books are doing (marks.kindle)
   PATCH  /api/kindle           <- {"want": "books"}   get new books now; 429 right after the last time
   PATCH  /api/kindle           <- {"return": asin, "sure": bool}   give a borrowed book back; 409 while another one is going
@@ -115,7 +115,7 @@ class Pages(Base):
                 ('GET', 'api/kindle'): self.going_on, ('PATCH', 'api/kindle'): self.kindle,
                 ('GET', 'api/settings'): lambda: settings.show(self.data, viewer, self.integration), ('PATCH', 'api/settings'): lambda: self.change_settings(viewer),
                 ('POST', 'api/database'): lambda: self.database(viewer),
-                ('GET', 'api/state'): lambda: self.marked(marks.state(self.data, self.reader(parts[2]))), ('PATCH', 'api/state'): lambda: self.mark(self.reader(parts[2])),
+                ('GET', 'api/state'): lambda: self.marked(marks.state(self.data, self.reader(parts[2]))), ('PATCH', 'api/state'): lambda: self.mark(viewer, self.reader(parts[2])),
                 ('GET', 'api/page'): lambda: self.made('pages', self.reader(parts[2])), ('GET', 'api/elsewhere'): lambda: self.made('elsewhere', self.reader(parts[2]))}
         of_one = parts[:2] in (['api', 'state'], ['api', 'page'], ['api', 'elsewhere'])
         does = work.get((method, '/'.join(parts[:2]))) if len(parts) == (3 if of_one else len(parts[:2])) else None
@@ -127,18 +127,21 @@ class Pages(Base):
 
     def made(self, table, person): return db.table(self.data, table).get(person) or {'series': [], 'standalone': []}
 
+    def own(self, viewer): return next((p['id'] for p in marks.people(self.data) if p['user'] == viewer['id']), None)
+
     def shelf(self, viewer, asked):
-        own = next((p['id'] for p in marks.people(self.data) if p['user'] == viewer['id']), None)
+        own = self.own(viewer)
         person = self.reader(asked) if asked else own
         page = person and pages.shelf_page(self.data, person, own)
         return page or self.settings_page(viewer)   # which says what is missing first
 
     def settings_page(self, viewer): return pages.fill('settings', 'Settings', doc=settings.show(self.data, viewer, self.integration))
 
-    def mark(self, person):
+    def mark(self, viewer, person):
         doc = self.body()
+        if person != self.own(viewer): raise Refused(403, 'Everybody changes their own shelf only.')
         if set(doc) - {'changes'}: raise ValueError('changes')
-        return self.marked(marks.change(self.data, person, doc.get('changes', {})))
+        return self.marked(marks.change(self.data, person, doc.get('changes', {}), themselves=True))
 
     def marked(self, state): return {k: state[k] for k in ('overrides', 'updatedAt')}   # not the settings: an email address is for Settings
 

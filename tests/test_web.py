@@ -30,6 +30,16 @@ class Web(Case):
 
 
 class Api(Web):
+    def setUp(self): super().setUp(); marks.set_person(self.data, 'ann', user='u-ann'); marks.set_person(self.data, 'ben', user='u-ben')
+
+    def test_everybody_changes_their_own_shelf_only(self):
+        self.assertEqual(self.call('PATCH', '/api/state/ben', {'changes': {'A1': {'status': 'dropped'}}})[0], 403)   # not even who manages Home Assistant
+        self.assertEqual(self.call('PATCH', '/api/state/ann', {'changes': {'A1': {'by:ben': True}}})[0], 400)
+        self.assertEqual(self.call('PATCH', '/api/state/ann', {'changes': {'A1': {'by:ben': None}}})[0], 400)
+        self.assertEqual(marks.readers(self.data), {})
+        for who, id in ((ANN, 'ann'), (BEN, 'ben')): self.assertEqual(self.call('PATCH', f'/api/state/{id}', {'changes': {'A1': {f'by:{id}': True}}}, who)[0], 200)
+        self.assertEqual((marks.readers(self.data), self.call('GET', '/api/state/ben')[0]), ({'A1': ['ann', 'ben']}, 200))
+
     def test_patch_then_get(self):
         code, doc = self.call('PATCH', '/api/state/ann', {'changes': {'A1': {'status': 'dropped'}}})
         self.assertEqual((code, doc['overrides']), (200, {'A1': {'status': 'dropped'}}))

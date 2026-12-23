@@ -79,6 +79,7 @@ class Show(Case):
     def test_a_shelf_opens_before_it_has_books_once_somebody_connected(self):
         self.assertIsNone(pages.shelf_page(self.data, 'ann', 'ann')); accounts.note(self.data, 'ann', True)
         html = pages.shelf_page(self.data, 'ann', 'ann'); self.assertIn('"standalone":[]', html); self.assertIn('"stage":"library"', html)
+        self.assertIn('"hardcover":false', html); db.write(self.data, 'hardcover', {'set': True}); self.assertIn('"hardcover":true', pages.shelf_page(self.data, 'ann', 'ann'))
         self.assertIn('"owner":"ben"', pages.shelf_page(self.data, 'ben', 'ben'))   # the books come from the first account
 
     def test_a_shelf_from_an_older_copy_opens_too(self):

@@ -75,3 +75,12 @@ test('nothing changed, nothing sent', async () => {
   const s = server(), m = page('ann', s, storage()); await m.sync(); await m.save();
   assert.deepEqual(s.sent, []);
 });
+
+test('nothing about another reader is ever sent, not even left over from an older version', async () => {
+  const s = server(), st = storage(); s.docs.ann.overrides = { A1: { 'by:ben': true } };
+  let m = page('ann', s, st); await m.sync(); s.up = false;
+  m.overrides.A2 = { 'by:ben': true, 'by:ann': true }; delete m.overrides.A1; await assert.rejects(m.save());
+  s.up = true; m = page('ann', s, st); await m.sync();
+  assert.deepEqual(s.sent, [{ changes: { A2: { 'by:ann': true } } }]);
+  assert.deepEqual(m.overrides, { A1: { 'by:ben': true }, A2: { 'by:ann': true } });
+});

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.0
+
+- Everybody sorts for themselves only. You take a series or book as **Mine**, or you **Ignore** it. The buttons *(other reader)'s* and *Both of us* are gone.
+- New: **Ignored**, for what you do not read. It is in none of your Kindle collections, and the other reader sees no difference.
+- *To sort* in the menu has two lists: **Nobody's yet** (it was called *Unfiled*) and **Undecided**, which is what somebody else reads and you have not answered yet.
+- On the cards, a swipe to the right is *Mine* and to the left is *Ignore*, for every reader. **Before, a direction stood for a person**, so tell the other reader. Looking through your own books, a swipe to the left does nothing; the button does.
+- The other reader's shelf can be looked at but not changed. **Mine too** puts something from it on your own.
+- *Not mine* on something of yours puts it under *Ignored*. What was hidden without being on anybody's shelf is there too.
+- The shelves are chosen from a list at the top of the menu.
+- *Settings* says how to get suggestions from Hardcover, whether a token is set and when it last answered. *You might like* no longer promises suggestions when there is no token. The documentation explains how they are chosen and what Hardcover gets to see.
+- *Settings* and the documentation link to the pages at Amazon for books, collections, devices, Kindle Unlimited and the family.
+- With one reader the page works. Until now it stopped with an error, so changes were not shown.
+- Keys: `m` is mine and `i` is ignore. The letters of the readers, `b` and `u` are gone.
+- A reader who was added by name needs a Home Assistant login, chosen in *Settings*, before their shelf can be changed.
+
 ## 0.4.0
 
 - With a Hardcover token, single books get a genre, and so do series Amazon has none for. They come with the next weekly sync. A genre you typed yourself, and Amazon's, stay.

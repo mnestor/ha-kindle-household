@@ -93,7 +93,7 @@
   .menu-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 0 10px 10px; }
   .menu-top h2 { flex: 1; margin: 0; font-family: var(--font-display); font-size: 19px; line-height: 1.2; }
   .theirs .menu-top { padding: 10px; margin-bottom: 6px; border-radius: var(--radius); background: var(--amber-soft); }
-  .menu .places { flex-basis: 100%; margin: 0; }
+  .menu .places { flex-basis: 100%; }
   .menu .places:empty { display: none; }
   .menu-group { margin-top: 14px; }
   .menu-group:first-child { margin-top: 0; }
@@ -120,9 +120,7 @@
   .whose { padding: 4px 9px; border-radius: 999px; background: var(--amber-soft); color: var(--ink); font-size: 13px; font-weight: 700; white-space: nowrap; }
   .find { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
   .find[hidden], .toolbar [hidden] { display: none !important; }   /* whatever a width says about them */
-  .places { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 6px 0 2px; font-size: 15px; }
-  .places a { padding: 4px 0; color: var(--accent); text-decoration: none; border-bottom: 2px solid transparent; }
-  .places a:hover { text-decoration: underline; } .places [aria-current] { color: var(--ink); font-weight: 700; border-color: var(--accent); } .places .bad { color: var(--amber); font-weight: 700; }
+  .places select { width: 100%; min-height: 36px; padding: 6px 8px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); font-weight: 700; text-overflow: ellipsis; }
   .notice { margin: 0 0 12px; padding: 10px 14px; border-radius: var(--radius); background: var(--amber-soft); color: var(--ink); } .notice a { color: inherit; }
   .search { position: relative; flex: 1 1 240px; max-width: 480px; }
   .search input {
@@ -326,10 +324,11 @@
   .sorter-rail button { min-height: 54px; padding: 4px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; border-radius: 10px; background: none; color: var(--ink-2); font-size: 12px; cursor: pointer; }
   .sorter-rail button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
   .sorter-rail button:hover { background: var(--surface-2); }
+  .sorter-rail [hidden] { display: none; }
   .sorter-rail button:disabled { opacity: .4; cursor: not-allowed; }
   .sorter-rail svg { width: 24px; height: 24px; }
   .sorter-said { margin: 0; min-height: 20px; font-size: 14px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .sorter-do { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .sorter-do { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .sorter-do .btn { min-height: 52px; font-size: 16px; font-weight: 700; }
   #sorter.done .sorter-rail, #sorter.done .sorter-do { visibility: hidden; }
   .sort-end { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
@@ -463,7 +462,7 @@
     a.btn { display: inline-flex; align-items: center; }
     .toolbar select, .controls select, .controls input[type], .dock select, .dock input, .search input { min-height: 44px; font-size: 16px; }
     .view { min-height: 44px; }
-    .places a { min-height: 44px; display: inline-flex; align-items: center; }
+    .places select { min-height: 44px; font-size: 16px; }
     .lookups a { padding: 12px 6px; }
     .strip.pick .cell { width: 44px; height: 44px; font-size: 14px; }
     .hit { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -6px 0 -6px -8px; }

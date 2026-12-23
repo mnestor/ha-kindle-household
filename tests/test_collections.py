@@ -83,6 +83,11 @@ class Collections(Base):
             'a1': ['Ann', 'Ben paused'], 'a2': ['Ann', 'Ben paused'], 'd1': ['Ann dropped', 'Ben'], 'p1': ['Ann paused'],
             'f1': ['Ann'], 'h1': ['Ann hidden'], 's1': ['Ben dropped'], 'solo': ['Ann dropped']})
 
+    def test_an_ignored_book_is_in_no_collection_and_leaves_the_one_it_was_in(self):
+        self.shelves(shelf([('A', ['a1']), ('B', ['b1']), ('NEW', ['n1'])], ['solo']), shelf([('A', ['a1']), ('NEW', ['n1'])], ['solo']))
+        self.mark('ann', A={'ignored': True, **readers('ben')}, B={'ignored': True}, solo={'hidden': True})
+        self.assertEqual(kc.places(self.data), {'a1': {'Ben'}, 'b1': set(), 'solo': set()})   # n1: nobody said anything, so it is left alone
+
     def test_a_returned_book_goes_back_into_its_main_collection(self):
         # Amazon takes a returned book out of every collection (seen 2026-12-23).
         self.one_series('a1', 'a2', 'old'); amazon = Amazon(['a1', 'a2'], gone=['old'])
@@ -97,8 +102,7 @@ class Collections(Base):
         self.run_it(amazon, '--weekly'); self.assertEqual(amazon.by_name(), {'Ann': [], 'Ann dropped': ['a1']})
 
     def test_an_owner_taken_from_a_book_counts_for_its_series(self):
-        doc = shelf([('A', ['a1', 'a2'])]); doc['series'][0]['by'] = ['ann']
-        self.shelves(doc)
+        self.shelves(shelf([('A', ['a1', 'a2'])])); self.mark('ann', a2=readers('ann'))
         self.assertEqual(kc.places(self.data), {'a1': {'Ann'}, 'a2': {'Ann'}})
 
     def test_without_apply_nothing_is_sent_or_kept(self):

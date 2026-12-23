@@ -143,4 +143,6 @@ def run(data, limit=200, ask_amazon=True):
     if ask_amazon: synopsis.from_amazon(data, wanted(data), limit)
     if signed_in and not problems: try_hardcover(dead_links)   # after Amazon, which finds the dead ones
     if problems: note.write_text(''.join(problems))
-    elif signed_in: note.unlink(missing_ok=True)
+    elif signed_in:
+        note.unlink(missing_ok=True)
+        db.write(data, 'hardcover', {'set': True, 'at': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')})

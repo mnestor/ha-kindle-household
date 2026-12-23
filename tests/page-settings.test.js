@@ -53,6 +53,17 @@ test('one reader can have several devices, each shown with what is on it', () =>
   assert.match(html, /K&lt;1[^]*12 books, such as “One &amp; Two” and “Three”/); assert.match(html, /1 book: “Four”[^]*value="Phone"/); assert.match(html, /no books now/);
   assert.equal(page().devices, ''); assert.equal(page({ devices, you: { admin: false } }).devices, ''); assert.doesNotMatch(page({ devices }).readers, /Their Kindle/);
 });
+test('Hardcover: how to get a token when there is none, and never the token', () => {
+  const none = page({ hardcover: { set: false } }).hardcover, set = page({ hardcover: { set: true, at: '2026-12-23T08:20:00+00:00' } }).hardcover;
+  assert.match(none, /hardcover\.app\/account\/api/); assert.match(none, /Configuration/); assert.doesNotMatch(none, /<input/);
+  assert.match(set, /Dec 23/); assert.doesNotMatch(set, /account\/api/); assert.match(page({ hardcover: { set: true } }).hardcover, /next weekly sync/);
+  assert.equal(page({ hardcover: { set: false }, you: { admin: false } }).hardcover, '');
+});
+test('the pages at Amazon are there for everybody, once there is a reader', () => {
+  const html = page({ you: { admin: false } }).amazon, links = html.match(/<a [^>]*>/g);
+  assert.ok(links.length >= 5); for (const a of links) assert.match(a, /href="https:\/\/www\.amazon\.com\/[^"]+" target="_blank" rel="noopener"/);
+  assert.equal(page({ readers: [] }).amazon, '');
+});
 test('it says when the library is read', () => {
   assert.match(page({ times: { weekly: [2, 8, 0], keepalive: [null, 6, 5], 'mail-releases': [null, 7, 30] } }).times, /Wednesday at 8:00[^]*6:05[^]*7:30/); assert.equal(page().times, '');
 });

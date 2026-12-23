@@ -12,7 +12,7 @@ __MENU__
     <div class="now"><h1>Settings</h1></div>
   </div>
   <p class="bad" id="problem" role="alert" hidden></p>
-  <div id="intro"></div><div id="trouble"></div><div id="readers"></div><div id="accounts"></div><div id="devices"></div><div id="emails"></div><div id="collections"></div><div id="times"></div><div id="mail"></div><div id="more"></div>
+  <div id="intro"></div><div id="trouble"></div><div id="readers"></div><div id="accounts"></div><div id="devices"></div><div id="emails"></div><div id="collections"></div><div id="hardcover"></div><div id="amazon"></div><div id="times"></div><div id="mail"></div><div id="more"></div>
 </main>
 </div>
 <script type="application/json" id="settings-data">__DATA__</script>
@@ -24,7 +24,7 @@ __PAGE_KEYS__
 (function () {
   const $ = (s, el) => (el || document).querySelector(s), $$ = (s, el) => [...(el || document).querySelectorAll(s)];
   let doc = JSON.parse($('#settings-data').textContent), timer = null;
-  const drawn = {}, sideMenu = menuDrawer(() => $('#places [aria-current]') || $('#to-settings'));
+  const drawn = {}, sideMenu = menuDrawer(() => $('#to-settings'));
 
   // A part somebody is typing in stays as it is until it is saved.
   const typedIn = el => $$('input, select', el).some(i => i.type === 'file' ? i.files.length : ['checkbox', 'radio'].includes(i.type) ? i.checked !== i.defaultChecked : i.matches('input') && i.value !== i.defaultValue);
@@ -50,7 +50,7 @@ __PAGE_KEYS__
     $('.shell').classList.toggle('theirs', !bare && !!me && at !== me);
     if (bare) { $('#places').innerHTML = ''; return; }
     const link = more => shelfLink({ shelf: at.id, viewer, ...more }), kept = keptMenu(localStorage, at.id);
-    const html = { places: placesHtml(readers, { shelf: at.id, viewer }, escHtml), views: menuHtml(menuGroups({ me: at.id, second: readers[1], other: mate && mate.name }), escHtml, view => link({ view })) };
+    const html = { places: placesHtml(readers, { shelf: at.id, viewer }, escHtml), views: menuHtml(menuGroups({ me: at.id, second: readers[1], other: mate && mate.name, looking: at.id !== viewer }), escHtml, view => link({ view })) };
     for (const [id, now] of Object.entries(html)) if (drawn[id] !== now) $('#' + id).innerHTML = drawn[id] = now;   // keeps the focus on a link
     $$('#views .n').forEach(n => { n.textContent = kept.n[n.id.slice(2)] || ''; n.classList.toggle('none', n.textContent === '0'); });
     $('#stats').hidden = !kept.series;
@@ -94,7 +94,7 @@ __PAGE_KEYS__
 
   document.addEventListener('keydown', e => {
     if (sideMenu.key(e)) return;
-    const does = keyAction(e, { typing: e.target.matches('input, select, textarea'), letters: {} });
+    const does = keyAction(e, { typing: e.target.matches('input, select, textarea') });
     if (does && does.help && !$('#keys-open').hidden) { e.preventDefault(); $('#keys-open').click(); }
   });
   document.addEventListener('click', e => {
@@ -108,7 +108,8 @@ __PAGE_KEYS__
   });
   document.addEventListener('change', e => {
     const el = e.target;
-    if ('shared' in el.dataset) change({ shared: el.value === 'shared' }, el, 'accounts').then(ok => { if (!ok) $$('[data-shared]').forEach(r => { r.checked = r.defaultChecked; }); });
+    if (el.id === 'shelf-pick') openShelf(el);
+    else if ('shared' in el.dataset) change({ shared: el.value === 'shared' }, el, 'accounts').then(ok => { if (!ok) $$('[data-shared]').forEach(r => { r.checked = r.defaultChecked; }); });
     else if (el.id === 'f-user') { const name = $('#f-name', el.form), known = doc.users.find(u => u.id === el.value); if (!name.value || doc.users.some(u => u.name === name.value)) name.value = known ? known.name : ''; }
     else if (el.dataset.switch) change({ [el.dataset.switch]: el.checked }, el, 'collections').then(ok => { if (!ok) el.checked = !el.checked; });
     else if (el.dataset.device) change({ device: { id: el.dataset.device, [el.dataset.sets]: el.dataset.sets === 'name' ? el.value : el.value || null } }, el, 'devices');

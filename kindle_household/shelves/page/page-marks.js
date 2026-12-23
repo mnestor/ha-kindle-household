@@ -1,5 +1,6 @@
 // A shelf page's marks: what the server has, plus changes not sent yet. Both are kept in the browser,
-// so changes made without a connection go out on the next visit.
+// so changes made without a connection go out on the next visit. Who else reads something is only ever read from here:
+// the server refuses it, and with it everything sent along.
 // pages.py puts this file into the page; tests/page-marks.test.js runs it in node.
 function createMarks({ shelf, storage, send }) {
   const KEY = 'shelves-marks-v3:' + shelf;   // per shelf: one shared key once copied marks between the two
@@ -40,7 +41,8 @@ function createMarks({ shelf, storage, send }) {
   }
   // One request at a time, so an older answer cannot land on top of a newer one.
   function next(work) { const p = queue.then(work); queue = p.catch(() => {}); return p; }
-  const pending = () => diff(base, overrides);
+  const others = f => f.startsWith('by:') && f !== 'by:' + shelf;
+  const pending = () => Object.fromEntries(Object.entries(diff(base, overrides)).map(([k, fields]) => [k, Object.fromEntries(Object.entries(fields).filter(([f]) => !others(f)))]).filter(([, fields]) => Object.keys(fields).length));
   const body = () => { const changes = pending(); return Object.keys(changes).length ? { changes } : null; };
 
   return {

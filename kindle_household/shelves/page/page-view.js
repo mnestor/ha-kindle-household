@@ -1,6 +1,7 @@
 // What a series' row says: Amazon's data together with the reader's marks. counts.py works out the same kinds for
 // Home Assistant; tests/test_counts.py holds the two against each other.
 // pages.py puts this file into the page.
+const placeOfMine = typeof standing !== 'undefined' ? standing : require('./page-readers.js').standing, notMineText = typeof APART !== 'undefined' ? APART : require('./page-items.js').APART;
 const sinceFinished = typeof newSince !== 'undefined' ? newSince : require('./page-finished.js').newSince;
 function seriesView(s, { mark: o, own, me, other, shortDate, fmtDate }) {
   const n = s.n || null;
@@ -12,8 +13,7 @@ function seriesView(s, { mark: o, own, me, other, shortDate, fmtDate }) {
   let cur = base;                                                             // hand-ticked books extend the run
   for (let probe = (cur == null ? 0 : cur) + 1; marks.has(probe); probe++) cur = probe;
   const status = o.status || 'auto';
-  const notMine = !!own && own !== 'both' && own !== me;
-  const unfiled = !own && !o.hidden;   // hiding is an answer too
+  const at = placeOfMine(own, me, o);
   let kind, pillText, pillClass;
   const waits = s.st === 'wait';   // Amazon was not asked about this series yet: nothing is known about what comes next
   // Which book is next for the reader?
@@ -31,8 +31,7 @@ function seriesView(s, { mark: o, own, me, other, shortDate, fmtDate }) {
   if (readThrough != null && n && !waits) { for (let i = readThrough + 1; i <= n; i++) { if (!pre[String(i)]) { nextOutR = i; break; } } }
 
   const back = status === 'finished' ? sinceFinished(s, o.fin) : null;
-  if (unfiled) { kind = 'unfiled'; pillText = 'Unfiled'; pillClass = 'other'; }
-  else if (notMine) { kind = 'notmine'; pillText = other + '’s'; pillClass = 'other'; }
+  if (at.apart) { kind = at.apart; pillText = notMineText[kind] || other + '’s'; pillClass = 'other'; }
   else if (o.hidden) { kind = 'hidden'; pillText = 'Hidden'; pillClass = 'plain'; }
   else if (status === 'dropped') { kind = 'dropped'; pillText = 'Dropped'; pillClass = 'plain'; }
   else if (status === 'paused') { kind = 'paused'; pillText = 'Paused'; pillClass = 'plain'; }
@@ -66,6 +65,6 @@ function seriesView(s, { mark: o, own, me, other, shortDate, fmtDate }) {
   if (alsoRead.length) parts.push(`<span class="dim">also read ${alsoRead.join(', ')}</span>`);
   if (s.gaps && s.gaps.length) parts.push(`<span class="dim">missing ${s.gaps.length === 1 ? 'book' : 'books'} ${s.gaps.slice(0, 6).join(', ')}${s.gaps.length > 6 ? '…' : ''}</span>`);
   const where = parts.join(' · ');
-  return { kind, pillText, pillClass, back, where, readThrough, manual, fromMarks, marks, asins, alsoRead, own, notMine, unfiled, nextForReader, nextOut, nextOutR, coming, pre, n, hi, hidden: !!o.hidden, note: o.note || '' };
+  return { ...at, kind, pillText, pillClass, back, where, readThrough, manual, fromMarks, marks, asins, alsoRead, nextForReader, nextOut, nextOutR, coming, pre, n, hi, hidden: !!o.hidden, note: o.note || '' };
 }
 if (typeof module !== 'undefined') module.exports = { seriesView };

@@ -1,7 +1,7 @@
 """Synopses and recommendations, against a stand-in for Hardcover and for the Amazon pages."""
 from unittest import mock
 from files import Case, readers
-from shelves import amazon, covers, enrich, hardcover, marks, synopsis
+from shelves import amazon, covers, db, enrich, hardcover, marks, synopsis
 
 PAGE = '''<html><title>A Book</title><div id="bookDescription_feature_div" class="celwidget" data-csa-c-asin="">
  <div data-a-expander-name="book_description_expander" class="a-row a-expander-container"><div aria-expanded="false" class="a-expander-content a-expander-partial-collapse-content">
@@ -221,13 +221,15 @@ class Main(Case):
         ask = mock.Mock(); amazon = self.run_main(ask, token=False)
         ask.assert_not_called(); amazon.assert_called_once()
         self.assertFalse((self.data / hardcover.BROKEN).exists())
+        self.assertIsNone(db.read(self.data, 'hardcover'))
 
     def test_a_refused_token_leaves_a_note_without_the_token_and_amazon_still_runs(self):
         amazon = self.run_main(mock.Mock(side_effect=hardcover.Refused('401 invalid_token')))
         amazon.assert_called_once()
-        self.assertIn('401', (self.data / hardcover.BROKEN).read_text())
+        self.assertIn('401', (self.data / hardcover.BROKEN).read_text()); self.assertIsNone(db.read(self.data, 'hardcover'))
 
     def test_the_note_goes_once_it_works_again(self):
         (self.data / hardcover.BROKEN).write_text('old')
         self.run_main(Fake([book(1, 'One')], {'A1': 1}))
         self.assertFalse((self.data / hardcover.BROKEN).exists())
+        self.assertTrue(db.read(self.data, 'hardcover')['at'])   # Settings says when it last worked

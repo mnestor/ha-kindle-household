@@ -1,18 +1,20 @@
+const stands = typeof standing !== 'undefined' ? standing : require('./page-readers.js').standing;
 // What a single book's row says, which filters show it, and what one changed field means as marks.
 // Series and single books are the same kind of row. pages.py puts this file into the page;
 // tests/page-items.test.js runs it in node.
 
+const APART = { unfiled: 'Nobody’s yet', ignored: 'Ignored' };   // undecided: whose it is says more
+
 // mark: the book's own marks; own: whose it is; read: ticked, or flagged by Amazon.
 function bookView(b, { mark, own, read, me, other }) {
-  const hidden = !!mark.hidden, unfiled = !own && !hidden, notMine = !!own && own !== 'both' && own !== me;
-  const [kind, pillText, pillClass] = unfiled ? ['unfiled', 'Unfiled', 'other']
-    : notMine ? ['notmine', other + '’s', 'other']
+  const hidden = !!mark.hidden, at = stands(own, me, mark);
+  const [kind, pillText, pillClass] = at.apart ? [at.apart, APART[at.apart] || other + '’s', 'other']
     : hidden ? ['hidden', 'Hidden', 'plain']
     : mark.status === 'dropped' ? ['dropped', 'Dropped', 'plain']
     : mark.status === 'finished' ? ['finished', 'Finished', 'done']
     : b.st === 'A' ? ['borrow', 'Borrowed now', 'borrow']
     : read ? ['book', 'Read', 'caught'] : ['book', 'Single book', 'plain'];
-  return { kind, pillText, pillClass, own, notMine, unfiled, hidden, read, note: mark.note || '', pre: {} };
+  return { ...at, kind, pillText, pillClass, hidden, read, note: mark.note || '', pre: {} };
 }
 
 // The filters. 'all' is the one called Reading: what is theirs and not put away. Searching from there covers everything.
@@ -24,9 +26,8 @@ function isShown(v, { filter, q, genre, narrow }, { text, itsGenre, had, under }
   if (t && !text.toLowerCase().includes(t)) return false;
   if (genre && itsGenre !== genre) return false;
   if (filter === 'all' && t) return true;
-  if (filter === 'unfiled') return v.unfiled && (!narrow || (narrow === 'yes') === !!had);
-  if (v.unfiled) return false;
-  if (v.notMine) return false;
+  if (v.apart) return filter === v.apart && (filter !== 'unfiled' || !narrow || (narrow === 'yes') === !!had);
+  if (['unfiled', 'undecided', 'ignored'].includes(filter)) return false;
   if (filter === 'hidden') return v.hidden;
   if (v.hidden) return false;
   if (AWAY.includes(v.kind)) {
@@ -68,7 +69,7 @@ const stopText = ({ b, c }) => [b != null && `Book ${b}`, /^\d+$/.test(c) ? `cha
 
 // One field of an opened row, as marks. genre: what Amazon says; fin: how far a series is now, null for a book;
 // stop: where they stopped as marked so far; reading: the book of a series a chapter must be in, if nobody says.
-function fieldChange(name, value, { unfiled, me, genre, fin, stop, reading, today }) {
+function fieldChange(name, value, { apart, me, genre, fin, stop, reading, today }) {
   const text = value.trim() || null;
   if (name === 'on') return { on: text === null ? null : Math.max(0, Math.floor(Number(text))) };
   if (name === 'stopb' || name === 'stopc') {
@@ -79,8 +80,8 @@ function fieldChange(name, value, { unfiled, me, genre, fin, stop, reading, toda
   if (name === 'genre') return { genre: text === genre ? null : text };
   if (name !== 'status') return { [name]: text };
   const status = text === 'auto' ? null : text;
-  // Left unfiled, its status would count for nobody.
-  return { status, ...(status === 'finished' && fin && { fin }), ...(status && unfiled && { ['by:' + me]: true }) };
+  // Left where it is, its status would count for nobody.
+  return { status, ...(status === 'finished' && fin && { fin }), ...(status && apart && { ['by:' + me]: true }) };
 }
 
 // "I read this one" for a numbered book: print, another app, borrowed. flagged: Amazon's own "read through".
@@ -94,4 +95,4 @@ function tickNumber({ on, rd }, num, flagged) {
   } else set.add(num);
   return { on: through, rd: set.size ? [...set].sort((a, b) => a - b) : null };
 }
-if (typeof module !== 'undefined') module.exports = { bookView, bookMatches, seriesMatches, stripText, fieldChange, tickNumber, stopText, progress, missingOf };
+if (typeof module !== 'undefined') module.exports = { APART, bookView, bookMatches, seriesMatches, stripText, fieldChange, tickNumber, stopText, progress, missingOf };

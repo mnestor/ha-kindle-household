@@ -21,9 +21,13 @@ def new_since(s, fin):
     (out, known), (was_out, was_known) = finished_at(s), fin or [s.get('hi') or 0] * 2
     return 'next' if out > was_out else 'caught' if known > was_known else None
 
+def apart(mark, who, me):
+    """What it is to somebody who does not read it, or None. The same as standing() in page-readers.js."""
+    if me in who: return None
+    return 'ignored' if mark.get('ignored') or mark.get('hidden') else 'undecided' if who else 'unfiled'
+
 def series_kind(s, mark, who, me):
-    if not who and not mark.get('hidden'): return 'unfiled'
-    if who and me not in who: return 'notmine'
+    if away := apart(mark, who, me): return away
     if mark.get('hidden'): return 'hidden'
     status = mark.get('status')
     if status in ('dropped', 'paused'): return status
@@ -40,8 +44,7 @@ def series_kind(s, mark, who, me):
     return {'caught': 'caught', 'unknown': 'unknown', 'wait': 'unknown'}.get(s.get('st'), 'unnum')
 
 def book_kind(b, mark, who, me):
-    if not who and not mark.get('hidden'): return 'unfiled'
-    if who and me not in who: return 'notmine'
+    if away := apart(mark, who, me): return away
     if mark.get('hidden'): return 'hidden'
     if mark.get('status') in ('dropped', 'finished'): return mark['status']
     return 'borrow' if b.get('st') == 'A' else 'book'
@@ -52,7 +55,7 @@ def _reader(data, person, doc, readers, order, today):
     rows = [(series_kind(s, marked.get(s['k']) or {}, shelf.readers_of(s['k'], s['books'], readers, order), person), s, s['books'], marked.get(s['k']) or {}) for s in doc['series']]
     rows += [(book_kind(b, marked.get(b['a']) or {}, shelf.readers_of(b['a'], [b, *({'a': a} for a in b.get('also', []))], readers, order), person), None, [b], marked.get(b['a']) or {})
              for b in doc['standalone'] if b['a'] not in placed]
-    mine = [r for r in rows if r[0] not in ('unfiled', 'notmine', 'hidden')]
+    mine = [r for r in rows if r[0] not in ('unfiled', 'undecided', 'ignored', 'hidden')]
     kinds = [k for k, *_ in mine]
     since = (today - LATELY).isoformat()
     reading = [b['t'] for k, _, books, _ in mine if k not in AWAY for b in books if b.get('at', {}).get('d', '') >= since]

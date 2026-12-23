@@ -9,7 +9,8 @@ test('a single book has a state like a series', () => {
   const kind = (more, book) => see(book, more).kind;
   assert.equal(kind({}), 'book');
   assert.equal(kind({ own: '' }), 'unfiled');
-  assert.equal(kind({ own: 'ben' }), 'notmine');
+  assert.equal(kind({ own: 'ben' }), 'undecided');
+  assert.deepEqual([kind({ own: '', mark: { ignored: true } }), kind({ own: 'ben', mark: { ignored: true } })], ['ignored', 'ignored']);
   assert.equal(kind({ own: 'both' }), 'book');
   assert.equal(kind({}, { st: 'A' }), 'borrow');
   assert.equal(kind({ mark: { status: 'finished' } }, { st: 'A' }), 'finished');
@@ -26,6 +27,10 @@ test('single books are found under the same filters as series', () => {
   assert.equal(shown('all', { own: '' }), false);
   assert.equal(shown('unfiled', { own: '' }), true);
   assert.equal(shown('unfiled', { own: '' }, { narrow: 'no' }, { sd: 1 }), false);
+  const views = more => ['all', 'unfiled', 'undecided', 'ignored', 'hidden', 'single', 'shared'].filter(f => shown(f, more));
+  assert.deepEqual([views({ own: 'ben' }), views({ own: 'ben', mark: { ignored: true } }), views({ own: '', mark: { ignored: true } })], [['undecided'], ['ignored'], ['ignored']]);
+  assert.deepEqual(views({ own: 'both', mark: { status: 'dropped' } }), []);
+  assert.equal(shown('all', { own: 'ben', mark: { ignored: true } }, { q: 'book' }), true);
   assert.equal(shown('single', { own: 'ben' }), false);
   assert.equal(shown('shared', { own: 'both' }), true);
   assert.equal(shown('hidden', { mark: { hidden: true } }), true);
@@ -49,17 +54,16 @@ test('a missing book is one below the latest that nobody said was read elsewhere
 test('what a series is shown under', () => {
   const s = { t: 'A Series', au: 'An Author', books: [{ t: 'First Volume' }], active: 1, onk: 1, others: 1, coming: { num: 3 }, have: 1, hi: 1, n: 3 };
   const shown = (filter, kind, extra, more) => seriesMatches(s, { kind, coming: s.coming, ...more }, { filter, q: '', genre: '', narrow: '', itsGenre: 'LitRPG', ...extra });
-  const under = (kind, more) => ['all', 'borrow', 'next', 'caught', 'started', 'soon', 'gaps', 'kindle', 'shared', 'single', 'recs', 'finished', 'paused', 'dropped', 'hidden', 'unfiled'].filter(f => shown(f, kind, {}, more));
+  const under = (kind, more) => ['all', 'borrow', 'next', 'caught', 'started', 'soon', 'gaps', 'kindle', 'shared', 'single', 'recs', 'finished', 'paused', 'dropped', 'hidden', 'unfiled', 'undecided', 'ignored'].filter(f => shown(f, kind, {}, more));
   assert.deepEqual(under('next'), ['all', 'next', 'started', 'soon', 'kindle', 'shared']);
   // Put away, but a paused one that is still on a Kindle has to go back some day.
   assert.deepEqual(under('paused'), ['kindle', 'paused']);
   assert.deepEqual(under('dropped'), ['dropped']);
   assert.deepEqual(under('finished'), ['finished']);
   assert.deepEqual(under('hidden', { hidden: true }), ['hidden']);
-  assert.deepEqual(under('notmine', { notMine: true }), []);   // it moves to the other shelf by itself
-  assert.deepEqual(under('unfiled', { unfiled: true }), ['unfiled']);
+  for (const apart of ['undecided', 'unfiled', 'ignored']) assert.deepEqual(under(apart, { apart }), [apart]);
   // Searching from the first filter finds it wherever it is, by a book's title too.
-  for (const more of [{ hidden: true }, { notMine: true }, { unfiled: true }, {}]) assert.equal(shown('all', 'dropped', { q: ' first vol ' }, more), true);
+  for (const more of [{ hidden: true }, { apart: 'undecided' }, { apart: 'unfiled' }, {}]) assert.equal(shown('all', 'dropped', { q: ' first vol ' }, more), true);
   assert.equal(shown('all', 'next', { q: 'nothing' }), false);
   assert.equal(shown('caught', 'next', { q: 'series' }), false);
   assert.deepEqual([shown('all', 'next', { genre: 'LitRPG' }), shown('all', 'next', { genre: 'DIY', q: 'series' })], [true, false]);
@@ -68,7 +72,7 @@ test('the number strip in words', () => {
   assert.equal(stripText([['have', 1], ['have', 2], ['borrowed now', 3], ['next', 4]]), 'Books: have 1, 2; borrowed now 3; next 4');
 });
 test('changing one field changes nothing else', () => {
-  const at = { unfiled: false, me: 'ann', genre: 'LitRPG', fin: [2, 3] };
+  const at = { apart: '', me: 'ann', genre: 'LitRPG', fin: [2, 3] };
   assert.deepEqual(fieldChange('note', ' lent ', at), { note: 'lent' });
   assert.deepEqual(fieldChange('note', ' ', at), { note: null });
   assert.deepEqual(fieldChange('on', '4', at), { on: 4 });
@@ -80,7 +84,7 @@ test('changing one field changes nothing else', () => {
   assert.deepEqual(fieldChange('status', 'finished', { ...at, fin: null }), { status: 'finished' });   // a single book
 });
 test('where I stopped: book and chapter are kept together, with the day', () => {
-  const at = { unfiled: false, me: 'ann', genre: '', fin: null, stop: null, reading: 3, today: '2026-12-21' };
+  const at = { apart: '', me: 'ann', genre: '', fin: null, stop: null, reading: 3, today: '2026-12-21' };
   assert.deepEqual(fieldChange('stopc', ' 12 ', at), { stop: { b: 3, c: '12', d: '2026-12-21' } });   // the book it must be
   assert.deepEqual(fieldChange('stopc', '12', { ...at, reading: null }), { stop: { b: null, c: '12', d: '2026-12-21' } });   // a single book
   assert.deepEqual(fieldChange('stopb', '4', at), { stop: { b: 4, c: '', d: '2026-12-21' } });
@@ -96,8 +100,8 @@ test('where I stopped, in words', () => {
   assert.equal(stopText({ b: 3, c: 'Epilogue' }), 'Book 3, Epilogue');
   assert.equal(stopText({ b: 3, c: '40%' }), 'Book 3, 40%');
 });
-test('a status on something unfiled files it as mine, a note does not', () => {
-  const at = { unfiled: true, me: 'ann', genre: '', fin: null };
+test('a status on something that is not mine files it as mine, a note does not', () => {
+  const at = { apart: 'undecided', me: 'ann', genre: '', fin: null };
   assert.deepEqual(fieldChange('status', 'dropped', at), { status: 'dropped', 'by:ann': true });
   assert.deepEqual(fieldChange('status', 'auto', at), { status: null });
   assert.deepEqual(fieldChange('note', 'x', at), { note: 'x' });

@@ -2,7 +2,7 @@
 
 Manage the Kindle library you share at home.
 
-- **Whose is it?** Each reader has their own shelf. New books wait until somebody says who reads them.
+- **Whose is it?** Each reader has their own shelf. You take what is yours and ignore the rest; new books wait until somebody takes them.
 - **What comes next?** Every series shows what you have, which book is next, and whether it is out.
 - **Not now, or never again.** Pause a series to stop its emails and still see new books when you look. Drop the ones you did not like.
 - **Kindle collections** that follow your shelves, if you want them.

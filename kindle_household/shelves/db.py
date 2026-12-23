@@ -11,7 +11,7 @@ NAME = 'shelves.db'
 VERSION = 3
 DOCUMENTS = {'library', 'devices', 'series', 'series_books', 'series_weekly', 'genre_reps', 'shared_series', 'device_names', 'amazon_names', 'recommendations',
              'collections', 'changes', 'progress', 'last_sync', 'last_quick', 'last_return', 'places_full', 'now', 'schedule',
-             'accounts', 'connect', 'imported', 'mail', 'options', 'ha_users'}
+             'accounts', 'connect', 'imported', 'mail', 'hardcover', 'options', 'ha_users'}
 TABLES = {'covers', 'synopses', 'genres', 'hardcover_genres', 'series_pages', 'book_series', 'hardcover_links', 'places', 'page_counts', 'notified', 'pages', 'elsewhere', 'users', 'their_collections'}
 
 # No WAL: the whole database is one file, which can be copied, uploaded and restored as it is.

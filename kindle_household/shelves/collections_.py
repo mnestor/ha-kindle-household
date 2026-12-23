@@ -20,7 +20,8 @@ RETRY = datetime.timedelta(days=30)   # for a book Amazon refused
 AWAY = ('dropped', 'paused', 'hidden')
 
 def places(data):
-    """{asin: names of the collections it belongs in}, without the books nobody filed."""
+    """{asin: names of the collections it belongs in}, without the books nobody said anything about. None for one that was
+    only ignored, so it leaves the collection of somebody who had it."""
     readers, pages, out = marks.readers(data), db.table(data, 'pages'), {}
     for person in marks.people(data):
         reader, doc = person['id'], pages[person['id']]
@@ -29,8 +30,8 @@ def places(data):
         rows += [(b['a'], b, [b['a'], *b.get('also', [])]) for b in doc['standalone']]
         for key, row, asins in rows:
             mark = marked.get(key) or {}
-            who = readers.get(key) or row.get('by')
-            if not who: continue
+            who = {p for k in (key, *asins) for p in readers.get(k, ())}
+            if not who and not mark.get('ignored') and not mark.get('hidden'): continue
             state = 'hidden' if mark.get('hidden') else mark.get('status')
             name = person['name'] + (f' {state}' if state in AWAY else '')
             for a in asins: out.setdefault(a, set()).update({name} if reader in who else ())

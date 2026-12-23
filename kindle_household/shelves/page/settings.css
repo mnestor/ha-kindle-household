@@ -22,3 +22,4 @@
   dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 16px; align-items: center; } dd { margin: 0; overflow-wrap: anywhere; }
   @media (pointer: coarse) { .settings .btn, .line input, .line select, .reader select, .device input, .device select, .check, summary { min-height: 44px; } summary { display: list-item; padding: 10px 0; } }
   #intro .do { margin-bottom: 18px; }
+  .card ol { margin: 8px 0 0; padding-left: 22px; } .card ol li { margin: 4px 0; } .pages { margin: 8px 0 0; padding: 0; list-style: none; } .pages li { padding: 6px 0; } @media (pointer: coarse) { .pages li { padding: 11px 0; } }

@@ -1,8 +1,8 @@
 """Who reads what, and what each of them said about it.
 
 Whose a book is comes as one mark per person, `by:ann`: true or gone. So adding yourself cannot take somebody else off,
-and two people filing the same book at the same moment both keep it. Nobody at all: unfiled. Used by the web process
-and by every other command.
+and two people filing the same book at the same moment both keep it. Nobody at all: unfiled. `ignored` is the answer of
+somebody who does not read it. Used by the web process and by every other command.
 """
 import json, re, time, unicodedata
 from pathlib import Path
@@ -17,7 +17,7 @@ CONNECT = 'connect-wanted'   # {person, do, id}, see connect.py
 IMPORT = 'import-wanted'   # an uploaded database is to replace this one, see upload.py
 MOST = 2   # readers: the pages show one other shelf
 BY = 'by:'
-MOVES = {'status', 'hidden', 'in'}   # with BY, the fields that decide a book's Kindle collection
+MOVES = {'status', 'hidden', 'ignored', 'in'}   # with BY, the fields that decide a book's Kindle collection
 SHARED = '*'   # person of the fields that say something about the book, not about one reader
 KEY = re.compile(r'^[^\x00-\x1f]{1,200}$')
 
@@ -43,7 +43,8 @@ FIELDS = {
     'in': _place,   # on a single book: the series it belongs to, by title, and its number there
     'genre': _text,
     'note': _text,
-    'hidden': lambda v: isinstance(v, bool),
+    'hidden': lambda v: isinstance(v, bool),   # of a reader; from before there was `ignored` also of somebody who is none, which now means the same
+    'ignored': lambda v: isinstance(v, bool),
 }
 SETTINGS = {'alerts': lambda v: isinstance(v, bool), 'email': _text}
 
@@ -141,10 +142,11 @@ def _lacking(before, after):
     """Whether something is now on a page that was made without it. What nobody had is on every page already."""
     return any(set(after.get(i, ())) - set(who) or not after.get(i) for i, who in before.items() if after.get(i) != who)
 
-def change(data, person, changes, settings=None):
-    """Apply {series or book: {field: value or None to clear}} in one go, all or nothing. Returns the new state."""
+def change(data, person, changes, settings=None, themselves=False):
+    """Apply {series or book: {field: value or None to clear}} in one go, all or nothing. Returns the new state.
+    themselves: they may say only of themselves that they read something."""
     settings = settings or {}
-    _check(changes, settings, {BY + p for p in ids(data)})
+    _check(changes, settings, {BY + p for p in ([person] if themselves else ids(data))})
     with db.connect(data) as c:
         with db.transaction(c):
             before = _readers(c); _write(c, person, changes, settings); outdated = _lacking(before, _readers(c))

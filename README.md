@@ -14,7 +14,7 @@ When two people read from one library, Amazon shows you one long list. It does n
 
 ## What it does
 
-**Sorts out whose books are whose.** Each reader has their own shelf, and Home Assistant's login decides which one opens. New books wait under *Unfiled* until somebody says who reads them: you, the other reader, or both.
+**Sorts out whose books are whose.** Each reader has their own shelf, and Home Assistant's login decides which one opens. New books wait until somebody takes them. You say **Mine** or **Ignore**, for yourself only; what the other reader took, you can take too.
 
 **Keeps track of your series.** For each series you see which books you have, which one is next, whether it is out yet, and which ones you skipped. You can get an email on the morning a pre-ordered next book comes out.
 
@@ -25,7 +25,8 @@ When two people read from one library, Amazon shows you one long list. It does n
 | **Paused** | Not now, maybe later | It leaves your reading list and sends no release emails. Look under *Paused* whenever you like: each series there still says how many more books are out and what is coming. |
 | **Dropped** | You did not like it | It leaves your reading list and sends no release emails. Books like it are suggested less. |
 | **Finished** | You read it all | It leaves your reading list, and comes back when there is a new book. |
-| **Hidden** | It should not be here at all | You only see it under *Hidden*. |
+| **Hidden** | It is yours, but you do not want to see it | You only see it under *Hidden*. |
+| **Ignored** | It is not yours | It is in none of your Kindle collections. The other reader sees no difference. |
 
 ![The Paused list, with how many more books are out in each series](docs/images/paused.png)
 
@@ -37,14 +38,14 @@ Each reader marks their own shelf. You can drop a series the other one is still 
 
 - Shows what is borrowed from Kindle Unlimited, and returns it.
 - Shows how far each reader is in a book, when they have their own Amazon account.
-- Suggests what to read next, with a free [Hardcover](https://hardcover.app) account.
+- Suggests what to read next, from what each reader kept and dropped, with a free [Hardcover](https://hardcover.app) account. [How that works](kindle_household/DOCS.md#suggestions-and-hardcover).
 - Gives Home Assistant sensors per reader, for dashboards and automations.
 
 ## What it looks like
 
 | A series, opened | On a phone |
 |---|---|
-| ![A series with its books, status, genre and note](docs/images/series.png) | ![New books on a phone, with the question whose each one is](docs/images/phone-unfiled.png) |
+| ![A series with its books, status, genre and note](docs/images/series.png) | ![A new book on a phone, to ignore or to take](docs/images/phone-unfiled.png) |
 
 ## Two parts
 
@@ -79,7 +80,7 @@ The app also works without the integration: Settings → Apps → Install app �
 | Caught up | Amazon sign-in (a problem when it has to be connected again) |
 | Finished | Get new books |
 | Paused | |
-| Unfiled | |
+| Unfiled: what nobody has taken and you have not ignored | |
 | Next release (title as an attribute) | |
 
 [Examples](docs/automations.md): a message on the day a book comes out, a warning when Amazon has to be connected again, and a card for a dashboard.

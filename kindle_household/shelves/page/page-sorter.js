@@ -1,13 +1,13 @@
 // The full-screen cards. pages.py puts this file into the page; the rules are in page-sort.js.
-// Two uses: filing (every answer brings the next unfiled item) and browsing (a change stays on the item, up and
+// Two uses: filing (every answer brings the next item to sort) and browsing (a change stays on the item, up and
 // down go through the list).
 // card(k), about(k): html. isBook(k): a single book cannot be paused. mark(k, action): { done, text }.
 // states(k): the actions that are already so. exists(k): a book put into a series is gone from the list.
-// sides: the action of a swipe to the left and to the right, names: what it is called; with one reader there is no left.
+// sides: the action of a swipe to the left and to the right, names: what it is called.
 function createSorter({ box, sheet, card, about, isBook, isOpen, exists, states, mark, undo, sides, names, closed }) {
   const $ = s => box.querySelector(s), stage = $('.sorter-stage');
   const NAMES = { ...names, up: 'Skip', down: 'Previous' };
-  const MARKS = ['mine', 'theirs', 'both', 'finished', 'dropped', 'paused', 'hide'], STATUS = ['finished', 'dropped', 'paused'];
+  const MARKS = ['mine', 'ignore', 'finished', 'dropped', 'paused', 'hide'], STATUS = ['finished', 'dropped', 'paused'];
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   let queue, browsing = false, from = null, leaving = false, acting = false, text = '';
 
@@ -29,10 +29,11 @@ function createSorter({ box, sheet, card, about, isBook, isOpen, exists, states,
     $('[data-sorter=back]').disabled = !queue.canGoBack;
     $('.sorter-said').textContent = said;
     stage.innerHTML = k ? `<article class="sort-card">${card(k)}<b class="sort-side" aria-hidden="true"></b></article>`
-      : `<div class="sort-end"><h2>That was the last one</h2>${browsing ? '' : `<p>${left ? `${left} skipped, still unfiled.` : 'Nothing skipped.'}</p>`}${left ? '<button class="btn" type="button" data-sorter="again">Go through the skipped</button>' : ''}<button class="btn" type="button" data-sorter="close">Back to the list</button></div>`;
+      : `<div class="sort-end"><h2>That was the last one</h2>${browsing ? '' : `<p>${left ? `${left} skipped, still to sort.` : 'Nothing skipped.'}</p>`}${left ? '<button class="btn" type="button" data-sorter="again">Go through the skipped</button>' : ''}<button class="btn" type="button" data-sorter="close">Back to the list</button></div>`;
     if (k) {
       $('[data-sorter=paused]').disabled = isBook(k);
       const on = states(k);
+      $('[data-sorter=hide]').hidden = !on.includes('mine');   // what is not theirs is ignored instead
       box.querySelectorAll('[data-sorter]').forEach(b => {
         const does = sides[b.dataset.sorter] || b.dataset.sorter;
         if (MARKS.includes(does)) b.setAttribute('aria-pressed', String(on.includes(does)));
@@ -62,7 +63,9 @@ function createSorter({ box, sheet, card, about, isBook, isOpen, exists, states,
     setTimeout(() => show(said), calm.matches ? 0 : 170);
   }
   function previous() { settle(); if (browsing && !leaving) { queue.go(-1); show(''); } }
-  const swipe = side => side === 'down' ? previous() : side === 'left' && !sides.left ? settle() : act(side === 'up' ? 'skip' : sides[side], side);
+  // Looking through their own books, a careless swipe must not take one off the shelf. The button does.
+  const stays = side => side === 'left' && browsing && states(queue.key).includes('mine');
+  const swipe = side => side === 'down' ? previous() : stays(side) ? settle() : act(side === 'up' ? 'skip' : sides[side], side);
   const settle = () => { const el = $('.sort-card'); if (el) { el.classList.remove('moving'); el.style.transform = ''; el.dataset.side = ''; } };
 
   function back() {
@@ -83,7 +86,7 @@ function createSorter({ box, sheet, card, about, isBook, isOpen, exists, states,
   stage.addEventListener('pointermove', e => {
     if (!from) return;
     const to = moved(e), el = $('.sort-card'), side = swipeSide({ ...to, ms: Infinity });   // what letting go here would do
-    if (side === 'down' && !browsing || side === 'left' && !sides.left) { settle(); return; }
+    if (side === 'down' && !browsing || stays(side)) { settle(); return; }
     el.classList.add('moving');
     el.style.transform = `translate(${to.dx}px, ${browsing ? to.dy : Math.min(to.dy, 0)}px) rotate(${to.dx / 25}deg)`;
     el.dataset.side = side || ''; if (side) $('.sort-side').textContent = NAMES[side];

@@ -5,7 +5,7 @@ time in each: `slow` asks Amazon, `quick` makes the pages again and does not wai
 itself, `connect` has a person in front of it. A new database is put in place when all of them are idle.
 """
 import datetime, json, os, pwd, secrets, signal, socket, subprocess, sys, time, urllib.request
-from . import config, db, marks, places, progress, web
+from . import config, db, hardcover, marks, places, progress, web
 from .amazon import log
 
 WEB_USER = 'web'   # made in the Dockerfile; without it, as on somebody's own computer, everything runs as one user
@@ -25,6 +25,7 @@ class App:
         self.running = {}   # lane: (command, process)
         self.tried, self.rebuilt, self.connected = None, None, marks.asked(data, marks.CONNECT)
         db.write(data, 'mail', config.mail(data))   # the web process sends the test, and may not read the app's options itself
+        db.write(data, 'hardcover', {**db.read(data, 'hardcover', {}), 'set': hardcover.sign_in(data)})   # and Settings says whether there is a token
         self.times, kept = config.times(data), db.read(data, 'schedule', {})
         # By another clock the last moment may be one that never was, and nothing is to be caught up on.
         changed = {job: now().isoformat() for job, when in self.times.items() if job in kept and when != kept.get('times', self.times).get(job)}

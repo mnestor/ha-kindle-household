@@ -43,6 +43,7 @@ def show(data, viewer, integration=None):
                                                                                      'link': options.get('link', ''), 'mail': {k: mail[k] for k in ('host', 'from', 'to') if mail.get(k)}}
     return {'you': viewer, 'readers': readers, 'most': marks.MOST, 'shared': accounts.shared(data), 'times': db.read(data, 'schedule', {}).get('times'),
             'collections': options.get('collections', bool((db.read(data, 'collections') or {}).get('weekly'))),
+            'hardcover': db.read(data, 'hardcover', {}),
             'trouble': [what for file, what in mail_changes.BROKEN.items() if (data / file).exists()],
             'connect': db.read(data, 'connect'), 'imported': db.read(data, 'imported'), 'importing': (db.path(data).with_name('upload.db')).exists(),
             'library': (db.read(data, 'library') or {}).get('total'), 'last_sync': db.read(data, 'last_sync'), 'sync': progress.show(data), 'shelves': bool(db.keys(data, 'pages')) or progress.show(data)['state'] != 'idle',

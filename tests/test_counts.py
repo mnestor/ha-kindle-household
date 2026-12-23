@@ -18,7 +18,7 @@ def some(r):
     s = {'k': 'S', 't': 'S', 'hi': hi, 'n': n, 'pos': pos, 'pre': pre, 'have': len(pos), 'st': r.choice(['next', 'caught', 'unknown', 'unnum', 'wait']), 'active': r.random() < .15, 'books': [{'a': 'B1'}]}
     if r.random() < .3: s['rt'] = r.choice([1, 2, 3])
     if r.random() < .3: s['coming'] = {'num': 9, 'date': 'May 1, 2027'}
-    mark = {k: v for k, v in {'on': r.choice([None, None, 0, 1, 2, 5]), 'rd': r.choice([None, [1], [1, 2, 4], [3], [2.5]]), 'status': r.choice([None, None, None, 'finished', 'paused', 'dropped']), 'fin': r.choice([None, [1, 1], [2, 3], [5, 7]]), 'hidden': r.choice([None] * 6 + [True])}.items() if v is not None}
+    mark = {k: v for k, v in {'ignored': r.choice([None, None, None, True]), 'on': r.choice([None, None, 0, 1, 2, 5]), 'rd': r.choice([None, [1], [1, 2, 4], [3], [2.5]]), 'status': r.choice([None, None, None, 'finished', 'paused', 'dropped']), 'fin': r.choice([None, [1, 1], [2, 3], [5, 7]]), 'hidden': r.choice([None] * 6 + [True])}.items() if v is not None}
     return s, mark, r.choice([[], ['ann'], ['ann'], ['ann'], ['ben'], ['ann', 'ben']])
 
 
@@ -30,7 +30,7 @@ class Same(unittest.TestCase):
         page = json.loads(subprocess.run(['node', '-e', JS], input=json.dumps(cases), capture_output=True, text=True, check=True).stdout)
         here = [(counts.series_kind if what == 'series' else counts.book_kind)(x, mark, who, 'ann') for what, x, mark, who in cases]
         for case, a, b in zip(cases, here, page): self.assertEqual(a, b, case)
-        self.assertGreaterEqual(len(set(page)), 11)   # the made-up ones do cover them
+        self.assertGreaterEqual(len(set(page)), 12)   # the made-up ones do cover them
 
 
 class State(Case):
