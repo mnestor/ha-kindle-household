@@ -67,9 +67,9 @@ function accountsPart(doc) {
 function devicesPart(doc) {
   if (!doc.you.admin || !doc.readers.length || !(doc.devices || []).length) return '';
   const holds = d => !d.books ? 'no books now' : `${d.books} book${d.books === 1 ? '' : 's'}${d.titles.length < d.books ? ', such as' : ':'} ${d.titles.map(t => `“${escHtml(t)}”`).join(' and ')}`;
-  return `<section class="card"><h2>Kindles, phones and tablets</h2><p class="dim">Choose whose each one is; a reader can have several. The books on it help to tell which is which.</p>
+  return `<section class="card"><h2>Kindles, phones and tablets</h2><p class="dim">A device belongs to the reader whose Amazon account it is in. Change that when somebody else uses it, such as a child, or when it says “Nobody here”. What is on a device goes on that reader’s shelf when the library is next read, and they can ignore it afterwards.</p>
     ${doc.devices.map((d, n) => `<div class="device"><p><b>${escHtml(d.name || d.called || 'Device ending in ' + d.id.slice(-4))}</b> <span class="dim">· ${holds(d)}</span></p><div class="two">
-      <div><label for="dw-${n}">Whose</label><select id="dw-${n}" data-device="${escHtml(d.id)}" data-sets="person"><option value="">Not said</option>${doc.readers.map(r => `<option value="${escHtml(r.id)}"${r.id === d.person ? ' selected' : ''}>${escHtml(r.name)}</option>`).join('')}</select></div>
+      <div><label for="dw-${n}">Whose</label><select id="dw-${n}" data-device="${escHtml(d.id)}" data-sets="person"><option value="">Nobody here</option>${doc.readers.map(r => `<option value="${escHtml(r.id)}"${r.id === d.person ? ' selected' : ''}>${escHtml(r.name)}</option>`).join('')}</select></div>
       <div><label for="dn-${n}">Name (optional)</label><input id="dn-${n}" data-device="${escHtml(d.id)}" data-sets="name" value="${escHtml(d.name)}" maxlength="60" autocomplete="off"></div></div></div>`).join('')}
     <span class="told" role="status"></span></section>`;
 }

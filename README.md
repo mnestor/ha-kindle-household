@@ -36,6 +36,7 @@ Each reader marks their own shelf. You can drop a series the other one is still 
 
 **And also:**
 
+- Puts what is on your Kindle on your shelf, so there is less to sort.
 - Shows what is borrowed from Kindle Unlimited, and returns it.
 - Shows how far each reader is in a book, when they have their own Amazon account.
 - Suggests what to read next, from what each reader kept and dropped, with a free [Hardcover](https://hardcover.app) account. [How that works](kindle_household/DOCS.md#suggestions-and-hardcover).

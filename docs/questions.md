@@ -18,6 +18,7 @@
 - [What is the difference between paused, dropped, finished, hidden and ignored?](#what-is-the-difference-between-paused-dropped-finished-hidden-and-ignored)
 - [I paused a series. How do I see that a new book came out?](#i-paused-a-series-how-do-i-see-that-a-new-book-came-out)
 - [Why is a series I finished back?](#why-is-a-series-i-finished-back)
+- [Why is a book on my shelf that I never took?](#why-is-a-book-on-my-shelf-that-i-never-took)
 - [Can I sort the other reader's books for them?](#can-i-sort-the-other-readers-books-for-them)
 - [What happens when I drop a series the other reader still reads?](#what-happens-when-i-drop-a-series-the-other-reader-still-reads)
 - [Why is the number of books in a series wrong?](#why-is-the-number-of-books-in-a-series-wrong)
@@ -112,6 +113,10 @@ Open *Paused* in the menu. Each series there says how many more books are out an
 ### Why is a series I finished back?
 
 A new book was announced or came out. It goes away again when you mark it finished again.
+
+### Why is a book on my shelf that I never took?
+
+It is on one of your devices, so the app put it there for you. Press *Not mine* if you do not read it, and it does not come back. If many books are wrong, the device may be somebody else's: look under *Settings*, *Kindles, phones and tablets*. [How it works](../kindle_household/DOCS.md#say-what-is-yours).
 
 ### Can I sort the other reader's books for them?
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.3
+
+- A Kindle, phone or tablet belongs to the reader whose Amazon account it is in, without being told. What you chose in *Settings* stays.
+- What is on your devices is put on your shelf when the library is read. Each book once, so when you ignore one it stays ignored.
+
 ## 0.5.2
 
 - Help lists what paused, dropped, finished, hidden and ignored each mean and do, one below the other.

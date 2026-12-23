@@ -25,6 +25,8 @@ Everybody sorts for themselves, and never for somebody else. For each series or 
 - **Nobody's yet**: nobody has taken it. New books start here.
 - **Undecided**: somebody else reads it, and you have not said whether you do too.
 
+**What is on your Kindle is put on your shelf for you**, as most books only get there when somebody sends them. That goes for every Kindle, phone and tablet that is yours under *Settings*, also for a book somebody else has taken already. For a book of a series, the whole series is taken. It happens each time the library is read, once for each book, so what you say about it afterwards stands: *Ignore* it, or press *Not mine*, and it stays away. What you had ignored or hidden before is left alone.
+
 **Sort one by one** shows them one at a time, which is quickest on a phone: swipe right for *Mine*, left for *Ignore*, up to skip it for now. **Select several** does many at once. When you start, that is the quickest way through *Undecided*: take the few you read, then select all the rest and ignore them.
 
 **Ignored** things are under *Put away*. They are in none of your collections and nobody else notices. *Sort it later* brings one back to the list, and *Mine* takes it. *Not mine* on something of yours ignores it too.
@@ -123,6 +125,7 @@ For what this app does not do. They show the account that is signed in at Amazon
 | Collections on the Kindles | On every connected account | On the one account |
 | Where you are in a book | Read from your Kindle, once you connect your account | **Not read and not shown** |
 | Amazon's read marks | Used | **Not used**; you tick what you have read |
+| Whose a Kindle, phone or tablet is | Known from the account | **You choose it** in *Settings* |
 | *Read lately* sensor (books whose place moved in the last 30 days) | A number | Unknown |
 
 Amazon keeps one reading place and one read mark per book for a whole account, and does not say whose it is. With several people on one account they would be wrong for somebody, so the app leaves them alone.
@@ -147,7 +150,7 @@ To look for new books at other moments, let an automation press the integration'
 
 - **Your emails**: whether you want the release-day emails, and where to.
 - **Mail server**: shows what is set under *Configuration*. *Send a test email* shows whether it works.
-- **Kindles, phones and tablets**: whose each device is. A reader can have as many as they like. Each is shown with its name at Amazon, when Amazon gives one, and a few of the books on it. You can give it another name here. It is used to show what is on the other reader's devices, and as a hint while sorting.
+- **Kindles, phones and tablets**: whose each device is. When readers have their own Amazon accounts, a device belongs to the reader whose account it is in, until you choose somebody else here. *Nobody here* is a choice too: use it for a child's tablet, or the books on it end up on your shelf. When you all use the same account, choose for each device yourself. A reader can have as many as they like. Each is shown with its name at Amazon, when Amazon gives one, and a few of the books on it. You can give it another name here. The books on a device [go on its reader's shelf](#say-what-is-yours) when the library is next read. If you change whose it is after that, what was already taken stays, and can be ignored with *Select several*.
 - **Kindle collections**: keeps a collection per reader on the Kindles, and one each for what they paused, dropped and hid. Every connected account gets all of them, of both readers, with the books that account has. What nobody took is in none of them. They follow within a few minutes of a change on the shelf, so change the mark there and not the collection on the Kindle. Collections you made yourself are left alone; one with the same name as a reader has to be renamed first. Off until you turn it on.
 - **Bring data from another installation**: upload its `shelves.db`. Stop the other installation first.
 

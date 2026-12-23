@@ -54,6 +54,7 @@ def sync(a):
 def devices(a):
     from . import devices as work
     work.update(a.data)
+    work.file(a.data)
 
 def covers(a):
     from . import covers as work
@@ -121,7 +122,7 @@ COMMANDS = {
     'keepalive': (keepalive, 'the daily look at the sign-in and the reading places', {'--dry-run': {}}),
     'rebuild': (rebuild, 'the pages again, without asking Amazon', {'--asked': {'help': 'and again while the pages ask for it'}}),
     'sync': (sync, 'the library from Amazon', {'--quick': {'help': 'only what new books need'}, '--check': {'help': 'only whether the sign-in works: 0 or 3'}}),
-    'devices': (devices, 'what Amazon calls the devices', {}),
+    'devices': (devices, 'whose the devices are, and the books on them', {}),
     'covers': (covers, 'covers the series pages do not have', {'--limit': {'type': int, 'default': 150}}),
     'enrich': (enrich, 'synopses and recommendations', {'--limit': {'type': int, 'default': 200, 'help': "of Amazon's pages"}, '--no-amazon': {}}),
     'places': (places, 'where everybody is in their books', {'--all': {'help': 'also the books that are not on loan'}}),
