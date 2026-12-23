@@ -8,5 +8,5 @@
   "integration_type": "service",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/mnestor/ha-kindle-household/issues",
-  "version": "0.5.1"
+  "version": "0.5.5"
 }

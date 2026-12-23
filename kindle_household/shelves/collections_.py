@@ -10,7 +10,7 @@ A Kindle shows only the collections of the account it belongs to, so every conne
 There is no official way to do this. These are the requests Amazon's own Content and Devices page makes
 (recorded 2026-12-22). Kept are the ids of the collections made or taken over; no other one is touched.
 """
-import collections, datetime, time
+import collections, datetime, re, time
 from . import accounts, amazon, db, marks, places as reading
 
 BROKEN, BATCH = 'collections-broken.txt', 10
@@ -18,6 +18,19 @@ ROUNDS = 3   # Amazon says yes to books added to a collection it has just made, 
 RETRY = datetime.timedelta(days=30)   # for a book Amazon refused
 
 AWAY = ('dropped', 'paused', 'hidden')
+
+class NameTaken(RuntimeError):
+    def __init__(self, data, person, names):
+        owner = next(p['name'] for p in marks.people(data) if p['id'] == (person or marks.ids(data)[0]))
+        super().__init__(f"The Amazon account of {owner} already has a collection called {' and '.join(f'“{n}”' for n in names)} that this app did not make or has lost track of. Rename or delete it at Amazon: the link is in Settings, under Pages at Amazon.")
+
+def trouble(data):
+    """What was wrong the last time, a sentence for each account: for the shelf, Settings and Home Assistant."""
+    note = data / BROKEN
+    if not note.exists() or db.read(data, 'options', {}).get('collections') is False: return []
+    says = {'NameTaken': '{2}', 'NotSignedIn': 'The Kindle collections of {0} wait until their Amazon account is connected again, in Settings.'}
+    found = [m.groups() for line in note.read_text().splitlines() if (m := re.match(r'\S+ (.+?): (\w+): (.*)', line))]
+    return [says.get(kind, 'The Kindle collections in the Amazon account of {0} could not be updated. The log of the app says why.').format(name, kind, what) for name, kind, what in found]
 
 def places(data):
     """{asin: names of the collections it belongs in}, without the books nobody said anything about. None for one that was
@@ -89,22 +102,29 @@ def returned(data, item):
     return True
 
 def apply(account, todo, saved, save, title, works, log):
+    """Returns the names Amazon says are taken. A collection without books is on no list, so it cannot be known before."""
     today = datetime.date.today().isoformat()
     groups = collections.OrderedDict()
     for verb, name, asin in todo: groups.setdefault((verb, name), []).append(asin)
     new = list(dict.fromkeys(name for _, name in groups if name not in saved['ids']))
+    clash = []
     for name in new:
-        saved['ids'][name] = account.create(name); save()
-        log('made the collection', name)
+        try: saved['ids'][name] = account.create(name); save()
+        except amazon.Refused as e:
+            if 'DUPLICATE_COLLECTION_NAME' not in str(e): raise
+            clash.append(name); continue
+        log(f'made the collection “{name}”')
     if new: time.sleep(8 * amazon.CHANGE_PAUSE)
     for (verb, name), asins in groups.items():
+        if name in clash: continue
         done = 0
         for at in range(0, len(asins), BATCH):
             refused = account.change_most(verb, saved['ids'][name], asins[at:at + BATCH], name in works)
             works.add(name); done += len(asins[at:at + BATCH]) - len(refused)
             for a in refused: log(f'Amazon refused to {verb} {title[a]} ({name})')
             if refused and verb == 'add': saved['refused'] += [[name, a, today] for a in refused]; save()
-        log(f"{name}: {'added' if verb == 'add' else 'took out'} {done}")
+        log(f"{'added' if verb == 'add' else 'took'} {done} {'to' if verb == 'add' else 'out of'} “{name}”")
+    return clash
 
 def take_over(name, items, saved):
     found = {id for i in items for id, n in i.get('col', {}).items() if n.casefold() == name.casefold()}
@@ -135,46 +155,49 @@ def run(data, session, log, person=None, apply_all=False, limit=None, weekly=Fal
         if name not in saved['ids']: take_over(name, items, saved)
     look(items, saved)
     others = collections.Counter(n for i in items for id, n in i.get('col', {}).items() if id not in saved['ids'].values())
-    if others: log('your other collections, left alone:', ', '.join(f'{n} ({c})' for n, c in others.most_common()))
+    if others: log('left alone, as this app did not make them:', ', '.join(f'{n} ({c})' for n, c in others.most_common()))
     recent = (datetime.date.today() - RETRY).isoformat()
     saved['refused'] = [r for r in saved['refused'] if r[2] > recent]
     todo = compare(items, places(data), saved['ids'], {(n, a) for n, a, _ in saved['refused']}, saved['back'])
     taken = {n.casefold() for n in others}
     twins = sorted({n for _, n, _ in todo if n not in saved['ids'] and n.casefold() in taken})
-    if twins: raise RuntimeError(f"you already have a collection called {', '.join(twins)}; rename it at Amazon, or use --take-over")
-    log('to do:', ', '.join(f'{verb} {n} {name}' for (verb, name), n in collections.Counter(t[:2] for t in todo).items()) or 'nothing')
+    if twins: raise NameTaken(data, person, twins)
+    log(', '.join(f"{'add' if verb == 'add' else 'take'} {n} {'to' if verb == 'add' else 'out of'} “{name}”" for (verb, name), n in collections.Counter(t[:2] for t in todo).items()) or 'nothing to change')
     now = todo[:limit]
     if limit or not (apply_all or weekly):
         for verb, name, asin in now: log(f'  {verb:6} {name:14} {title[asin]}')
     if not (apply_all or weekly): return log('nothing was sent; --apply does it')
     works = {n for n, id in saved['ids'].items() if any(id in i.get('col', {}) for i in items)}
-    left = now
+    left, clash = now, []
     for _ in range(ROUNDS):
         if not left: break
-        apply(amazon.Account(session), left, saved, keep, title, works, log)
+        clash += apply(amazon.Account(session), left, saved, keep, title, works, log)
+        now, left = ([t for t in some if t[1] not in clash] for some in (now, left))
+        if not left: break
         time.sleep(4 * amazon.CHANGE_PAUSE)
         refused = {(n, a) for n, a, _ in saved['refused']}
         left = [t for t in missing(read(), left, saved['ids']) if t[1:] not in refused]
-        log(f'asked Amazon again: {len(now) - len(left)} of {len(now)} are where they should be')
+        log(f'checked at Amazon: {len(now) - len(left)} of {len(now)} changes were made')
     if len(now) > 1 and left == now: raise RuntimeError(f'Amazon said yes to {len(now)} changes and made none of them')
     for verb, name, asin in left: log(f'  not done: {verb} {name} {title[asin]}')
     if not limit and not saved['weekly']:
         saved['weekly'] = True; log('from now on this runs after every weekly sync')
     keep()
+    if clash: raise NameTaken(data, person, clash)
 
 def update(data, log=amazon.log, take=(), **how):
     """Every connected account, each on its own. 0, or 1 with the trouble noted for the weekly mail."""
-    if how.get('weekly') and not wanted(data): log('collections: switched off in Settings'); return 0
-    note, trouble, apps = data / BROKEN, [], reading.apps(data)
+    if how.get('weekly') and not wanted(data): log('Kindle collections: switched off in Settings'); return 0
+    note, broken, apps = data / BROKEN, [], reading.apps(data)
     for at, p in enumerate(marks.people(data)):
         if at and p['id'] not in apps: continue
-        log('collections in the account of', p['name'])
+        tell = lambda *a, who=p['name']: log(f'Kindle collections, {who}:', *a)
         try:
-            if at: run(data, amazon.Session(data, apps[p['id']]), log, p['id'], **how)
-            else: run(data, amazon.Session(data), log, take=take, **how)
+            if at: run(data, amazon.Session(data, apps[p['id']]), tell, p['id'], **how)
+            else: run(data, amazon.Session(data), tell, take=take, **how)
         except Exception as e:
-            log('collections: failed:', e); trouble.append(f"{datetime.date.today()} {p['name']}: {type(e).__name__}: {e}\n")
+            tell('NOT FINISHED.', e); broken.append(f"{datetime.date.today()} {p['name']}: {type(e).__name__}: {e}\n")
             if isinstance(e, amazon.NotSignedIn): accounts.note(data, p['id'], False, str(e)[:200])
-    if trouble: note.write_text(''.join(trouble)); return 1
+    if broken: note.write_text(''.join(broken)); return 1
     note.unlink(missing_ok=True)
     return 0

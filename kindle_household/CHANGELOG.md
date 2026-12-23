@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.5
+
+- When an Amazon account already has an empty collection with the name of a reader, the other collections are made and filled all the same.
+- The shelf, *Settings* and the log say what is wrong with the collections, in whose account, and what to do about it.
+- New entity in Home Assistant: **Kindle collections**, a problem when they could not be updated. It needs the update of the integration in HACS too.
+
 ## 0.5.4
 
 - Swiping left on a phone ignores your own series and books too, such as a paused one. *Undo* brings it back with its status.

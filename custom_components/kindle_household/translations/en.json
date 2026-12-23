@@ -42,6 +42,9 @@
     "binary_sensor": {
       "sign_in": {
         "name": "Amazon sign-in"
+      },
+      "collections": {
+        "name": "Kindle collections"
       }
     },
     "button": {

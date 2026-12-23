@@ -59,6 +59,10 @@ class Now(Case):
                 self.t += 1
         self.did, self.rc = [], {'covers': 1, 'places': 1}; self.ask(marks.BOOKS); self.go(); self.assertEqual(self.status()['state'], 'done')
 
+    def test_collections_say_what_is_in_the_way(self):
+        (self.data / 'collections-broken.txt').write_text('2026-12-23 Ann: NameTaken: The name is taken.\n'); self.rc = {'collections': 1}
+        self.ask(marks.BOOKS); self.go(); self.assertEqual(self.status()['text'], 'The name is taken.')
+
     def test_a_return_goes_first_and_its_outcome_outlives_the_next_job(self):
         self.ask(marks.KINDLE); marks.ask_return(self.data, 'B000000001', False); self.assertTrue(self.status()['returning'])
         real = self.do

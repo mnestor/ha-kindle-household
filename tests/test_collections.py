@@ -2,7 +2,7 @@
 import json, unittest, urllib.parse
 from unittest import mock
 from files import Case, readers
-from shelves import accounts, amazon as az, collections_ as kc, connect, db, marks, upload
+from shelves import accounts, amazon as az, collections_ as kc, connect, counts, db, marks, settings, upload
 
 
 def shelf(series=(), books=()):
@@ -16,6 +16,7 @@ class Amazon:
         self.state = {a: 'Active' for a in held} | {a: 'Revoked' for a in gone}
         self.box = dict(others or {}); self.names = {i: 'Old ' + i for i in self.box}
         self.refuse, self.sent, self.says_collections, self.down = set(refuse), [], True, False
+        self.unseen = set()   # names of collections without a book in them, which no list shows
         self.loses = 0   # how many times a collection swallows what is added to it after it was made
         self.swallowed = {}
 
@@ -37,6 +38,7 @@ class Amazon:
         if self.down: return json.dumps({name: {'success': False, 'error': 'no'}})
         if name == 'CreateCollection':
             assert tries == 1   # asked twice, it would make two
+            if args['collectionName'] in self.unseen: return json.dumps({name: {'success': False, 'error': 'DUPLICATE_COLLECTION_NAME'}})
             i = f'id{len(self.box)}'; self.box[i] = set(); self.names[i] = args['collectionName']
             return json.dumps({name: {'success': True, 'newCollectionItem': {'collectionId': i}}})
         asins = {c['asin'] for c in args['contentList']}; [into] = [c['collectionId'] for c in args['collectionList']]
@@ -170,7 +172,7 @@ class Collections(Base):
         self.one_series('a1')
         amazon = Amazon(['a1'], others={'x': {'a1'}}); amazon.names['x'] = 'Ann'
         self.assertEqual(self.run_it(amazon, '--apply'), 1); self.assertEqual(amazon.sent, [])
-        self.assertIn('already have a collection called Ann', self.said)
+        self.assertIn('already has a collection called “Ann”', self.said)
 
     def test_trouble_is_noted_for_the_mail_and_cleared_when_it_works(self):
         self.one_series('a1')
@@ -309,6 +311,21 @@ class Everywhere(Base):
     def test_a_collection_somebody_made_there_is_not_touched(self):
         self.ben.box['y'] = {'own'}; self.ben.names['y'] = 'ann'; self.assertEqual(self.go('--apply'), 1)
         self.assertEqual(self.ben.sent, []); self.assertIn('Ben: ', (self.data / kc.BROKEN).read_text()); self.assertEqual(self.ann.by_name(), self.all)
+
+    def test_a_name_that_is_taken_unseen_holds_up_only_itself(self):
+        self.ben.unseen = {'Ben'}; self.assertEqual(self.go('--apply'), 1)
+        self.assertEqual(self.ben.by_name(), {n: b for n, b in self.bens.items() if n != 'Ben'})
+        self.assertNotIn('not done', self.said)
+        [told] = [t for t in settings.show(self.data, {'id': 'u', 'name': 'u', 'admin': True})['trouble']]
+        self.assertIn('Ben already has a collection called “Ben”', told); self.assertEqual(counts.state(self.data)['collections_problem'], kc.trouble(self.data))
+        self.assertIn('Kindle collections, Ben: add 1 to “Ann”', self.said); self.assertEqual(self.said.count('already has a collection'), 1)   # and once in the log
+        self.ben.unseen = set(); self.assertEqual(self.go('--weekly'), 0); self.assertEqual(self.ben.by_name(), self.bens)
+        self.assertEqual((settings.show(self.data, {'id': 'u', 'name': 'u', 'admin': True})['trouble'], counts.state(self.data)['collections_problem']), ([], []))
+
+    def test_every_trouble_says_whose_account_and_what_to_do(self):
+        self.ben.down = True; self.go('--apply'); [told] = kc.trouble(self.data); self.assertIn('Ben', told); self.assertIn('log', told); self.assertNotIn('Refused', told)
+        self.ben.get = mock.Mock(side_effect=az.NotSignedIn('x')); self.go('--apply'); self.assertRegex(kc.trouble(self.data)[0], 'Ben.*Settings')
+        db.write(self.data, 'options', {'collections': False}); self.assertEqual(kc.trouble(self.data), [])   # nobody waits for them
 
     def test_an_account_without_any_collection_or_book(self):
         real = self.ben.held_in; self.ben.box.clear(); post = self.ben.post

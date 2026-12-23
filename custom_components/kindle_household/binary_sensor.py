@@ -1,4 +1,4 @@
-"""Whether an Amazon account has to be connected again."""
+"""What somebody has to look at: a lost sign-in, or collections that could not be updated."""
 
 from __future__ import annotations
 
@@ -15,8 +15,11 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .coordinator import KindleConfigEntry
 from .entity import HouseholdEntity
 
-SIGN_IN = BinarySensorEntityDescription(
-    key="sign_in", translation_key="sign_in", device_class=BinarySensorDeviceClass.PROBLEM
+PROBLEMS = tuple(
+    BinarySensorEntityDescription(
+        key=key, translation_key=key, device_class=BinarySensorDeviceClass.PROBLEM
+    )
+    for key in ("sign_in", "collections")
 )
 
 
@@ -25,19 +28,24 @@ async def async_setup_entry(
     entry: KindleConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Add the alert."""
-    async_add_entities([KindleSignInProblem(entry.runtime_data, SIGN_IN)])
+    """Add the alerts."""
+    async_add_entities(KindleProblem(entry.runtime_data, description) for description in PROBLEMS)
 
 
-class KindleSignInProblem(HouseholdEntity, BinarySensorEntity):
-    """On when Amazon no longer accepts a sign-in."""
+class KindleProblem(HouseholdEntity, BinarySensorEntity):
+    """On when the app says something is wrong."""
 
     @property
-    def is_on(self) -> bool:
+    def problems(self) -> list[str] | None:
+        """Return what is wrong. An older app does not say it of everything."""
+        return self.values.get(f"{self.entity_description.key}_problem")
+
+    @property
+    def is_on(self) -> bool | None:
         """Return whether there is a problem."""
-        return bool(self.values["sign_in_problem"])
+        return None if self.problems is None else bool(self.problems)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return whose account it is, and why."""
-        return {"problems": self.values["sign_in_problem"]}
+        return {"problems": self.problems}

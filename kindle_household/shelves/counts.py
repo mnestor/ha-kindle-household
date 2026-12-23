@@ -1,7 +1,7 @@
 """How many of what, per reader, for the entities in Home Assistant. What a series counts as is worked out as on the page
 (page-view.js); tests/test_counts.py holds the two against each other."""
 import datetime
-from . import accounts, db, mail_releases, marks, shelf
+from . import accounts, collections_, db, mail_releases, marks, shelf
 
 AWAY = ('finished', 'paused', 'dropped')
 LATELY = datetime.timedelta(days=30)
@@ -75,4 +75,5 @@ def state(data, today=None):
     trouble = [f"{p['name']}: {signed[p['id']]['why'] or 'connect it again'}" for p in people if signed.get(p['id'], {}).get('ok') is False]
     return {'readers': [{'id': p['id'], 'name': p['name'], **_reader(data, p['id'], pages[p['id']], readers, order, today)} for p in people if p['id'] in pages],
             'loans': len({i['a'] for i in own if i['ot'] == 'Ku' and i['st'] == 'Active'}), 'titles': (db.read(data, 'library') or {}).get('total'),
-            'last_sync': now['books_at'] or None, 'last_weekly': last.get('finished'), 'busy': now['state'] == 'running', 'sign_in_problem': trouble}
+            'last_sync': now['books_at'] or None, 'last_weekly': last.get('finished'), 'busy': now['state'] == 'running', 'sign_in_problem': trouble,
+            'collections_problem': collections_.trouble(data)}

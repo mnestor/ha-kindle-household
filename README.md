@@ -55,7 +55,7 @@ It has two parts, both in this repository:
 | Part | What it is |
 |---|---|
 | **App** `kindle_household` | The shelves, the database and everything that talks to Amazon. Appears as *Kindle* in the sidebar. |
-| **Integration** `custom_components/kindle_household` | The sensors, the sign-in alert and the *Get new books* button. |
+| **Integration** `custom_components/kindle_household` | The sensors, the alerts and the *Get new books* button. |
 
 ## What you need
 
@@ -79,8 +79,8 @@ The app also works without the integration: Settings → Apps → Install app �
 | Borrowed | Library |
 | Next book out | Last sync |
 | Caught up | Amazon sign-in (a problem when it has to be connected again) |
-| Finished | Get new books |
-| Paused | |
+| Finished | Kindle collections (a problem when they could not be updated; what is wrong is an attribute) |
+| Paused | Get new books |
 | Unfiled: what nobody has taken and you have not ignored | |
 | Next release (title as an attribute) | |
 

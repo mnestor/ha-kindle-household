@@ -5,7 +5,7 @@ Started by app.py when the web process writes DIR/marks/books-wanted, kindle-wan
 ones itself before it stops. The pages read how it goes from marks.kindle.
 """
 import json, time
-from . import db, marks
+from . import collections_, db, marks
 
 QUIET, LOOK = 60, 2   # seconds
 BOOKS = ('sync', 'devices', 'covers', 'places', 'rebuild', 'collections')
@@ -24,7 +24,7 @@ def work(data, what, steps, do, clock):
     for step in steps:
         rc = do(step)
         if rc and step not in EXTRAS:
-            return say(data, clock(), state='failed', text=SIGN_IN if (step, rc) == ('sync', 3) else TROUBLE[step], done=done)
+            return say(data, clock(), state='failed', text=SIGN_IN if (step, rc) == ('sync', 3) else step == 'collections' and ' '.join(collections_.trouble(data)) or TROUBLE[step], done=done)
     return done
 
 def give_back(data, do, clock):

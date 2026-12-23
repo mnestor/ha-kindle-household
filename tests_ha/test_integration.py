@@ -26,7 +26,7 @@ def reader(name, **more):
 
 STATE = {
     "readers": [reader("Ann")], "loans": 6, "titles": 900, "last_sync": 1798000000.5,
-    "last_weekly": None, "busy": False, "sign_in_problem": [],
+    "last_weekly": None, "busy": False, "sign_in_problem": [], "collections_problem": [],
 }
 
 
@@ -64,7 +64,7 @@ async def test_the_counts(hass, aioclient_mock):
     assert value("sensor.kindle_household_loans_in_use") == "6"
     assert value("sensor.kindle_household_last_sync").startswith("2026-12-23")
     assert value("binary_sensor.kindle_household_amazon_sign_in") == "off"
-    assert len(hass.states.async_all()) == 8 + 3 + 1 + 1
+    assert len(hass.states.async_all()) == 8 + 3 + 2 + 1
 
 
 async def test_the_app_hears_who_can_log_in(hass, aioclient_mock):
@@ -110,6 +110,17 @@ async def test_readers_come_and_go(hass, aioclient_mock):
 
     devices = {d.name: d for d in dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)}
     assert [await may_go(hass, entry, devices[n]) for n in ("Kindle household", "Kindle Ann", "Kindle Ben")] == [False, False, True]
+
+
+async def test_the_collections_say_what_is_in_the_way(hass, aioclient_mock):
+    entry = await setup(hass, aioclient_mock)
+    state = lambda: hass.states.get("binary_sensor.kindle_household_kindle_collections")
+    assert state().state == "off"
+    await refresh(hass, aioclient_mock, entry, {**STATE, "collections_problem": ["The name is taken."]})
+    assert (state().state, state().attributes["problems"]) == ("on", ["The name is taken."])
+    before = {k: v for k, v in STATE.items() if k != "collections_problem"}  # an app from before 0.5.5
+    await refresh(hass, aioclient_mock, entry, before)
+    assert state().state == "unknown"
 
 
 async def test_the_app_is_away(hass, aioclient_mock):

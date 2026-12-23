@@ -1,6 +1,6 @@
 """The Settings page's side of the server: what it shows, and what it may change."""
 import html, re, smtplib
-from . import accounts, connect, db, devices as gadgets, mail_changes, mail_releases, marks, places, progress
+from . import accounts, collections_, connect, db, devices as gadgets, mail_changes, mail_releases, marks, places, progress
 
 ADDRESS = re.compile(r'[^@\s]+@[^@\s]+\.[^@\s]+\Z')
 CLOSED = 'Only somebody who manages Home Assistant can change this.'
@@ -44,7 +44,7 @@ def show(data, viewer, integration=None):
     return {'you': viewer, 'readers': readers, 'most': marks.MOST, 'shared': accounts.shared(data), 'times': db.read(data, 'schedule', {}).get('times'),
             'collections': options.get('collections', bool((db.read(data, 'collections') or {}).get('weekly'))),
             'hardcover': db.read(data, 'hardcover', {}),
-            'trouble': [what for file, what in mail_changes.BROKEN.items() if (data / file).exists()],
+            'trouble': [*(what for file, what in mail_changes.BROKEN.items() if file != collections_.BROKEN and (data / file).exists()), *collections_.trouble(data)],
             'connect': db.read(data, 'connect'), 'imported': db.read(data, 'imported'), 'importing': (db.path(data).with_name('upload.db')).exists(),
             'library': (db.read(data, 'library') or {}).get('total'), 'last_sync': db.read(data, 'last_sync'), 'sync': progress.show(data), 'shelves': bool(db.keys(data, 'pages')) or progress.show(data)['state'] != 'idle',
             **shared}

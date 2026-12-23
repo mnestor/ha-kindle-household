@@ -21,6 +21,23 @@ actions:
       message: Amazon has to be connected again. Open Kindle, then Settings.
 ```
 
+## Tell me when the Kindle collections are stuck
+
+The message says what is in the way, such as a collection at Amazon that already has the name.
+
+```yaml
+alias: Kindle collections need a look
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.kindle_household_kindle_collections
+    to: "on"
+actions:
+  - action: notify.mobile_app_your_phone
+    data:
+      title: Kindle
+      message: "{{ state_attr('binary_sensor.kindle_household_kindle_collections', 'problems') | join(' ') }}"
+```
+
 ## Tell me on the day a next book comes out
 
 For a phone instead of, or next to, the app's own email. Series you paused, dropped or hid are left out here too.
