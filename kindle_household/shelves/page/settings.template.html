@@ -21,6 +21,7 @@ __PAGE_SETTINGS__
 __PAGE_MENU__
 __PAGE_DRAWER__
 __PAGE_KEYS__
+__PAGE_SESSION__
 (function () {
   const $ = (s, el) => (el || document).querySelector(s), $$ = (s, el) => [...(el || document).querySelectorAll(s)];
   let doc = JSON.parse($('#settings-data').textContent), timer = null;
@@ -57,9 +58,10 @@ __PAGE_KEYS__
     for (const id of ['series', 'titles', 'date']) $('#stat-' + id).textContent = kept[id] || '';
     $('#keys-open').onclick = () => { location.href = link({ help: 1 }); };
   }
+  const ask = createAsk({ renew: () => newSession(window) });
   async function talk(path, how) {
     let r, answer;
-    try { r = await fetch('api/' + path, { cache: 'no-store', ...how }); answer = await r.json(); } catch (e) { throw new Error('Home Assistant could not be reached. Nothing was changed. Try again.'); }
+    try { r = await ask('api/' + path, { cache: 'no-store', ...how }); answer = await r.json(); } catch (e) { throw new Error('Home Assistant could not be reached. Nothing was changed. Try again.'); }
     if (!r.ok) throw new Error(answer.error || 'That did not work. Try again.');
     return answer;
   }

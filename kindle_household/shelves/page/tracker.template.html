@@ -152,6 +152,7 @@ __MENU__
 <script>
 __PAGE_READERS__
 __PAGE_MARKS__
+__PAGE_SESSION__
 __PAGE_BULK__
 __PAGE_COVER__
 __PAGE_GROUPS__
@@ -193,10 +194,11 @@ __PAGE_STATS__
 
   // Relative addresses: Home Assistant serves this page under a path that changes.
   const jsonBody = body => body && { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
-  async function get(path) { const r = await fetch('api/' + path, { cache: 'no-store' }); if (!r.ok) throw new Error(path + ': ' + r.status); return r.json(); }
+  const ask = createAsk({ renew: () => newSession(window) });
+  async function get(path) { const r = await ask('api/' + path, { cache: 'no-store' }); if (!r.ok) throw new Error(path + ': ' + r.status); return r.json(); }
   // store.overrides: key -> {on, status, hidden, ignored, by:<reader> for each, genre, note, rd:[book numbers read], rda:[asins read]}
   const marksOn = shelf => createMarks({ shelf, storage: localStorage, send: async body => {
-    const r = await fetch('api/state/' + shelf, { ...jsonBody(shelf === VIEWER && body) });
+    const r = await ask('api/state/' + shelf, { ...jsonBody(shelf === VIEWER && body) });
     if (!r.ok || !/json/.test(r.headers.get('content-type') || '')) throw new Error('marks: ' + r.status);
     return r.json();
   } });
@@ -551,7 +553,7 @@ __PAGE_STATS__
     },
     ask: async body => {
       let r;
-      try { r = await fetch('api/kindle', { ...jsonBody(body) }); } catch (e) { /* no connection */ }
+      try { r = await ask('api/kindle', { ...jsonBody(body) }); } catch (e) { /* no connection */ }
       if (r && r.status === 409) throw new Error('Another book is being returned. Try again in a minute.');
       if (r && r.status === 429) throw new Error('Just checked. Try again in two minutes.');
       if (!r || !r.ok || !/json/.test(r.headers.get('content-type') || '')) throw new Error('Home Assistant could not be reached. Try again.');
@@ -749,7 +751,11 @@ __PAGE_STATS__
   }
 
   // ---------- saving ----------
-  const setSync = on => { $('#sync').hidden = on; };
+  let retry = null;
+  const setSync = on => {
+    clearTimeout(retry); $('#sync').hidden = on;
+    if (!on) { drawSync($('#sync'), { unsent: !!home && home.unsent, lost: ask.lost }); retry = setTimeout(pull, 10000); }
+  };
   // Without a connection the marks stay in this browser and go out on the next visit.
   async function talk(work) {
     const before = JSON.stringify(store.overrides);
@@ -802,7 +808,7 @@ __PAGE_STATS__
     const give = e.target.closest('[data-give]');
     if (give) { const { s, v } = itemOf(give.dataset.of); giving.open(s.books.find(b => b.a === give.dataset.give), v.own); return; }
     if (e.target.closest('#keys-open')) { sideMenu.close($('#menu-open')); showKeys(); return; }
-    if (e.target.closest('#retry')) { pull(); return; }
+    if (e.target.closest('#retry')) { if (ask.lost) top.location.reload(); else pull(); return; }
     if (e.target.closest('#fold')) { $('#fold').setAttribute('aria-expanded', String($('.wrap').classList.toggle('unfolded'))); return; }
     if (e.target.closest('#select')) { selecting = !selecting; picked.clear(); $('#bulk-action').value = ''; render(); return; }
     if (e.target.closest('#bulk-all')) { shownKeys().forEach(k => setPicked(k, true)); renderBulk(); return; }

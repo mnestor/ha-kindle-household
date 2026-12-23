@@ -84,3 +84,8 @@ test('nothing about another reader is ever sent, not even left over from an olde
   assert.deepEqual(s.sent, [{ changes: { A2: { 'by:ann': true } } }]);
   assert.deepEqual(m.overrides, { A1: { 'by:ben': true }, A2: { 'by:ann': true } });
 });
+test('it knows whether anything is waiting to be sent', async () => {
+  const s = server(), m = page('ann', s, storage()); await m.sync(); assert.equal(m.unsent, false);
+  s.up = false; m.change({ A: { status: 'paused' } }); await assert.rejects(m.save()); assert.equal(m.unsent, true);
+  s.up = true; await m.sync(); assert.equal(m.unsent, false);
+});

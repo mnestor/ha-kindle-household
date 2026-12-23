@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.7
+
+- After the phone was asleep, the page said *Not saved yet* and *Try again* did not help until everything was loaded again. Home Assistant had ended its session. The page now gets a new one by itself and saves.
+- It also tries again by itself every ten seconds, and only says *Not saved yet* when something really is not saved.
+
 ## 0.5.6
 
 - The log says what it counts. *covers: 3082 wanted* was every book on the shelves, with the ones of a series that nobody has.

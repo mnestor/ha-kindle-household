@@ -47,6 +47,7 @@ function createMarks({ shelf, storage, send }) {
 
   return {
     get overrides() { return overrides; },
+    get unsent() { return !!body(); },
     // {key: {field: value or null to clear}}. Returns the changes that undo it. Call save() after.
     change(changes) {
       const undo = {};
