@@ -1,77 +1,131 @@
 # Questions
 
+**Is it for us?**
+- [We all use one Amazon account. Does it work?](#we-all-use-one-amazon-account-does-it-work)
+- [We each have our own Amazon account. Does it work?](#we-each-have-our-own-amazon-account-does-it-work)
+- [Can three or more of us use it?](#can-three-or-more-of-us-use-it)
+- [Does it work for one reader?](#does-it-work-for-one-reader)
+- [Does it work with an Amazon other than amazon.com?](#does-it-work-with-an-amazon-other-than-amazoncom)
+- [Does it show audiobooks and paper books?](#does-it-show-audiobooks-and-paper-books)
+
+**Is it safe?**
+- [Does it get my Amazon password?](#does-it-get-my-amazon-password)
+- [Does it change anything at Amazon?](#does-it-change-anything-at-amazon)
+- [Can Amazon object?](#can-amazon-object)
+
+**Using it**
+- [Why is a new book not there?](#why-is-a-new-book-not-there)
+- [What is the difference between paused, dropped, finished, hidden and ignored?](#what-is-the-difference-between-paused-dropped-finished-hidden-and-ignored)
+- [I paused a series. How do I see that a new book came out?](#i-paused-a-series-how-do-i-see-that-a-new-book-came-out)
+- [Why is a series I finished back?](#why-is-a-series-i-finished-back)
+- [Can I sort the other reader's books for them?](#can-i-sort-the-other-readers-books-for-them)
+- [What happens when I drop a series the other reader still reads?](#what-happens-when-i-drop-a-series-the-other-reader-still-reads)
+- [Why is the number of books in a series wrong?](#why-is-the-number-of-books-in-a-series-wrong)
+- [Can I use the collections I already have?](#can-i-use-the-collections-i-already-have)
+- [Where do the suggestions come from?](#where-do-the-suggestions-come-from)
+- [How do I get better suggestions?](#how-do-i-get-better-suggestions)
+- [Where do I find my books, collections and devices at Amazon?](#where-do-i-find-my-books-collections-and-devices-at-amazon)
+- [Why did I get no email?](#why-did-i-get-no-email)
+
+**Stopping**
+- [How do I remove it?](#how-do-i-remove-it)
+
+---
+
 ## Is it for us?
 
-**We all use one Amazon account. Does it work?**
+### We all use one Amazon account. Does it work?
+
 Yes. Each of you still gets a shelf, with your own marks and notes. What you miss is how far each of you is in a book: Amazon keeps one place per book for the whole account and does not say whose it is, so the app leaves it out.
 
-**We each have our own Amazon account. Does it work?**
+### We each have our own Amazon account. Does it work?
+
 Yes. The library is read from one account, so choose the one that sees the books the other shares through Amazon Household. The other reader can connect their own account too: then the app can show where they are in a book, and put the collections on their Kindles.
 
-**There are three of us, or more.**
-The app handles one or two readers for now.
+### Can three or more of us use it?
 
-**I am the only reader.**
-That works. You follow series, put them away and manage collections in the same way; everything about the other reader stays out of sight.
+Not yet. The app handles one or two readers for now.
 
-**We buy at another Amazon than amazon.com.**
-That is not supported.
+### Does it work for one reader?
 
-**Does it show audiobooks and paper books?**
+Yes. You follow series, put them away and manage collections in the same way; everything about the other reader stays out of sight.
+
+### Does it work with an Amazon other than amazon.com?
+
+No, only amazon.com is supported.
+
+### Does it show audiobooks and paper books?
+
 It is made for Kindle books. When Amazon lists an audiobook or a print edition of the same book, it is shown together with the Kindle one, as one book.
 
 ## Is it safe?
 
-**Does it get my Amazon password?**
+### Does it get my Amazon password?
+
 No. You enter a code at amazon.com/code, on Amazon's own page. The app keeps a sign-in of its own, which you can end by removing its device at Amazon. Your Home Assistant backups contain that sign-in, so encrypt the ones that leave the house.
 
-**Does it change anything at Amazon?**
+### Does it change anything at Amazon?
+
 Only two things, and only if you want them: it keeps the Kindle collections up to date if you turn that on, and it returns a borrowed book when you press *Return*. It never buys or borrows. Connecting adds one device to your account.
 
-**Can Amazon object?**
+### Can Amazon object?
+
 It uses the same private interfaces as the Kindle apps and is not approved by Amazon. It can stop working at any time. Decide for yourself whether that is all right for your account.
 
 ## Using it
 
-**A new book is not there.**
+### Why is a new book not there?
+
 The library is read once a week. Press *Get new books* to look now. New books are under *Nobody's yet* first, not under *Reading*.
 
-**What is the difference between paused, dropped, finished, hidden and ignored?**
+### What is the difference between paused, dropped, finished, hidden and ignored?
+
 *Paused* is "not now", *Dropped* is "I did not like it", *Finished* is "I read it all, tell me if there is more", *Hidden* is "mine, but I do not want to see it", and *Ignored* is "not mine". [The documentation](../kindle_household/DOCS.md#put-a-series-away) says what each one does.
 
-**I paused a series. How do I see that a new book came out?**
+### I paused a series. How do I see that a new book came out?
+
 Open *Paused* in the menu. Each series there says how many more books are out and what has been announced. Nothing is sent to you about it.
 
-**A series I finished is back.**
+### Why is a series I finished back?
+
 A new book was announced or came out. It goes away again when you mark it finished again.
 
-**Can I sort the other reader's books for them?**
+### Can I sort the other reader's books for them?
+
 No. Everybody answers for their own shelf only, administrators too. You can open their shelf and take something from it for your own with *Mine too*.
 
-**I dropped a series, but the other reader still reads it.**
-Nothing changes for them. A status is for your own shelf only.
+### What happens when I drop a series the other reader still reads?
 
-**The number of books in a series is wrong.**
+Nothing changes for them: a status is for your own shelf only.
+
+### Why is the number of books in a series wrong?
+
 It is Amazon's count. A book you read elsewhere can be ticked in the series, and a single book can be put into a series by hand: open it and use *Part of a series*.
 
-**Can I use the collections I already have?**
+### Can I use the collections I already have?
+
 They stay as they are. The app only changes the ones it made. If one of yours has the same name as a reader, rename it first.
 
-**Where do the suggestions come from?**
+### Where do the suggestions come from?
+
 From [Hardcover](https://hardcover.app), based on the series you keep and drop. They need a free account and its token in the app's configuration, and arrive with the next weekly sync. [How to set it up, and how they are chosen](../kindle_household/DOCS.md#suggestions-and-hardcover).
 
-**The suggestions are not for me.**
+### How do I get better suggestions?
+
 Sort more of the library, and mark what you did not like as *Dropped*: similar books then count for less. *Not for me* only removes that one suggestion.
 
-**Where do I find my books, collections and devices at Amazon?**
+### Where do I find my books, collections and devices at Amazon?
+
 The links are under *Settings* in the app and in [the documentation](../kindle_household/DOCS.md#pages-at-amazon).
 
-**Why did I get no email?**
+### Why did I get no email?
+
 Emails need a mail server in the app's configuration. For release days, each reader also turns them on under *Settings*, with their own address. They are only sent for a pre-ordered or announced book with a date, in a series you are caught up with.
 
 ## Stopping
 
-**How do I remove it?**
+### How do I remove it?
+
 Uninstall the app and remove the integration. Then remove the device named after the app in your Amazon account. Collections that were made on your Kindles stay; delete them there if you do not want them.
 
 ---
