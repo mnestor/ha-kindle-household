@@ -54,7 +54,7 @@ Everybody can change their own emails and connect their own account. The rest ne
 
 ## Configuration
 
-On the app's own page in Home Assistant, under *Configuration*. Turn on *Show unused optional configuration options* to see those that are still empty, and restart the app after a change:
+On the app's own page in Home Assistant, under *Configuration*. Restart the app after a change:
 
 - **Day and time of the weekly sync**, **time of the daily check**, **time of the release emails**: see *What runs when*.
 - **Mail server**, its port, encryption, user name and password, **emails come from**, and **weekly summary and problems go to**: needed for any email. Each reader's own address for the release emails is under *Settings* in the app.

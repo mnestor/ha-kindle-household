@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- The mail server and Hardcover fields are always shown in the app's configuration, also while they are empty.
+
 ## 0.2.0
 
 - Adding the integration installs, starts and links this app.

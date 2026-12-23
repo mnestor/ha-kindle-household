@@ -1,7 +1,7 @@
 """What runs when."""
 import datetime as dt, json, unittest
 from files import Case
-from shelves import app, db, mail_releases, marks
+from shelves import app, db, hardcover, mail_releases, marks
 
 
 class Process:
@@ -46,6 +46,7 @@ class Runs(Case):
         self.assertEqual(mail_releases.server(self.data), {'host': 'mail.example.com', 'port': 587, 'security': 'starttls', 'from': 'kindle@example.com', 'to': 'ann@example.com', 'user': 'k', 'password': 'pw', 'link': 'http://ha.example.com/x'})
         self.options(mail_port=25, mail_security='none'); self.assertIsNone(mail_releases.server(self.data))   # taken out again
         self.assertNotIn('pw', str(db.read(self.data, 'mail')))
+        self.options(mail_server='', mail_from='', mail_to='', mail_user='', mail_password='', hardcover_token=''); self.assertIsNone(mail_releases.server(self.data)); self.assertFalse(hardcover.sign_in(self.data))   # as a new installation has them
 
     def test_what_was_missed_is_done_once(self):
         self.t += dt.timedelta(days=20); self.new(); self.assertEqual(sorted(s[0] for s in self.started if s != ['rebuild']), ['keepalive', 'mail-releases', 'weekly']); self.assertEqual(self.go(), [])

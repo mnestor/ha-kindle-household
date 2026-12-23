@@ -1,5 +1,5 @@
 name: Kindle household
-version: "0.2.0"
+version: "0.2.1"
 slug: kindle_household
 description: Kindle household management. Which series are whose, what comes next, and what is borrowed
 url: https://github.com/mnestor/ha-kindle-household
@@ -23,8 +23,15 @@ options:
   sync_time: "08:00"
   check_time: "06:00"
   release_mail_time: "07:30"
+  # Home Assistant hides an optional field that has no value here, so these are empty instead of left out.
+  mail_server: ""
   mail_port: 25
   mail_security: none
+  mail_user: ""
+  mail_password: ""
+  mail_from: ""
+  mail_to: ""
+  hardcover_token: ""
 schema:
   sync_day: list(monday|tuesday|wednesday|thursday|friday|saturday|sunday)
   sync_time: match(^([01]?\d|2[0-3]):[0-5]\d$)
@@ -35,8 +42,8 @@ schema:
   mail_security: list(none|starttls|tls)
   mail_user: str?
   mail_password: password?
-  mail_from: email?
-  mail_to: email?
+  mail_from: match(^([^@\s]+@[^@\s]+\.[^@\s]+)?$)?
+  mail_to: match(^([^@\s]+@[^@\s]+\.[^@\s]+)?$)?
   hardcover_token: password?
 discovery:
   - kindle_household
