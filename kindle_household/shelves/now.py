@@ -8,7 +8,8 @@ import json, time
 from . import db, marks
 
 QUIET, LOOK = 60, 2   # seconds
-BOOKS = ('sync', 'covers', 'places', 'rebuild', 'collections')
+BOOKS = ('sync', 'devices', 'covers', 'places', 'rebuild', 'collections')
+EXTRAS = ('devices', 'covers', 'places')
 TROUBLE = {'sync': 'Amazon could not be read. Try again later.', 'rebuild': 'The pages could not be made again.',
            'collections': 'The Kindle collections could not be updated.'}
 SIGN_IN = 'The Amazon sign-in no longer works, so nothing was fetched. Connect it again in Settings.'
@@ -17,12 +18,12 @@ def say(data, now, **news): db.write(data, 'now', {**db.read(data, 'now', {}), '
 def handled(data): return db.read(data, 'now', {}).get('done', {})
 
 def work(data, what, steps, do, clock):
-    """Runs the steps up to the first that fails. Covers and places are only nice to have."""
+    """Runs the steps up to the first that fails. What is in EXTRAS is only nice to have."""
     done = {**handled(data), 'marks': marks.asked(data, marks.KINDLE), 'books': marks.asked(data, marks.BOOKS)}
     say(data, clock(), state='running', what=what)
     for step in steps:
         rc = do(step)
-        if rc and step not in ('covers', 'places'):
+        if rc and step not in EXTRAS:
             return say(data, clock(), state='failed', text=SIGN_IN if (step, rc) == ('sync', 3) else TROUBLE[step], done=done)
     return done
 

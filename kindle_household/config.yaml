@@ -1,5 +1,5 @@
 name: Kindle household
-version: "0.2.1"
+version: "0.2.2"
 slug: kindle_household
 description: Kindle household management. Which series are whose, what comes next, and what is borrowed
 url: https://github.com/mnestor/ha-kindle-household

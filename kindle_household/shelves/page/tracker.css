@@ -388,6 +388,10 @@
   .kindle { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 10px; font-size: 14px; color: var(--muted); }
   .kindle .bad { font-weight: 700; color: var(--amber); }
   .kindle .btn:disabled { opacity: .6; cursor: progress; }
+  .bare :is(.search, .tiles, #chips, .toolbar, .legend, .keys, footer, .sync.on, #new-books:disabled) { display: none; }   /* nothing to search, count or sort yet */
+  .bare .empty { margin-top: 18px; }
+  .kindle .line { flex: 1 1 220px; min-width: 0; }
+  #kindle-count { font-family: var(--font-mono); font-size: 13px; white-space: nowrap; }
   .sync { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
   .sync .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--line-strong); }
   .sync.on .dot { background: var(--accent); }

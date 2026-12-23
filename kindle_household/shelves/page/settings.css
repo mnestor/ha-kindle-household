@@ -22,3 +22,4 @@
   .who-is { font-family: var(--font-display); font-size: 24px; font-weight: 700; overflow-wrap: anywhere; }
   dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 16px; align-items: center; } dd { margin: 0; overflow-wrap: anywhere; }
   @media (pointer: coarse) { .settings .btn, .line input, .line select, .reader select, .device input, .device select, .check, summary { min-height: 44px; } summary { display: list-item; padding: 10px 0; } }
+  #intro .do { margin-bottom: 18px; }

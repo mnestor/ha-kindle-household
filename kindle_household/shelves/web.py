@@ -18,7 +18,7 @@ This process cannot read the Amazon sign-ins; what needs them is asked of app.py
 """
 import hmac, json, os, re, socket, threading, time, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from . import counts, db, marks, pages, settings, upload
+from . import counts, db, marks, pages, progress, settings, upload
 
 PORT, INTEGRATION_PORT = 8099, 8098
 INGRESS = '172.30.32.2'   # the address Home Assistant's ingress always comes from
@@ -95,7 +95,7 @@ class Pages(Base):
         if self.client_address[0] != self.ingress: raise Refused(403, 'Open it in Home Assistant.')
         viewer = self.viewer()
         work = {('GET', ''): lambda: self.shelf(viewer, urllib.parse.parse_qs(url.query).get('shelf', [None])[0]), ('GET', 'settings'): lambda: self.settings_page(viewer),
-                ('GET', 'api/kindle'): lambda: marks.kindle(self.data), ('PATCH', 'api/kindle'): self.kindle,
+                ('GET', 'api/kindle'): self.going_on, ('PATCH', 'api/kindle'): self.kindle,
                 ('GET', 'api/settings'): lambda: settings.show(self.data, viewer, self.integration), ('PATCH', 'api/settings'): lambda: self.change_settings(viewer),
                 ('POST', 'api/database'): lambda: self.database(viewer),
                 ('GET', 'api/state'): lambda: self.marked(marks.state(self.data, self.reader(parts[2]))), ('PATCH', 'api/state'): lambda: self.mark(self.reader(parts[2])),
@@ -105,6 +105,8 @@ class Pages(Base):
         if not does: raise Refused(404, 'not found')
         out = does()
         return (200, out, 'text/html; charset=utf-8') if isinstance(out, str) else (200, out)
+
+    def going_on(self): return {**marks.kindle(self.data), 'sync': progress.show(self.data)}
 
     def made(self, table, person): return db.table(self.data, table).get(person) or {'series': [], 'standalone': []}
 
@@ -125,12 +127,13 @@ class Pages(Base):
 
     def kindle(self):
         doc = self.body()
-        if doc == {'want': 'books'}: return new_books(self.data)
+        if doc == {'want': 'books'}: new_books(self.data); return self.going_on()
+        if doc == {'want': 'library'}: progress.again(self.data); return self.going_on()
         asin, sure = doc.pop('return', None), doc.pop('sure', False)
-        if doc or not isinstance(asin, str) or not ASIN.match(asin) or not isinstance(sure, bool): raise ValueError('return: a book, or want: books')
+        if doc or not isinstance(asin, str) or not ASIN.match(asin) or not isinstance(sure, bool): raise ValueError('return: a book, or want: books or library')
         if marks.kindle(self.data)['returning']: raise Refused(409, 'one book at a time')
         marks.ask_return(self.data, asin, sure)
-        return marks.kindle(self.data)
+        return self.going_on()
 
     def change_settings(self, viewer):
         settings.change(self.data, self.body(), viewer)

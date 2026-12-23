@@ -1,7 +1,7 @@
 """What runs when."""
 import datetime as dt, json, unittest
 from files import Case
-from shelves import app, db, hardcover, mail_releases, marks
+from shelves import app, db, hardcover, mail_releases, marks, progress
 
 
 class Process:
@@ -53,7 +53,16 @@ class Runs(Case):
 
     def test_a_new_installation_does_nothing_until_an_account_is_connected(self):
         (self.data / 'device.json').unlink(); self.assertEqual(self.go(days=8), [['mail-releases']])
-        (self.data / 'device.json').write_text('{}'); marks.ask(self.data, marks.FULL); self.assertEqual(self.go(), [['weekly']]); self.new(); self.assertNotIn(['weekly'], self.started)
+        (self.data / 'device.json').write_text('{}'); marks.ask(self.data, marks.FULL); self.assertEqual(self.go(), [['weekly']])
+
+    def test_a_first_read_that_was_cut_off_starts_again(self):
+        marks.ask(self.data, marks.FULL); self.assertEqual(self.go(), [['weekly']]); self.new(); self.assertIn(['weekly'], self.started)
+        db.put(self.data, 'pages', {'ann': {}}); self.new(); self.assertIn(['weekly'], self.started)   # a shelf is there long before the end
+        db.write(self.data, 'series_weekly', {'series': []}); self.new(); self.assertNotIn(['weekly'], self.started)
+
+    def test_a_sync_that_was_killed_is_not_said_to_go_on(self):
+        db.write(self.data, 'series_weekly', {'series': []}); progress.start(self.data); self.new(); self.assertEqual(progress.show(self.data)['state'], 'failed')
+        marks.ask(self.data, marks.FULL); self.app.step(); progress.start(self.data); self.last.returncode = -9; self.app.step(); self.assertEqual(progress.show(self.data)['state'], 'failed')
 
     def test_what_pages_ask_for(self):
         marks.ask(self.data, marks.KINDLE); self.assertEqual(self.go(), [['now']])   # once, also when it broke and noted nothing

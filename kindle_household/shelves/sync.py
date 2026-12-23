@@ -2,8 +2,10 @@
 Which books form a series is worked out in series.py, and each reader's page in shelf.py.
 """
 import datetime, json, re, time, traceback
-from . import amazon, db, series, shelf
+from . import amazon, db, progress, series, shelf
 from .amazon import log
+
+EVERY = 120   # seconds between two times the shelves are made while a sync goes on
 
 def compact_library(lib, flat, series_data):
     def bk(n):
@@ -96,6 +98,19 @@ def ask_series(lib, flat, cache):
         return c and c['n'] == held[sid] and c['v']['meta']['product']['title']['displayString'] not in grown
     return held, [sid for sid in held if not same(sid)]
 
+def draw(data):
+    doc = series.run(data); shelf.run(data); progress.drew(data)
+    return doc
+
+class Steps:
+    """Goes through what has to be asked one by one: tells the pages how far it is, and makes them again now and then."""
+    def __init__(self, data, stage, todo): self.data, self.stage, self.todo, self.last = data, stage, todo, time.monotonic()
+    def __iter__(self):
+        for i, x in enumerate(self.todo):
+            if i % 5 == 0 or time.monotonic() - self.last >= EVERY: progress.at(self.data, self.stage, i, len(self.todo))
+            yield x
+            if time.monotonic() - self.last >= EVERY and i + 1 < len(self.todo): draw(self.data); self.last = time.monotonic()
+
 def ask(data, session, quick, report):
     """Everything the shelves need from Amazon. Returns what is new for the report."""
     csrf = amazon.yourbooks_csrf(session)
@@ -120,12 +135,15 @@ def ask(data, session, quick, report):
     report['new'] = len(held_books(export, dev) - (held_books(*last) if all(last) else set()))
     log(f"Manage Your Content: {len(dev['own'])} items, {len(dev['unknown_devices'])} unnamed devices")
     report['unknown_devices'] = dev['unknown_devices']
-    if not quick: report['preorders'] = ask_series_pages(data, session, export)
+    if quick: return
+    draw(data)   # all books are known now; the rest takes long and fills in
+    report['preorders'] = ask_series_pages(data, session, export)
 
 def ask_series_pages(data, session, export):
     known, ids = db.table(data, 'book_series'), [x['id'] for x in export['series'] if x['id']]
-    for x in export['series']:
-        if x['id']: continue
+    unnamed = [x for x in export['series'] if not x['id']]
+    log('series without a number to look up:', sum(1 for x in unnamed if x['books'][-1]['a'] not in known))
+    for x in Steps(data, 'series', unnamed):
         book = x['books'][-1]['a']
         if book not in known:
             try: known[book] = {'series': amazon.book_series_id(session, book)}
@@ -136,7 +154,7 @@ def ask_series_pages(data, session, export):
         if known[book].get('series'): ids.append(known[book]['series'])
     ids = list(dict.fromkeys(ids))
     log(f'series pages: {len(ids)} to check for pre-orders')
-    for i, sid in enumerate(ids, 1):
+    for i, sid in enumerate(Steps(data, 'series', ids), 1):
         try: page = amazon.series_page(session, sid)
         except amazon.NotSignedIn: raise
         except Exception as e: page = {'error': str(e)[:80]}
@@ -153,7 +171,8 @@ def ask_genres(data, session, doc):
     db.write(data, 'genre_reps', reps)
     known = db.table(data, 'genres'); todo = list(dict.fromkeys(a for _, a in reps if a not in known))
     log(f'genres: {len(todo)} new series to categorise')
-    for asin in todo:
+    draw(data)
+    for asin in Steps(data, 'genres', todo):
         try: genre = amazon.product_genre(session, asin)
         except amazon.NotSignedIn: raise
         except Exception as e: genre = {'error': str(e)[:80]}
@@ -165,13 +184,14 @@ def run(data, quick=False, session=None):
     report = {'started': datetime.datetime.now().isoformat(timespec='seconds')}
     try:
         session = session or amazon.Session(data)
-        ask(data, session, quick, report)
-        weekly = db.read(data, 'series_weekly')   # what the last weekly mail knew; quick runs must not take news from the next
-        before = weekly or db.read(data, 'series')
+        # What the last weekly mail knew. Kept before anything is made from what is asked now, and quick runs must not take news from the next.
+        weekly = db.read(data, 'series_weekly')
+        before = weekly or ((db.read(data, 'last_sync') or {}).get('ok') and db.read(data, 'series')) or None
         if quick and before and not weekly: db.write(data, 'series_weekly', before)
+        ask(data, session, quick, report)
         doc = series.run(data)
-        if not quick: db.write(data, 'changes', changes(before, doc)); db.write(data, 'series_weekly', doc)
         ask_genres(data, session, doc)
+        if not quick: db.write(data, 'changes', changes(before, doc)); db.write(data, 'series_weekly', doc)   # at the end: it also says that a first sync got here
         shelf.run(data)
         report.update(finished=datetime.datetime.now().isoformat(timespec='seconds'), ok=True); code = 0
     except amazon.NotSignedIn as e:

@@ -8,7 +8,7 @@ and somebody confirmed the name on the account: the wrong account would fill the
 """
 import json, os, secrets, tempfile, time, urllib.error, urllib.request, uuid
 from pathlib import Path
-from . import accounts, amazon, collections_, db, marks, places
+from . import accounts, amazon, collections_, db, marks, places, progress
 from .amazon import log
 
 API = 'https://api.amazon.com'
@@ -115,7 +115,8 @@ class Job:
         if known and account and known != account: collections_.forget(self.data, None if self.person == first else self.person)
         accounts.note(self.data, self.person, True, name=account, device=self.device)
         marks.ask(self.data, marks.KINDLE)
-        if self.person == first: marks.ask(self.data, marks.BOOKS if db.read(self.data, 'library') else marks.FULL)
+        if self.person == first: progress.reconnected(self.data)
+        if self.person == first: marks.ask(self.data, marks.BOOKS if progress.ended_once(self.data) else marks.FULL)
         old = f' At Amazon, under Content & Devices, you can now remove “{before}”.' if before else ''
         self.say('done', account=account, text=f'{self.name} is connected.' + old)
 

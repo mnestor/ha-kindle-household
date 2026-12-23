@@ -4,7 +4,7 @@ const { connectPanel, settingsParts, mustLook } = require('../kindle_household/s
 
 const ann = { id: 'ann', name: 'Ann', first: true, you: true, user: 'u1', account: { ok: true, name: 'Ann Amazon', checked: '2026-12-23T06:00:00+00:00', why: '' }, email: 'ann@example.com', alerts: true };
 const ben = { id: 'ben', name: 'Ben', you: false, user: null, account: null, empty: true };
-const page = (more = {}) => settingsParts({ you: { id: 'u1', name: 'Ann A.', admin: true }, readers: [ann, ben], most: 2, users: [], devices: [], mail: {}, trouble: [], library: 9, connect: null, ...more }, 1000);
+const page = (more = {}) => settingsParts({ you: { id: 'u1', name: 'Ann A.', admin: true }, readers: [ann, ben], most: 2, users: [], devices: [], mail: {}, trouble: [], library: 9, shelves: true, sync: { state: 'done', first: true, why: '' }, connect: null, ...more }, 1000);
 
 test('the account is named before it is used, and one that is in use already is pointed out', () => {
   const html = connectPanel({ state: 'found', account: 'Kim <b>', text: 'It works.', same: 'Ann' }, ben, 0);
@@ -59,9 +59,18 @@ test('it says when the library is read', () => {
 test('each beginning says what to do first', () => {
   assert.match(page({ readers: [] }).intro, /Connect the Amazon account that has the library/); assert.match(page({ readers: [], you: { admin: false } }).intro, /Ask somebody/);
   assert.match(page({ readers: [{ ...ann, you: false }, ben] }).intro, /not linked to a shelf/);
-  assert.match(page({ library: null, readers: [{ ...ann, account: null }] }).intro, /Connect the Amazon account of Ann/); assert.equal(page().intro, '');
+  assert.match(page({ library: null, sync: { state: 'idle' }, readers: [{ ...ann, account: null }] }).intro, /Connect the Amazon account of Ann/); assert.equal(page().intro, '');
 });
 test('it keeps looking only while something is going on', () => {
-  const doc = { readers: [ann], library: 9, connect: { state: 'done' } };
-  assert.deepEqual([mustLook(doc), mustLook({ ...doc, connect: { state: 'code' } }), mustLook({ ...doc, library: null }), mustLook({ ...doc, importing: true })], [false, true, true, true]);
+  const doc = { readers: [ann], library: 9, sync: { state: 'done' }, connect: { state: 'done' } };
+  assert.deepEqual([mustLook(doc), mustLook({ ...doc, connect: { state: 'code' } }), mustLook({ ...doc, sync: { state: 'running' } }), mustLook({ ...doc, importing: true })], [false, true, true, true]);
+});
+test('while the library is read for the first time it sends people to their shelf', () => {
+  const first = more => page({ sync: { state: 'running', first: true, why: '', ...more } }).intro;
+  assert.match(first(), /first time[^]*fill in[^]*href="\.\/"/); assert.equal(first({ first: false }), '');
+  assert.match(first({ state: 'failed', why: 'broken' }), /Try again/); assert.equal(first({ state: 'failed', why: 'signin' }), '');   // the reader's card says that one
+});
+test('a device has the name Amazon gives it until it gets another, and never its whole number', () => {
+  const d = { id: 'A0NUMBER1234', name: '', called: '', person: null, books: 0, titles: [] }, shown = more => page({ devices: [{ ...d, ...more }] }).devices;
+  assert.match(shown({}), /<b>Device ending in 1234<\/b>/); assert.match(shown({ called: 'Kim’s iPad' }), /<b>Kim’s iPad<\/b>/); assert.match(shown({ called: 'Kim’s iPad', name: 'Tablet' }), /<b>Tablet<\/b>/);
 });

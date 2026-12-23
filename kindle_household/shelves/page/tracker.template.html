@@ -10,8 +10,8 @@ __PAGE_CSS__</style>
     <div class="brand">
       <h1>__TITLE__</h1>
       <nav class="places" id="places" aria-label="Shelves and settings"></nav>
-      <div class="sub"><b id="stat-series">—</b> series across <b id="stat-titles">—</b> Kindle titles · snapshot <b id="stat-date">—</b> · <span class="sync" id="sync"><span class="dot"></span><span id="sync-text">progress saved on this device</span></span> <button class="btn" type="button" id="retry" hidden>Try again</button></div>
-      <div class="kindle"><button class="btn" type="button" id="new-books">Get new books</button><span id="kindle-text" role="status"></span></div>
+      <div class="sub"><span id="stats"><b id="stat-series">—</b> series across <b id="stat-titles">—</b> Kindle titles · snapshot <b id="stat-date">—</b> · </span><span class="sync" id="sync"><span class="dot"></span><span id="sync-text">progress saved on this device</span></span> <button class="btn" type="button" id="retry" hidden>Try again</button></div>
+      <div class="kindle"><button class="btn" type="button" id="new-books">Get new books</button><span class="line"><span id="kindle-text" role="status"></span> <span id="kindle-count"></span></span></div>
     </div>
     <div class="search">
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
@@ -168,6 +168,7 @@ __PAGE_FINISHED__
 __PAGE_ITEMS__
 __PAGE_VIEW__
 __PAGE_KEYS__
+__PAGE_SYNC__
 __PAGE_KINDLE__
 __PAGE_PLACE__
 __PAGE_RETURN__
@@ -191,6 +192,7 @@ __PAGE_SORTER__
   let q = '';
   let genre = '';
   let openKey = null;
+  let chosen = false;   // a filter was pressed on this visit
 
   // Relative addresses: Home Assistant serves this page under a path that changes.
   const jsonBody = body => body && { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
@@ -504,7 +506,7 @@ __PAGE_SORTER__
   const REMADE = 'It shows there in a few seconds.';
   // The server makes the pages again after a book moved; take over their data instead of asking for a reload.
   const freshData = () => get('page/' + ME);
-  function takeOver(doc) { SERIES.splice(0, SERIES.length, ...doc.series); DATA.standalone = doc.standalone; DATA.lent = doc.lent; elsewhere = null; widen(); }
+  function takeOver(doc) { SERIES.splice(0, SERIES.length, ...doc.series); DATA.standalone = doc.standalone; DATA.lent = doc.lent; DATA.recs = doc.recs || []; Object.assign(DATA, { total: doc.total || 0, exported: doc.exported || '' }); Object.assign(DEAD, doc.dead); stats(); elsewhere = null; widen(); }
   let waiting = 0;
   async function showMoved() {
     const mine = ++waiting;
@@ -519,17 +521,41 @@ __PAGE_SORTER__
     }
     say('The pages have not been made again yet. Your change is saved; reload later to see it.');
   }
+  let again = false;   // the button reads the library once more, after a first time that failed
   const giving = createReturn({ readers: READERS, box: $('#give-back'), giveBack: (a, sure) => kindle.giveBack(a, sure), esc });
+  // New data waits while somebody types, chooses, has a sheet open or scrolls: it would change what is under their hand.
+  let scrolled = 0;
+  const busyHere = () => held || saving || typing() || Date.now() - scrolled < 1000 || !!$('dialog[open]') || !!document.activeElement.closest('#list select, #list form.place, #bulk')
+    || $$('#list form.place input').some(i => i.value !== i.defaultValue);
+  // Draws, and puts the row somebody looks at back where it was. At the top of the page there is nothing to keep.
+  function renderInPlace() {
+    const top = scrollY < 40 && !openKey ? null : anchors($$('#list .row').map(el => ({ key: el.dataset.key, ...(({ top, bottom }) => ({ top, bottom }))(el.getBoundingClientRect()) })),
+      { open: openKey, focused: (document.activeElement.closest('#list .row') || { dataset: {} }).dataset.key, from: 0, to: innerHeight });
+    render();
+    for (const was of top || []) {
+      const el = $(`#list .row[data-key="${CSS.escape(was.key)}"]`);
+      if (el) { scrollBy({ top: el.getBoundingClientRect().top - was.top, behavior: 'instant' }); return; }
+    }
+  }
   const kindle = createKindle({
+    drawn: DATA.sync.drawn, syncing: DATA.sync.state === 'running',
+    fill: async () => {
+      if (busyHere()) return false;
+      let doc;
+      try { doc = await freshData(); } catch (e) { return false; }
+      if (busyHere() || !settled(doc, store.overrides)) return false;
+      takeOver(doc); startFilter(); renderInPlace(); return true;
+    },
     ask: async body => {
       let r;
       try { r = await fetch('api/kindle', { ...jsonBody(body) }); } catch (e) { /* no connection */ }
       if (r && r.status === 409) throw new Error('Another book is being returned. Try again in a minute.');
       if (r && r.status === 429) throw new Error('Just checked. Try again in two minutes.');
       if (!r || !r.ok || !/json/.test(r.headers.get('content-type') || '')) throw new Error('Home Assistant could not be reached. Try again.');
-      return r.json();
+      const s = await r.json(); if (s.sync) { const says = () => nothing() + numbersOff(), was = says(); DATA.sync = s.sync; places(); if (was !== says()) renderInPlace(); }
+      return s;
     },
-    show: line => { $('#kindle-text').textContent = line.text; $('#kindle-text').classList.toggle('bad', line.bad); $('#new-books').disabled = line.busy; },
+    show: line => { $('#kindle-text').textContent = line.text; $('#kindle-text').classList.toggle('bad', line.bad); $('#kindle-count').textContent = line.count || ''; $('#new-books').disabled = line.busy; again = !!line.retry; $('#new-books').textContent = again ? 'Try again' : 'Get new books'; },
     returned: async back => {
       if (back.ok) try { takeOver(await freshData()); render(); } catch (e) { /* the next load shows it */ }
       if (!giving.told(back)) say(back.text);
@@ -538,7 +564,7 @@ __PAGE_SORTER__
       let doc;
       try { doc = await freshData(); } catch (e) { say('The new books are in. Reload the page to see them.'); return; }
       const had = new Set([...SERIES.flatMap(x => x.books), ...DATA.standalone].map(b => b.a));
-      takeOver(doc); Object.assign(DATA, { total: doc.total, exported: doc.exported }); Object.assign(DEAD, doc.dead); stats();
+      takeOver(doc);
       const toFile = [...doc.series, ...doc.standalone].filter(x => !ownerOf(x.k || x.a, x) && (x.books || [x]).some(b => !had.has(b.a))).length;
       if (toFile && !selecting && !openKey && !sorter.open) { filter = 'unfiled'; sort = $('#sort').value = 'recent'; }   // the new ones are on top there
       render();
@@ -647,7 +673,7 @@ __PAGE_SORTER__
     const list = $('#list');
     const recs = filter === 'recs' ? recRows() : [], lent = filter === 'borrow' ? loans({ q, genre }) : null, lentN = (lent || []).reduce((n, g) => n + g.rows.length, 0);
     if (lentN) list.innerHTML = lent.map(g => `<h2 class="group">${esc(g.label)} <span>${g.rows.length}</span></h2>` + g.rows.map(loanRow).join('')).join('');
-    else if (lent || (!items.length && !recs.length)) { list.innerHTML = `<div class="empty">${filter === 'unfiled' && !q && !genre ? (narrow ? 'Nothing left here.' : 'Everything is filed. New series and books show up here after the weekly sync.') : lent && !q && !genre ? 'Nothing is borrowed right now.' : filter === 'recs' && !q ? 'No suggestions yet. They are made after the weekly sync, from the series filed as yours.' : (q.trim() && filter !== 'all' ? 'Nothing here matches.<br><button class="btn" type="button" data-filter="all">Search everything</button>' : 'Nothing matches. Try another filter or clear the search.')}</div>`; }
+    else if (lent || (!items.length && !recs.length)) { list.innerHTML = `<div class="empty">${!q && nothing() ? nothing() : filter === 'all' && !q && !genre && every.some(x => x.v.unfiled) && !every.some(x => !x.v.unfiled) ? 'Nothing is filed yet. Your books are under Unfiled.<br><button class="btn" type="button" data-filter="unfiled">Show Unfiled</button>' : filter === 'unfiled' && !q && !genre ? (narrow ? 'Nothing left here.' : 'Everything is filed. New series and books show up here after the weekly sync.') : lent && !q && !genre ? 'Nothing is borrowed right now.' : filter === 'recs' && !q ? 'No suggestions yet. They are made after the weekly sync, from the series filed as yours.' : (q.trim() && filter !== 'all' ? 'Nothing here matches.<br><button class="btn" type="button" data-filter="all">Search everything</button>' : 'Nothing matches. Try another filter or clear the search.')}</div>`; }
     else {
       const rows = items.map(({ s, v }) => ({ au: s.au, genre: genreOf(s), kind: v.kind, html: `<section class="row" data-key="${esc(s.k)}"${openKey === s.k ? ' open' : ''}>${tick(s.k)}${rowHead(s, v)}${v.unfiled ? synopsis(s.k, s.sy || (s.book || {}).sy) + fileAs(s.k, s.t) : ''}${openKey === s.k ? rowBody(s, v) : ''}</section>` }));
       list.innerHTML = groupRows([...rows, ...recs], filter === 'recs' ? '' : group).map(g => (g.label ? `<h2 class="group">${esc(g.label)} <span>${g.rows.length}</span></h2>` : '') + g.rows.map(r => r.html).join('')).join('');
@@ -662,6 +688,15 @@ __PAGE_SORTER__
     renderBulk();
   }
 
+  const noBooks = () => !DATA.total;   // of the whole library: all books can be the other reader's
+  const nothing = () => noBooks() ? nothingYet(DATA.sync) : '';
+  const numbersOff = () => uncounted(DATA.sync, noBooks() ? 0 : 1);
+  // With nothing filed Reading is empty, so a new shelf opens where its books are.
+  function startFilter() {
+    if (chosen || filter !== 'all' || q || genre) return;
+    const every = allItems();
+    if (every.length && every.every(x => x.v.unfiled)) filter = 'unfiled';
+  }
   function renderTiles(every) {
     const vs = every.filter(x => !x.v.hidden && !x.v.notMine && !x.v.unfiled && x.v.kind !== 'finished');
     const unfiled = every.filter(x => x.v.unfiled), had = unfiled.filter(({ s }) => s.book ? s.book.sd || s.book.sh : s.had).length, all = unfiled.length;
@@ -669,7 +704,7 @@ __PAGE_SORTER__
     $('#fold').textContent = ['Genre and sorting', genre].filter(Boolean).join(' · ');
     $('#select').disabled = ['recs', 'borrow'].includes(filter) && !selecting;   // nothing there to select
     $('#n-narrow-no').textContent = all - had; $('#n-narrow-yes').textContent = had;
-    $('#stat-series').textContent = every.filter(x => !x.s.book && !x.v.unfiled).length.toLocaleString();
+    $('#stat-series').textContent = (every.filter(x => !x.s.book && !x.v.unfiled).length || every.filter(x => !x.s.book).length).toLocaleString();   // all of them until some are filed
     $('#narrow').hidden = filter !== 'unfiled'; $('#sorter-open').disabled = !$('#list .row:not(.rec)');
     $$('#narrow .chip').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.narrow === narrow)));
     $('#n-paused').textContent = vs.filter(x => x.v.kind === 'paused').length;
@@ -677,6 +712,9 @@ __PAGE_SORTER__
     $('#n-next').textContent = vs.filter(x => x.v.kind === 'next').length;
     $('#n-caught').textContent = vs.filter(x => x.v.kind === 'caught').length;
     $('#n-started').textContent = vs.filter(x => x.s.have === 1 && x.s.hi === 1 && (x.s.n || 0) > 1 && x.v.kind !== 'dropped' && x.v.kind !== 'paused').length;
+    $('.wrap').classList.toggle('bare', !!nothing());
+    const off = numbersOff();
+    (off === 'all' ? ['borrow', 'next', 'caught', 'started', 'unfiled', 'recs', 'paused'] : off ? ['next', 'caught', 'started', 'recs'] : []).forEach(n => { $('#n-' + n).innerHTML = '<span aria-label="not counted yet" role="img">—</span>'; });
     $$('#tiles .tile').forEach(t => t.setAttribute('aria-pressed', String(t.dataset.filter === filter)));
     $$('#chips .chip').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.filter === filter)));
   }
@@ -708,7 +746,7 @@ __PAGE_SORTER__
     const mk = e.target.closest('[data-mark]');
     if (mk) { toggleMark(mk.dataset.key, Number(mk.dataset.mark)); return; }
     const tile = e.target.closest('[data-filter]');
-    if (tile) { filter = (filter === tile.dataset.filter && tile.classList.contains('tile')) ? 'all' : tile.dataset.filter; render(); showFilter(); return; }
+    if (tile) { chosen = true; filter = (filter === tile.dataset.filter && tile.classList.contains('tile')) ? 'all' : tile.dataset.filter; render(); showFilter(); return; }
     const nar = e.target.closest('[data-narrow]');
     if (nar) { narrow = nar.dataset.narrow; render(); return; }
     const more = e.target.closest('.syn-more');
@@ -882,7 +920,7 @@ __PAGE_SORTER__
   window.addEventListener('resize', trimMore);
   const stripEnd = () => { const c = $('#chips'); c.classList.toggle('at-end', c.scrollLeft + c.clientWidth >= c.scrollWidth - 8); };
   $('#chips').addEventListener('scroll', stripEnd, { passive: true }); window.addEventListener('resize', stripEnd);
-  window.addEventListener('scroll', () => { $('#to-top').hidden = scrollY < innerHeight; }, { passive: true });
+  window.addEventListener('scroll', () => { scrolled = Date.now(); $('#to-top').hidden = scrollY < innerHeight; }, { passive: true });
   $('#bulk-series').addEventListener('input', renderBulk);
   $('#q').addEventListener('input', e => { q = e.target.value; render(); widen(); });
   $('#genre').addEventListener('change', e => { genre = e.target.value; render(); });
@@ -897,14 +935,18 @@ __PAGE_SORTER__
   if (THEM) { $('#bulk-theirs').textContent = `${OTHER}’s`; $('#bulk-nottheirs').textContent = `Take off ${OTHER}’s shelf`; }
   $('#who-keys').innerHTML = [...Object.keys(LETTERS).map(k => [k, `${esc(LETTERS[k].name)}’s${THEM ? ' too' : ''}`]), ...(THEM ? [['b', 'Both']] : []), ['u', 'Not mine']].map(([k, text]) => `<dt><kbd>${esc(k)}</kbd></dt><dd>${text}</dd>`).join('');
   const home = r => r.id === DATA.viewer ? './' : './?shelf=' + encodeURIComponent(r.id);
-  $('#places').innerHTML = (THEM ? READERS.map(r => `<a href="${home(r)}"${r.id === ME ? ' aria-current="page"' : ''}>${r.id === DATA.viewer ? 'My shelf' : esc(r.name) + '’s shelf'}</a>`).join('') : '')
-    + `<a href="settings"${DATA.trouble ? ' class="bad"' : ''}>${DATA.trouble ? 'Settings: Amazon sign-in lost' : 'Settings'}</a>`;
+  function places() {
+    const lost = DATA.trouble || DATA.sync.state === 'failed' && DATA.sync.why === 'signin', html = (THEM ? READERS.map(r => `<a href="${home(r)}"${r.id === ME ? ' aria-current="page"' : ''}>${r.id === DATA.viewer ? 'My shelf' : esc(r.name) + '’s shelf'}</a>`).join('') : '')
+      + `<a href="settings"${lost ? ' class="bad"' : ''}>${lost ? 'Settings: Amazon sign-in lost' : 'Settings'}</a>`;
+    if ($('#places').dataset.html !== html) $('#places').innerHTML = $('#places').dataset.html = html;   // keeps the focus on a link
+  }
+  places();
   if (DATA.viewer && DATA.viewer !== ME) { $('#other-shelf').hidden = false; $('#other-shelf').innerHTML = `This is <b>${esc(READERS.find(r => r.id === ME).name)}’s</b> shelf. “Mine” here means theirs, not yours. <a href="./">Back to my shelf</a>`; }
   if (DATA.shared) $('#how-read').textContent = 'You share one Amazon account, so where somebody is in a book, and what Amazon marks as read, is not used: Amazon does not say whose it is. What you have finished, and where you stopped, is what you enter';
-  function stats() { $('#stat-titles').textContent = DATA.total.toLocaleString(); $('#stat-date').textContent = fmtDate(DATA.exported); }
+  function stats() { $('#stat-titles').textContent = DATA.total.toLocaleString(); $('#stat-date').textContent = fmtDate(DATA.exported); $('#stats').hidden = !DATA.total; }
   stats();
-  $('#new-books').addEventListener('click', kindle.getBooks);
-  render();
+  $('#new-books').addEventListener('click', () => again ? kindle.readAgain() : kindle.getBooks());
+  startFilter(); render();
   stripEnd();
   pull();
   document.addEventListener('visibilitychange', () => {

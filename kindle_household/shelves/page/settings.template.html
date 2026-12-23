@@ -26,7 +26,7 @@ __PAGE_SETTINGS__
       $$('details', box).forEach((d, i) => { if (open[i] != null && open.length === $$('details', box).length) d.open = open[i]; });
       const again = focus && $(focus, box); if (again) again.focus({ preventScroll: true });
     }
-    $('#places').innerHTML = !doc.library ? '' : doc.readers.map(r => `<a href="${r.you ? './' : './?shelf=' + encodeURIComponent(r.id)}">${r.you ? 'My shelf' : escHtml(r.name) + '’s shelf'}</a>`).join('');
+    $('#places').innerHTML = (doc.shelves ? doc.readers : []).map(r => `<a href="${r.you ? './' : './?shelf=' + encodeURIComponent(r.id)}">${r.you ? 'My shelf' : escHtml(r.name) + '’s shelf'}</a>`).join('');
     clearTimeout(timer);
     if (mustLook(doc)) timer = setTimeout(look, doc.connect && GOING.includes(doc.connect.state) ? 2000 : 10000);
   }

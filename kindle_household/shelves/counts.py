@@ -34,9 +34,10 @@ def series_kind(s, mark, who, me):
     while (through or 0) + 1 in ticked: through = (through or 0) + 1
     pre, n, hi = s.get('pre') or {}, s.get('n') or 0, s.get('hi')
     out = lambda after: any(not pre.get(_n(i)) for i in range(int(after) + 1, int(n) + 1))
-    if through and (s['pos'].get(_n(through + 1)) is not None or out(through)): return 'next'
+    waits = s.get('st') == 'wait'
+    if through and (s['pos'].get(_n(through + 1)) is not None or not waits and out(through)): return 'next'
     if s.get('st') == 'next' and hi is not None and out(hi): return 'next'
-    return {'caught': 'caught', 'unknown': 'unknown'}.get(s.get('st'), 'unnum')
+    return {'caught': 'caught', 'unknown': 'unknown', 'wait': 'unknown'}.get(s.get('st'), 'unnum')
 
 def book_kind(b, mark, who, me):
     if not who and not mark.get('hidden'): return 'unfiled'

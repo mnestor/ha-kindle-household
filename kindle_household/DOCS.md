@@ -6,7 +6,7 @@
 
 1. Start the app and open **Kindle** in the sidebar, as an administrator. It begins on its Settings page.
 2. Enter your name and press **Connect Amazon**. Use the account that has the library; with Amazon Household that includes what others share with it. The page shows a code: open amazon.com/code, sign in there and enter it. The page then says whose account it is, and nothing is used before you confirm. Your password never goes through this app.
-3. The library is read for the first time. That can take an hour; your shelf opens when it is done.
+3. Open your shelf. The library is read for the first time, and the shelf fills in by itself: all books within a few minutes, then what comes next in each series, genres and covers. That can take an hour. You can file books meanwhile.
 4. **Who else reads?** Choose their Home Assistant login. From then on Kindle opens their own shelf for them. Somebody without a login can be added by name.
 5. Under **Amazon accounts**, say whether everybody has their own or you all use the same one (see below).
 
@@ -46,7 +46,7 @@ To look for new books at other moments, let an automation press the integration'
 
 - **Your emails**: whether you want the release-day emails, and where to.
 - **Mail server**: shows what is set under *Configuration*. *Send a test email* shows whether it works.
-- **Kindles, phones and tablets**: whose each device is. A reader can have as many as they like. Amazon gives only their numbers, so each is shown with a few of the books on it, and you can name it. It is used to show what is on the other reader's devices, and as a hint while filing.
+- **Kindles, phones and tablets**: whose each device is. A reader can have as many as they like. Each is shown with its name at Amazon, when Amazon gives one, and a few of the books on it. You can give it another name here. It is used to show what is on the other reader's devices, and as a hint while filing.
 - **Kindle collections**: keeps a collection per reader on the Kindles, and one each for what they paused, dropped and hid. Every connected account gets all of them, of both readers, with the books that account has. Collections you made yourself are left alone; one with the same name as a reader has to be renamed first. Off until you turn it on.
 - **Bring data from another installation**: upload its `shelves.db`. Stop the other installation first.
 

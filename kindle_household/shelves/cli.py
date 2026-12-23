@@ -14,19 +14,26 @@ def steps(a):
     return lambda *args: subprocess.run([*base, *args]).returncode
 
 def weekly(a):
-    from . import accounts, db, marks
+    from . import accounts, db, marks, progress
     step, main = steps(a), marks.ids(a.data)[0]
+    progress.start(a.data)
     rc = step('sync')
     if not rc:   # covers after the sync, so this week's new books get theirs this week
-        for args in (['covers', '--limit', '150'], ['enrich'], ['rebuild'], ['collections', '--weekly']): step(*args)   # the last reads the pages
+        progress.at(a.data, 'extras')
+        for args in (['devices'], ['covers', '--limit', '150'], ['rebuild']): step(*args)
+        progress.drew(a.data)
+        for args in (['enrich'], ['rebuild']): step(*args)
+        progress.done(a.data)
+        step('collections', '--weekly')   # reads the pages
         accounts.note(a.data, main, True)
+    else: progress.failed(a.data, 'signin' if rc == 3 else 'broken')
     if rc == 3: accounts.note(a.data, main, False, db.read(a.data, 'last_sync', {}).get('error', ''))
     step('mail-changes', '--rc', str(rc))
     return rc
 
 def now(a):
     from . import now as runner
-    commands = {'return': ['return'], 'sync': ['sync', '--quick'], 'covers': ['covers', '--limit', '12'], 'places': ['places'], 'rebuild': ['rebuild'], 'collections': ['collections', '--weekly', '--known']}
+    commands = {'return': ['return'], 'sync': ['sync', '--quick'], 'devices': ['devices'], 'covers': ['covers', '--limit', '12'], 'places': ['places'], 'rebuild': ['rebuild'], 'collections': ['collections', '--weekly', '--known']}
     step = steps(a); runner.run(a.data, lambda name: step(*commands[name]))
 
 def rebuild(a, settle=3):
@@ -43,6 +50,10 @@ def sync(a):
     if not a.check: return work.run(a.data, quick=a.quick)
     try: amazon.log('session ok —', amazon.check(session(a.data)), 'titles')
     except amazon.NotSignedIn as e: amazon.log('NOT SIGNED IN —', str(e)[:200]); return 3
+
+def devices(a):
+    from . import devices as work
+    work.update(a.data)
 
 def covers(a):
     from . import covers as work
@@ -110,6 +121,7 @@ COMMANDS = {
     'keepalive': (keepalive, 'the daily look at the sign-in and the reading places', {'--dry-run': {}}),
     'rebuild': (rebuild, 'the pages again, without asking Amazon', {'--asked': {'help': 'and again while the pages ask for it'}}),
     'sync': (sync, 'the library from Amazon', {'--quick': {'help': 'only what new books need'}, '--check': {'help': 'only whether the sign-in works: 0 or 3'}}),
+    'devices': (devices, 'what Amazon calls the devices', {}),
     'covers': (covers, 'covers the series pages do not have', {'--limit': {'type': int, 'default': 150}}),
     'enrich': (enrich, 'synopses and recommendations', {'--limit': {'type': int, 'default': 200, 'help': "of Amazon's pages"}, '--no-amazon': {}}),
     'places': (places, 'where everybody is in their books', {'--all': {'help': 'also the books that are not on loan'}}),

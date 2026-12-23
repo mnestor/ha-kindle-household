@@ -219,14 +219,20 @@ class Account:
     """Changes to the account, as the Content and Devices page makes them (recorded in December 2026)."""
     def __init__(self, session): self.session, self.csrf = session, mycd_csrf(session)
 
-    def ask(self, name, args, tries=3):
+    def ask(self, name, args, tries=3, said_so=True):
         body = urllib.parse.urlencode({'clientId': 'MYCD_WebService', 'csrfToken': self.csrf, 'data': json.dumps({'param': {name: args}})})
         text = self.session.post('/hz/mycd/ajax', body, {'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'Accept': 'application/json',
                                  'Origin': BASE, 'Referer': BASE + MYCD_PAGE, 'X-Requested-With': 'XMLHttpRequest'}, tries=tries)
         time.sleep(CHANGE_PAUSE)
         answer = json.loads(text).get(name) or {}
-        if not answer.get('success'): raise Refused(f'{name}: {text[:200]}')
+        if said_so and not answer.get('success'): raise Refused(f'{name}: {text[:200]}')
         return answer
+
+    def devices(self):
+        """Not recorded from the page but known from other programs, so nothing may depend on it."""
+        rows = self.ask('GetDevices', {}, said_so=False).get('devices')
+        if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows): raise Refused('GetDevices: no list of devices')
+        return rows
 
     def create(self, name):
         # Asked once: a second try after a lost answer would make a second collection.

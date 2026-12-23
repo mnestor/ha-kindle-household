@@ -3,7 +3,7 @@ import http.client, json, threading, time, unittest
 from pathlib import Path
 from unittest import mock
 from files import Case, readers
-from shelves import accounts, connect, db, mail_releases, marks, places, upload, web
+from shelves import accounts, connect, db, mail_releases, marks, places, progress, upload, web
 
 ANN = {'X-Remote-User-Id': 'u-ann', 'X-Remote-User-Display-Name': 'Ann A.', 'X-Remote-User-Groups': 'system-admin'}
 BEN = {'X-Remote-User-Id': 'u-ben', 'X-Remote-User-Name': 'ben', 'X-Remote-User-Groups': 'system-users'}
@@ -120,13 +120,20 @@ class Settings(Web):
         item = lambda a, *d: {'a': a, 't': f'Title &amp; {a}', 'dev': list(d)}
         db.write(self.data, 'devices', {'own': [item('A1', 'K1', 'PHONE'), item('A2', 'K1'), item('A3', 'K1')], 'devmap': {}})
         first = lambda doc: doc['devices'][0]
-        self.assertEqual(first(self.call('GET', '/api/settings')[1]), {'id': 'K1', 'name': '', 'person': None, 'books': 3, 'titles': ['Title & A1', 'Title & A2']})
+        self.assertEqual(first(self.call('GET', '/api/settings')[1]), {'id': 'K1', 'name': '', 'called': '', 'person': None, 'books': 3, 'titles': ['Title & A1', 'Title & A2']})
+        db.write(self.data, 'amazon_names', {'K1': 'Kitchen Kindle'}); self.assertEqual(first(self.call('GET', '/api/settings')[1])['called'], 'Kitchen Kindle')
         self.set(device={'id': 'PHONE', 'person': 'ben'}); self.set(device={'id': 'K1', 'person': 'ben'}); code, doc = self.set(device={'id': 'K1', 'name': ' Old Kindle '})
         self.assertEqual((code, first(doc)['name'], first(doc)['person']), (200, 'Old Kindle', 'ben')); self.assertEqual(marks.devices(self.data)['PHONE'], 'ben'); self.assertTrue(marks.asked(self.data, marks.REBUILD))
         self.assertIsNone(first(self.set(device={'id': 'K1', 'person': None})[1])['person'])
         self.assertEqual([d['id'] for d in doc['devices']], ['K1', 'PHONE', 'KINDLEOFBEN'])   # one that has an owner and no books any more is still there
         for bad in ({'id': 'NOPE', 'person': 'ann'}, {'id': 'K1'}, {'id': 'K1', 'person': 'kim'}, {'id': 'K1', 'x': 1}, 5): self.assertEqual(self.set(device=bad)[0], 400, bad)
         self.assertNotIn('K1', json.dumps(self.call('GET', '/api/settings', who=BEN)[1]))
+
+    def test_how_far_a_sync_is_reaches_the_pages_and_settings(self):
+        accounts.note(self.data, 'ann', True)
+        for path in ('/api/kindle', '/api/settings'): self.assertEqual(self.call('GET', path)[1]['sync']['state'], 'running', path)
+        progress.start(self.data); progress.failed(self.data, 'broken'); self.assertEqual(self.call('PATCH', '/api/kindle', {'want': 'library'})[1]['sync']['state'], 'running'); self.assertTrue(marks.asked(self.data, marks.FULL))
+        self.assertTrue(self.call('GET', '/api/settings')[1]['shelves'])
 
     def test_sharing_one_account_makes_the_pages_again(self):
         self.assertFalse(self.call('GET', '/api/settings')[1]['shared']); code, doc = self.set(shared=True); self.assertEqual((code, doc['shared']), (200, True)); self.assertTrue(marks.asked(self.data, marks.REBUILD))

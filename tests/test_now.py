@@ -47,7 +47,7 @@ class Now(Case):
         self.ask(marks.KINDLE); self.later[self.t + 10] = lambda: self.ask(marks.BOOKS)
         self.write('last-quick.json', {'new': 2})
         self.go()
-        self.assertEqual([s for s, _ in self.did], ['sync', 'covers', 'places', 'rebuild', 'collections']); self.assertLess(self.did[0][1], 15)
+        self.assertEqual([s for s, _ in self.did], ['sync', 'devices', 'covers', 'places', 'rebuild', 'collections']); self.assertLess(self.did[0][1], 15)
         self.assertEqual((self.status()['what'], self.status()['new']), ('books', 2))
 
     def test_failures_are_said_and_not_repeated(self):

@@ -1,7 +1,7 @@
 """The pages themselves: the template with its scripts and one reader's data in it."""
 import functools, html, re
 from pathlib import Path
-from . import accounts, db, marks, series, shelf
+from . import accounts, db, marks, progress, series, shelf
 
 HERE = Path(__file__).resolve().parent / 'page'
 SKELETON = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>'
@@ -21,13 +21,15 @@ def fill(name, title, **data):
     return SKELETON + re.sub('__TITLE__|__DATA__', lambda m: values[m[0]], template(name)) + '</body></html>'
 
 def shelf_page(data, person, viewer):
-    """viewer: whose own shelf it would be, or None."""
+    """viewer: whose own shelf it would be, or None. None as long as there is no account to read: Settings has what to do first."""
+    sync = progress.show(data)   # before the shelf: made in between, it is only fetched once more
     doc = db.table(data, 'pages').get(person)
-    if not doc: return None
+    if not doc and sync['state'] == 'idle': return None
+    doc = doc or {'owner': person, 'total': 0, 'exported': '', 'series': [], 'standalone': [], 'recs': [], 'dead': {}}
     people = marks.people(data); name = next(p['name'] for p in people if p['id'] == person)
     signed, shared = accounts.load(data), accounts.shared(data)
     readers = [{'id': p['id'], 'name': p['name'], 'app': bool(signed.get(p['id'], {}).get('ok')) and not shared} for p in people]
-    return fill('tracker', f'{name}’s Series Shelf', doc={**doc, 'readers': readers, 'viewer': viewer, 'shared': shared, 'trouble': any(a['ok'] is False for a in signed.values())})
+    return fill('tracker', f'{name}’s Series Shelf', doc={**doc, 'readers': readers, 'viewer': viewer, 'shared': shared, 'sync': sync, 'trouble': any(a['ok'] is False for a in signed.values())})
 
 def rebuild(data):
     """The pages again from the last look at Amazon, without asking it."""

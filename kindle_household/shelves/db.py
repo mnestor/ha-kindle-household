@@ -9,8 +9,8 @@ from pathlib import Path
 
 NAME = 'shelves.db'
 VERSION = 3
-DOCUMENTS = {'library', 'devices', 'series', 'series_books', 'series_weekly', 'genre_reps', 'shared_series', 'device_names', 'recommendations',
-             'collections', 'changes', 'last_sync', 'last_quick', 'last_return', 'places_full', 'now', 'schedule',
+DOCUMENTS = {'library', 'devices', 'series', 'series_books', 'series_weekly', 'genre_reps', 'shared_series', 'device_names', 'amazon_names', 'recommendations',
+             'collections', 'changes', 'progress', 'last_sync', 'last_quick', 'last_return', 'places_full', 'now', 'schedule',
              'accounts', 'connect', 'imported', 'mail', 'options', 'ha_users'}
 TABLES = {'covers', 'synopses', 'genres', 'series_pages', 'book_series', 'hardcover_links', 'places', 'page_counts', 'notified', 'pages', 'elsewhere', 'users', 'their_collections'}
 
@@ -23,7 +23,7 @@ CREATE TABLE marks (person TEXT NOT NULL, item TEXT NOT NULL, field TEXT NOT NUL
 CREATE TABLE settings (person TEXT NOT NULL REFERENCES people, name TEXT NOT NULL, value TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (person, name)) WITHOUT ROWID;
 CREATE TABLE entries (name TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (name, key)) WITHOUT ROWID;
 '''
-# devices: whose each Kindle, phone or tablet is. Amazon only gives their numbers.
+# devices: whose each Kindle, phone or tablet is.
 # people.user: the Home Assistant user whose shelf it is.
 # What each version added to the one before.
 STEPS = {2: ['ALTER TABLE people ADD COLUMN user TEXT'],
@@ -78,6 +78,11 @@ def write(data, name, doc):
 def table(data, name):
     _known(name, TABLES)
     with connect(data) as c: return {k: json.loads(v) for k, v in c.execute('SELECT key, value FROM entries WHERE name=?', (name,))}
+
+def keys(data, name):
+    """Without reading what they hold, which can be a lot."""
+    _known(name, TABLES)
+    with connect(data) as c: return [k for k, in c.execute('SELECT key FROM entries WHERE name=? ORDER BY key', (name,))]
 
 def put(data, name, changes):
     """Adds or replaces these keys. Give only what changed: the others may have been changed by somebody else."""

@@ -15,6 +15,7 @@ function seriesView(s, { mark: o, own, me, other, shortDate, fmtDate }) {
   const notMine = !!own && own !== 'both' && own !== me;
   const unfiled = !own && !o.hidden;   // hiding is an answer too
   let kind, pillText, pillClass;
+  const waits = s.st === 'wait';   // Amazon was not asked about this series yet: nothing is known about what comes next
   // Which book is next for the reader?
   const readThrough = (cur != null && cur > 0) ? cur : null;
   const fromMarks = readThrough != null && (base == null || readThrough > base);
@@ -25,9 +26,9 @@ function seriesView(s, { mark: o, own, me, other, shortDate, fmtDate }) {
   const coming = s.coming || null;
   // first released book above what they have (skips announced pre-orders)
   let nextOut = null;
-  if (hi != null && n) { for (let i = hi + 1; i <= n; i++) { if (!pre[String(i)]) { nextOut = i; break; } } }
+  if (hi != null && n && !waits) { for (let i = hi + 1; i <= n; i++) { if (!pre[String(i)]) { nextOut = i; break; } } }
   let nextOutR = null;   // same thing, but counted from what they have read
-  if (readThrough != null && n) { for (let i = readThrough + 1; i <= n; i++) { if (!pre[String(i)]) { nextOutR = i; break; } } }
+  if (readThrough != null && n && !waits) { for (let i = readThrough + 1; i <= n; i++) { if (!pre[String(i)]) { nextOutR = i; break; } } }
 
   const back = status === 'finished' ? sinceFinished(s, o.fin) : null;
   if (unfiled) { kind = 'unfiled'; pillText = 'Unfiled'; pillClass = 'other'; }
@@ -40,6 +41,7 @@ function seriesView(s, { mark: o, own, me, other, shortDate, fmtDate }) {
   else if (s.active) { kind = 'borrow'; pillText = 'Borrowed now'; pillClass = 'borrow'; }
   else if (readThrough != null && haveNext) { kind = 'next'; pillText = `Book ${nextForReader} on your Kindle`; pillClass = 'next'; }
   else if (readThrough != null && nextOutR) { kind = 'next'; pillText = `Book ${nextOutR} is out`; pillClass = 'next'; }
+  else if (waits) { kind = 'unknown'; pillText = 'Not checked yet'; pillClass = 'plain'; }
   else if (s.st === 'next' && nextOut) { kind = 'next'; pillText = `Book ${nextOut} is out`; pillClass = 'next'; }
   else if (s.st === 'caught' && coming) { kind = 'caught'; pillText = `Book ${coming.num} · ${shortDate(coming.date) || 'announced'}`; pillClass = 'soon'; }
   else if (s.st === 'caught') { kind = 'caught'; pillText = 'Caught up'; pillClass = 'caught'; }
@@ -53,7 +55,8 @@ function seriesView(s, { mark: o, own, me, other, shortDate, fmtDate }) {
   if (readThrough != null) {
     const src = fromMarks ? ' <span class="dim">(your marks)</span>' : (manual ? '' : ' <span class="dim">(Amazon read flag)</span>');
     parts.push(`finished through <b>Book ${readThrough}</b>${src}`);
-    if (n && readThrough >= n) parts.push('<span class="dim">caught up</span>');
+    if (waits && !haveNext) parts.push('<span class="dim">what comes next is not checked yet</span>');
+    else if (n && readThrough >= n) parts.push('<span class="dim">caught up</span>');
     else parts.push(`next: <b>Book ${nextForReader}</b>${haveNext ? ' <span class="dim">(you have it)</span>' : (pre[String(nextForReader)] ? ` <span class="dim">(coming ${fmtDate(pre[String(nextForReader)]) || 'soon'})</span>` : (n && nextForReader <= n ? ' <span class="dim">(not grabbed yet)</span>' : ' <span class="dim">(not out yet)</span>'))}`);
   } else if (hi != null) {
     const more = s.out || 0;

@@ -5,7 +5,7 @@ time in each: `slow` asks Amazon, `quick` makes the pages again and does not wai
 itself, `connect` has a person in front of it. A new database is put in place when all of them are idle.
 """
 import datetime, json, os, pwd, secrets, signal, socket, subprocess, sys, time, urllib.request
-from . import config, db, marks, places, web
+from . import config, db, marks, places, progress, web
 from .amazon import log
 
 WEB_USER = 'web'   # made in the Dockerfile; without it, as on somebody's own computer, everything runs as one user
@@ -28,7 +28,9 @@ class App:
         self.times, kept = config.times(data), db.read(data, 'schedule', {})
         # By another clock the last moment may be one that never was, and nothing is to be caught up on.
         changed = {job: now().isoformat() for job, when in self.times.items() if job in kept and when != kept.get('times', self.times).get(job)}
-        self.full = kept.get('full', ''); db.write(data, 'schedule', {**kept, **changed, 'times': self.times})
+        if progress.going(data): progress.failed(data, 'broken')   # nothing survives a restart
+        self.full = kept.get('full', '') if progress.ended_once(data) else ''   # the first one starts again
+        db.write(data, 'schedule', {**kept, **changed, 'times': self.times})
 
     def go(self, lane, *command):
         log('start:', *command)
@@ -37,7 +39,9 @@ class App:
     def finish(self):
         for lane, (command, process) in list(self.running.items()):
             if process.poll() is None: continue
-            del self.running[lane]; log('done:', *command, '' if not process.returncode else f'(ended with {process.returncode})')
+            del self.running[lane]
+            if command == ('weekly',) and progress.going(self.data): progress.failed(self.data, 'broken')   # it was killed, or it would have said so
+            log('done:', *command, '' if not process.returncode else f'(ended with {process.returncode})')
 
     def due(self):
         """What the clock says, the longest overdue first. Noted before it runs: a job that kills the app must not do so for ever."""

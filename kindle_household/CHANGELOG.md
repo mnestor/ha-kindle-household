@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.2
+
+- Shelves open right after Amazon is connected and fill in while the library is read, instead of only opening an hour later. The weekly reading fills them in the same way.
+- A series that Amazon was not asked about yet says "Not checked yet", so a half-read library does not claim that you are caught up.
+- A first reading that failed can be tried again from the shelf.
+- With nothing filed yet, a shelf opens on Unfiled.
+- A first read that was cut off by a restart starts again by itself.
+- Kindles, phones and tablets show the name they have at Amazon. Without one it says "Device ending in" and the last four characters.
+
 ## 0.2.1
 
 - The mail server and Hardcover fields are always shown in the app's configuration, also while they are empty.

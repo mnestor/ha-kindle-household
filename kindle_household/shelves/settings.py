@@ -1,6 +1,6 @@
 """The Settings page's side of the server: what it shows, and what it may change."""
 import html, re, smtplib
-from . import accounts, connect, db, mail_changes, mail_releases, marks, places
+from . import accounts, connect, db, mail_changes, mail_releases, marks, places, progress
 
 ADDRESS = re.compile(r'[^@\s]+@[^@\s]+\.[^@\s]+\Z')
 CLOSED = 'Only somebody who manages Home Assistant can change this.'
@@ -8,13 +8,13 @@ CLOSED = 'Only somebody who manages Home Assistant can change this.'
 class NotAllowed(Exception): pass
 
 def devices(data):
-    """Every Kindle, phone and tablet with books on it, the fullest first, and those that have an owner. Amazon gives no
-    names, so the newest titles on it have to tell which one it is."""
-    whose, names = marks.devices(data), db.read(data, 'device_names', {})
+    """Every Kindle, phone and tablet with books on it, the fullest first, and those that have an owner. name: given
+    here. called: Amazon's name, when it is known. The newest titles help to tell which one it is."""
+    whose, names, called = marks.devices(data), db.read(data, 'device_names', {}), db.read(data, 'amazon_names', {})
     on = {d: [] for d in whose}
     for i in (db.read(data, 'devices') or {'own': []})['own']:
         for d in i['dev']: on.setdefault(d, []).append(html.unescape(i['t']))
-    return [{'id': d, 'name': names.get(d, ''), 'person': whose.get(d), 'books': len(titles), 'titles': titles[:2]} for d, titles in sorted(on.items(), key=lambda x: (-len(x[1]), x[0]))]
+    return [{'id': d, 'name': names.get(d, ''), 'called': called.get(d, ''), 'person': whose.get(d), 'books': len(titles), 'titles': titles[:2]} for d, titles in sorted(on.items(), key=lambda x: (-len(x[1]), x[0]))]
 
 def keep_users(data, doc):
     """Everybody who can log in to Home Assistant, as its integration says."""
@@ -45,7 +45,7 @@ def show(data, viewer, integration=None):
             'collections': options.get('collections', bool((db.read(data, 'collections') or {}).get('weekly'))),
             'trouble': [what for file, what in mail_changes.BROKEN.items() if (data / file).exists()],
             'connect': db.read(data, 'connect'), 'imported': db.read(data, 'imported'), 'importing': (db.path(data).with_name('upload.db')).exists(),
-            'library': (db.read(data, 'library') or {}).get('total'), 'last_sync': db.read(data, 'last_sync'),
+            'library': (db.read(data, 'library') or {}).get('total'), 'last_sync': db.read(data, 'last_sync'), 'sync': progress.show(data), 'shelves': bool(db.keys(data, 'pages')) or progress.show(data)['state'] != 'idle',
             **shared}
 
 def _text(value, most=300):

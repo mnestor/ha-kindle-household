@@ -1,6 +1,6 @@
 """Which books form a series, in what order, and what is still missing from it: what Amazon says, and what a reader said."""
 import collections, datetime, html, re
-from . import covers, db, marks
+from . import covers, db, marks, progress
 
 WORDS = {'one':1,'two':2,'three':3,'four':4,'five':5,'six':6,'seven':7,'eight':8,'nine':9,'ten':10,'eleven':11,'twelve':12}
 
@@ -48,6 +48,7 @@ def run(data):
     S, ST = d['series'], d['standalone']
     owned = db.read(data, 'devices', {'own': []})['own']   # Manage Your Content
     placed = marks.placements(data)
+    going = progress.going(data)
 
     # Amazon also calls family sharing, Audible extras and lapsed offers an active borrow, for years. A loan given back
     # from the page (returns.py) is known here before the next sync.
@@ -144,8 +145,10 @@ def run(data):
             for it in page.get('items', []):
                 try: items[int(it['num'])] = {'asin': it.get('asin'), 'title': it.get('title'), 'img': it.get('img') or (known_covers.get(it.get('asin')) or {}).get('img')}
                 except: pass
+        # Not looked up yet in the sync that is going on: then nothing can be said about what comes next.
+        waits = going and (sid not in series_pages if sid else s['books'][-1]['a'] not in book_series)
         # positions above what they have that are actually purchasable today
-        out_ahead = [i for i in range(int(hi) + 1, (n or 0) + 1) if i not in pre] if (hi and n) else []
+        out_ahead = [i for i in range(int(hi) + 1, (n or 0) + 1) if i not in pre] if (hi and n and not waits) else []
         total_known = n
         coming = min((i for i in pre if hi is None or i > hi), default=None)
         next_out = out_ahead[0] if out_ahead else None
@@ -159,7 +162,8 @@ def run(data):
             for i in range(1, int(hi)+1):
                 if i not in covered and float(i) not in covered:
                     gaps.append(i)
-        if total_known and hi is not None and (hi >= total_known or not out_ahead):
+        if waits: stt = 'wait'
+        elif total_known and hi is not None and (hi >= total_known or not out_ahead):
             stt = 'caught'   # have everything actually released
         elif hi is not None and total_known and out_ahead:
             stt = 'next'     # a released book is waiting

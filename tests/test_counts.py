@@ -15,7 +15,7 @@ def some(r):
     hi, n = r.choice([None, 1, 2, 3, 5]), r.choice([None, 0, 2, 3, 4, 7])
     pos = {str(i): r.choice('APR') for i in range(1, (hi or 0) + 1) if i == hi or r.random() < .7}
     pre = {str(i): r.choice(['May 1, 2027', '2027-05-01']) for i in range((hi or 0) + 1, (n or 0) + 1) if r.random() < .5}
-    s = {'k': 'S', 't': 'S', 'hi': hi, 'n': n, 'pos': pos, 'pre': pre, 'have': len(pos), 'st': r.choice(['next', 'caught', 'unknown', 'unnum']), 'active': r.random() < .15, 'books': [{'a': 'B1'}]}
+    s = {'k': 'S', 't': 'S', 'hi': hi, 'n': n, 'pos': pos, 'pre': pre, 'have': len(pos), 'st': r.choice(['next', 'caught', 'unknown', 'unnum', 'wait']), 'active': r.random() < .15, 'books': [{'a': 'B1'}]}
     if r.random() < .3: s['rt'] = r.choice([1, 2, 3])
     if r.random() < .3: s['coming'] = {'num': 9, 'date': 'May 1, 2027'}
     mark = {k: v for k, v in {'on': r.choice([None, None, 0, 1, 2, 5]), 'rd': r.choice([None, [1], [1, 2, 4], [3], [2.5]]), 'status': r.choice([None, None, None, 'finished', 'paused', 'dropped']), 'fin': r.choice([None, [1, 1], [2, 3], [5, 7]]), 'hidden': r.choice([None] * 6 + [True])}.items() if v is not None}

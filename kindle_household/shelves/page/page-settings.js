@@ -67,8 +67,8 @@ function accountsPart(doc) {
 function devicesPart(doc) {
   if (!doc.you.admin || !doc.readers.length || !(doc.devices || []).length) return '';
   const holds = d => !d.books ? 'no books now' : `${d.books} book${d.books === 1 ? '' : 's'}${d.titles.length < d.books ? ', such as' : ':'} ${d.titles.map(t => `“${escHtml(t)}”`).join(' and ')}`;
-  return `<section class="card"><h2>Kindles, phones and tablets</h2><p class="dim">Choose whose each one is; a reader can have several. Amazon gives only their numbers, so look at the books on them.</p>
-    ${doc.devices.map((d, n) => `<div class="device"><p><b>${escHtml(d.name || d.id)}</b> <span class="dim">· ${holds(d)}</span></p><div class="two">
+  return `<section class="card"><h2>Kindles, phones and tablets</h2><p class="dim">Choose whose each one is; a reader can have several. The books on it help to tell which is which.</p>
+    ${doc.devices.map((d, n) => `<div class="device"><p><b>${escHtml(d.name || d.called || 'Device ending in ' + d.id.slice(-4))}</b> <span class="dim">· ${holds(d)}</span></p><div class="two">
       <div><label for="dw-${n}">Whose</label><select id="dw-${n}" data-device="${escHtml(d.id)}" data-sets="person"><option value="">Not said</option>${doc.readers.map(r => `<option value="${escHtml(r.id)}"${r.id === d.person ? ' selected' : ''}>${escHtml(r.name)}</option>`).join('')}</select></div>
       <div><label for="dn-${n}">Name (optional)</label><input id="dn-${n}" data-device="${escHtml(d.id)}" data-sets="name" value="${escHtml(d.name)}" maxlength="60" autocomplete="off"></div></div></div>`).join('')}
     <span class="told" role="status"></span></section>`;
@@ -98,12 +98,15 @@ function mailPart(doc) {
 function settingsParts(doc, now) {
   const me = doc.readers.find(r => r.you), admin = doc.you.admin, m = doc.mail;
   const trouble = [...(doc.trouble || []), ...(doc.last_sync && doc.last_sync.ok === false ? [`The last weekly sync failed: ${doc.last_sync.error}`] : [])];
+  const toShelf = '<div class="do"><a class="btn go" href="./">Open my shelf</a></div>';
   return {
     intro: !doc.readers.length ? (admin ? '<p>Connect the Amazon account that has the library, or bring your data from another installation (below).</p>' : '<p>Nothing is set up yet. Ask somebody who manages Home Assistant to open this page.</p>')
       : !me ? `<p><b>Hello ${escHtml(doc.you.name)}.</b> Your login is not linked to a shelf. ${admin ? 'Choose it at your name below' : 'Ask somebody who manages Home Assistant to choose it here'}, and your own shelf opens from then on.</p>`
       : !doc.library && !doc.readers[0].account && !admin && !doc.readers[0].you ? `<p>Your shelf waits until ${escHtml(doc.readers[0].name)} has connected the Amazon account that has the library.</p>`
       : !doc.library && !doc.readers[0].account ? `<p>Connect the Amazon account of ${escHtml(doc.readers[0].name)}, or bring your data from another installation (below).</p>`
-      : !doc.library ? '<p>The library is being read for the first time. That can take an hour; your shelf opens when it is done.</p>' : '',
+      : !doc.sync.first || doc.sync.state === 'done' || doc.sync.state === 'idle' || doc.sync.why === 'signin' ? ''
+      : doc.sync.state === 'failed' ? `<p>The library could not be read to the end. Open the shelf and press “Try again” there.</p>${toShelf}`
+      : `<p role="status"><b>The library is being read for the first time.</b> The shelves are open already and fill in by themselves. That can take an hour, and goes on when you leave this page.</p>${toShelf}`,
     trouble: trouble.map(t => `<p class="bad">${escHtml(t)}</p>`).join(''),
     readers: doc.readers.map(r => readerCard(r, doc, now)).join('') + addForm(doc),
     accounts: accountsPart(doc), devices: devicesPart(doc), times: timesPart(doc),
@@ -118,5 +121,5 @@ function settingsParts(doc, now) {
   };
 }
 // Whether something is going on that the page has to keep looking at.
-const mustLook = doc => !!(doc.importing || doc.connect && GOING.includes(doc.connect.state) || !doc.library && doc.readers.some(r => r.account));
+const mustLook = doc => !!(doc.importing || doc.connect && GOING.includes(doc.connect.state) || doc.sync.state === 'running');
 if (typeof module !== 'undefined') module.exports = { connectPanel, settingsParts, mustLook };
