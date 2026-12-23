@@ -29,7 +29,7 @@ def shelf_page(data, person, viewer):
     people = marks.people(data); name = next(p['name'] for p in people if p['id'] == person)
     signed, shared = accounts.load(data), accounts.shared(data)
     readers = [{'id': p['id'], 'name': p['name'], 'app': bool(signed.get(p['id'], {}).get('ok')) and not shared} for p in people]
-    return fill('tracker', f'{name}’s Series Shelf', doc={**doc, 'owner': person, 'readers': readers, 'viewer': viewer, 'shared': shared, 'sync': sync, 'trouble': any(a['ok'] is False for a in signed.values())})
+    return fill('tracker', f'{name}’s Series Shelf', doc={**doc, 'owner': person, 'readers': readers, 'viewer': viewer, 'shared': shared, 'sync': sync, 'lost': [p['id'] for p in people if signed.get(p['id'], {}).get('ok') is False]})
 
 def rebuild(data):
     """The pages again from the last look at Amazon, without asking it."""

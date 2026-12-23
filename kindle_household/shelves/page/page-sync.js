@@ -19,6 +19,14 @@ function syncLine(s, watched) {
     : line({ bad: true, retry: s.first, text: s.first ? 'The library could not be read to the end.' : 'The library could not be checked. The shelf shows what was there before.' });
 }
 
+// lost: ids of the readers whose sign-in stopped working. The library is read with the first reader's; the others' only bring what is theirs.
+function lostText(lost, readers) {
+  if (!lost.length) return '';
+  if (lost.length > 1) return 'Both Amazon sign-ins were lost, so no new books come in and reading places are not up to date.';
+  const { id, name } = readers.find(r => r.id === lost[0]);
+  return `${name}’s Amazon sign-in was lost, so ${id === readers[0].id ? 'no new books come in.' : 'their reading places and Kindle collections are not up to date.'}`;
+}
+
 // What the list says instead of books, while there are none at all.
 function nothingYet(s) {
   if (!s || s.state === 'idle') return '';
@@ -36,4 +44,4 @@ function anchors(rows, { open, focused, from, to }) {
   const seen = rows.filter(r => r.bottom > from && r.top < to), first = k => seen.filter(r => r.key === k);
   return [...new Set([...first(focused), ...first(open), ...seen])];
 }
-if (typeof module !== 'undefined') module.exports = { syncLine, nothingYet, uncounted, anchors };
+if (typeof module !== 'undefined') module.exports = { syncLine, nothingYet, uncounted, anchors, lostText };

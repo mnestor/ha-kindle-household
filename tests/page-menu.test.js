@@ -15,7 +15,7 @@ test('every view is there once, and those about two people only with two', () =>
 });
 test('a view is called the same in the menu and above the list', () => {
   const groups = menuGroups(ann);
-  assert.deepEqual(['all', 'gaps', 'notmine', 'norecs'].map(f => viewName(groups, f)), ['Reading', 'Missing books', 'Marked Ben’s', 'Dismissed suggestions']);
+  assert.deepEqual(['all', 'gaps', 'notmine', 'norecs'].map(f => viewName(groups, f)), ['Reading', 'Missing books', 'Marked Ben’s', 'Dismissed']);
   for (const g of menuGroups(ben)) for (const v of g.views) if (v.id !== 'stats') assert.ok(emptyText(v.id, 'Ann').length > 10, v.id);
 });
 test('a count is the number of rows the view shows, whatever is searched for', () => {
@@ -29,6 +29,12 @@ test('a number that is not known yet is not given', () => {
   assert.deepEqual(unknownViews(groups, ''), []);
   assert.deepEqual(unknownViews(groups, 'next'), ['next', 'caught', 'soon', 'started', 'recs']);
   assert.deepEqual(unknownViews(groups, 'all'), ids(ben).filter(x => x !== 'stats'));
+});
+test('no other rule reaches the menu through the class that opens it', () => {
+  // It once shared one with a series' title, whose ::after covers a whole row: it covered the menu, and no tap got through.
+  const read = f => require('node:fs').readFileSync(`${__dirname}/../kindle_household/shelves/page/${f}`, 'utf8');
+  const [, name] = read('tracker.template.html').match(/\$\('#menu'\)\.classList\.add\('([\w-]+)'\)/), uses = read('tracker.css').match(new RegExp(`\\S*\\.${name}(?![\\w-])`, 'g'));
+  assert.ok(uses.length); for (const use of uses) assert.match(use, new RegExp(`\\.menu\\.${name}`));
 });
 test('a name cannot bring markup into the menu', () => {
   const html = menuHtml(menuGroups({ ...ann, other: '<b>x' }), s => s.replace(/</g, '&lt;'));

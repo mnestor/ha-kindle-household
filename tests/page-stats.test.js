@@ -25,8 +25,13 @@ test('genres and authors, most read first', () => {
   assert.deepEqual(got.genres, [{ name: 'LitRPG', rows: 2, read: 4 }, { name: 'DIY', rows: 1, read: 1 }, { name: 'No genre', rows: 1, read: 0 }]);
   assert.deepEqual(got.authors, [{ name: 'Kim Vale', rows: 2, read: 4 }, { name: 'Lee Marsh', rows: 1, read: 1 }]);
 });
+test('a long table shows the first rows until all are asked for', () => {
+  const d = see(Array.from({ length: 20 }, (_, i) => item({ readThrough: 1 }, { au: `Writer ${i}`, g: 'LitRPG' }))), rows = all => statsHtml(d, { titles: 5, esc: String, all }).split('<td>Writer').length - 1;
+  assert.equal(rows(new Set()), 15); assert.equal(rows(new Set(['Authors'])), 20);
+  assert.match(statsHtml(d, { titles: 5, esc: String, all: new Set() }), /data-all="Authors"[^>]*>Show all 20/);
+});
 test('an empty shelf says so, and names cannot bring markup', () => {
   const esc = s => String(s).replace(/</g, '&lt;');
-  assert.ok(statsHtml(see([]), { titles: 5, esc }).includes('Nothing is filed'));
-  assert.ok(!statsHtml(see([item({ readThrough: 1 }, { g: '<b>' })]), { titles: 5, esc }).includes('<b>'));
+  assert.ok(statsHtml(see([]), { titles: 5, esc, all: new Set() }).includes('Nothing is filed'));
+  assert.ok(!statsHtml(see([item({ readThrough: 1 }, { g: '<b>' })]), { titles: 5, esc, all: new Set() }).includes('<b>'));
 });

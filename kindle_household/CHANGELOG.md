@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.1
+
+- The menu on a phone works: nothing in it could be tapped, and it did not scroll.
+- A lost Amazon sign-in says whose it is and what stops, and marks the *Views* button on a phone.
+- The tables in *Stats* can show every genre and author.
+- The key `/` in *Stats* opens the search.
+- On narrow phones the bar at the top no longer covers the row you go to.
+
 ## 0.3.0
 
 - One menu beside the list holds every view with its count, the switch between the shelves, and Settings. It replaces the tiles and filter buttons above the list. On a phone it slides in from *Views*.

@@ -25,11 +25,12 @@ function statsOf(items, { me, genreOf, isRead }) {
 }
 
 const MOST_ROWS = 15;
-function statsHtml(d, { titles, esc }) {
+// all: the names of the tables that show every row.
+function statsHtml(d, { titles, esc, all }) {
   if (!d.series && !d.singles) return '<div class="empty">Nothing is filed on this shelf yet, so there is nothing to count.</div>';
   const n = x => x.toLocaleString(), fact = (value, name) => `<div><dt>${name}</dt><dd>${n(value)}</dd></div>`;
-  const table = (name, list) => `<section><h2>${name}</h2><table class="books"><thead><tr><th>${name === 'Genres' ? 'Genre' : 'Author'}</th><th class="r">Series and singles</th><th class="r">Books read</th></tr></thead><tbody>`
-    + list.slice(0, MOST_ROWS).map(g => `<tr><td>${esc(g.name)}</td><td class="r">${n(g.rows)}</td><td class="r">${n(g.read)}</td></tr>`).join('') + `</tbody></table>${list.length > MOST_ROWS ? `<p>The first ${MOST_ROWS} of ${n(list.length)}.</p>` : ''}</section>`;
+  const table = (name, list) => `<section><h2 tabindex="-1" id="stats-${name}">${name}</h2><table class="books"><thead><tr><th>${name === 'Genres' ? 'Genre' : 'Author'}</th><th class="r">Series and singles</th><th class="r">Books read</th></tr></thead><tbody>`
+    + (all.has(name) ? list : list.slice(0, MOST_ROWS)).map(g => `<tr><td>${esc(g.name)}</td><td class="r">${n(g.rows)}</td><td class="r">${n(g.read)}</td></tr>`).join('') + `</tbody></table>${list.length > MOST_ROWS && !all.has(name) ? `<button class="btn" type="button" data-all="${name}">Show all ${n(list.length)}</button>` : ''}</section>`;
   return `<div class="stats"><dl>${fact(d.read, 'Books read')}${fact(d.series, 'Series')}${fact(d.finished, 'Series finished')}${fact(d.dropped, 'Series dropped')}${fact(d.singles, 'Single books')}${fact(titles, 'Kindle titles on the account')}</dl>
     <p>Books read are the ones you ticked, the ones Amazon marks as read, and everything in a series you marked finished.</p><div class="stats-by">${table('Genres', d.genres)}${table('Authors', d.authors)}</div></div>`;
 }

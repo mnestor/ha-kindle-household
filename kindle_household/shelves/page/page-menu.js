@@ -15,7 +15,7 @@ function menuGroups({ me, second, other }) {
 }
 const viewsOf = groups => groups.flatMap(g => g.views);
 // Dismissed suggestions are a part of "You might like" and not in the menu.
-const viewName = (groups, id) => id === 'norecs' ? 'Dismissed suggestions' : viewsOf(groups).find(v => v.id === id).name;
+const viewName = (groups, id) => id === 'norecs' ? 'Dismissed' : viewsOf(groups).find(v => v.id === id).name;
 
 // The same question the list asks, without a search: a count that differs from the rows looks like lost books.
 function menuCounts(groups, { items, matches, loans, recs }) {

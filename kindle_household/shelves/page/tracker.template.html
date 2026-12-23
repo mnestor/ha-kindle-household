@@ -14,9 +14,9 @@ __PAGE_CSS__</style>
 <button class="scrim" type="button" id="scrim" tabindex="-1" aria-label="Close the menu"></button>
 <main class="wrap" id="main">
   <p class="notice" id="other-shelf" hidden></p>
-  <p class="notice" id="lost" hidden>An Amazon sign-in was lost, so not everything new comes in. <a href="settings">Connect it again in Settings</a></p>
+  <p class="notice" id="lost" hidden><span id="lost-text"></span> <a href="settings">Connect it again in Settings</a></p>
   <div class="topbar">
-    <button class="btn" type="button" id="menu-open" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h8"/></svg>Views</button>
+    <button class="btn" type="button" id="menu-open" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h8"/></svg>Views<span class="mark" id="menu-mark" role="img" aria-label="Amazon sign-in lost" hidden></span></button>
     <div class="now"><h1 id="view" tabindex="-1"></h1><span class="count" id="count" role="status"></span></div>
     <span class="whose" id="whose" hidden></span>
   </div>
@@ -84,7 +84,7 @@ __PAGE_CSS__</style>
 
     </section>
     <section class="about-shelf"><h3>Where it comes from</h3>
-      <p>Everything comes from the Amazon library on <span data-name="first"></span>’s account. <b>Have it</b> means bought, or borrowed on Kindle Unlimited at some point; books you gave back stay listed. How many books a series has is Amazon’s count from the last reading. Announced books show their date and do not count as out. Synopses come from Hardcover and Amazon, suggestions from Hardcover.</p>
+      <p>Everything comes from the Amazon library on <span data-name="first"></span>’s account. <b>Have it</b> means bought, or borrowed on Kindle Unlimited at some point; returned books stay listed. How many books a series has is Amazon’s count from the last reading. Announced books show their date and do not count as out. Synopses come from Hardcover and Amazon, suggestions from Hardcover.</p>
       <p><span id="how-read">Where you are in a book comes from your Kindle, once a day, when your Amazon account is connected in Settings; the percentage is worked out from the page count. What you have finished beyond Amazon’s flag, and where you stopped, is your own</span>. Open a series or book to tick what you have read, in print or another app too, to set its status, or to hide it. Every change is saved at once and can be undone.</p></section>
     <section class="by-key"><h3>Keyboard shortcuts</h3>
     <div class="key-sets">
@@ -663,7 +663,7 @@ __PAGE_STATS__
     if (wide()) items.push(...others().filter(x => x.v.notMine && matches(x.s, x.v)).sort(order));   // after this reader's own
     const list = $('#list');
     const recs = ['recs', 'norecs'].includes(filter) ? recRows(filter === 'norecs') : [], lent = filter === 'borrow' ? loans({ q, genre }) : null, lentN = (lent || []).reduce((n, g) => n + g.rows.length, 0);
-    if (filter === 'stats') list.innerHTML = noBooks() ? `<div class="empty">${nothing()}</div>` : statsHtml(statsOf(every, { me: ME, genreOf, isRead }), { titles: DATA.total, esc });
+    if (filter === 'stats') list.innerHTML = noBooks() ? `<div class="empty">${nothing()}</div>` : statsHtml(statsOf(every, { me: ME, genreOf, isRead }), { titles: DATA.total, esc, all: longTables });
     else if (lentN) list.innerHTML = lent.map(g => `<h2 class="group">${esc(g.label)} <span>${g.rows.length}</span></h2>` + g.rows.map(loanRow).join('')).join('');
     else if (!items.length && !recs.length) list.innerHTML = `<div class="empty">${emptyList(every)}</div>`;
     else {
@@ -725,15 +725,17 @@ __PAGE_STATS__
 
   // ---------- the menu on a narrow screen: over the page, which waits underneath ----------
   // Not a <dialog>: the list may go on filling in behind it.
+  new ResizeObserver(() => document.documentElement.style.setProperty('--bar', $('.topbar').offsetHeight + 'px')).observe($('.topbar'));   // it grows when the name of the view wraps
+  const longTables = new Set();   // in Stats
   const drawer = matchMedia('(max-width: 860px)');
   function openMenu() {
-    $('#menu').classList.add('open'); $('#menu-open').setAttribute('aria-expanded', 'true'); $('#main').inert = true;
+    $('#menu').classList.add('shown'); $('#menu-open').setAttribute('aria-expanded', 'true'); $('#main').inert = true;
     $('#menu').setAttribute('role', 'dialog'); $('#menu').setAttribute('aria-modal', 'true');
     ($('.shell').classList.contains('bare') ? $('#to-settings') : $('#views [aria-current]')).focus();
   }
   function closeMenu(to) {
-    if (!$('#menu').classList.contains('open')) return;
-    $('#menu').classList.remove('open'); $('#menu-open').setAttribute('aria-expanded', 'false'); $('#main').inert = false;
+    if (!$('#menu').classList.contains('shown')) return;
+    $('#menu').classList.remove('shown'); $('#menu-open').setAttribute('aria-expanded', 'false'); $('#main').inert = false;
     $('#menu').removeAttribute('role'); $('#menu').removeAttribute('aria-modal');
     if (to) to.focus({ preventScroll: true });
   }
@@ -780,6 +782,8 @@ __PAGE_STATS__
     }
     const back = e.target.closest('[data-restore]');
     if (back) { changeMarks({ [back.dataset.restore]: { hidden: null } }, `${back.dataset.title}: suggested again.`); return; }
+    const long = e.target.closest('[data-all]');
+    if (long) { longTables.add(long.dataset.all); render(); $('#stats-' + long.dataset.all).focus({ preventScroll: true }); return; }
     const no = e.target.closest('[data-dismiss]');
     if (no) { changeMarks({ [no.dataset.dismiss]: { hidden: true } }, `${no.dataset.title}: dismissed. It is under “Dismissed” now.`); return; }
     const out = e.target.closest('[data-takeout]');
@@ -875,7 +879,7 @@ __PAGE_STATS__
   $('#keys').addEventListener('close', () => { const row = keysFrom && $(`#list .row[data-key="${CSS.escape(keysFrom)}"]`); if (row) goTo(row); });
   $('#keys').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });   // beside the box
   document.addEventListener('keydown', e => {
-    if ($('#menu').classList.contains('open')) {
+    if ($('#menu').classList.contains('shown')) {
       if (e.key === 'Escape') closeMenu($('#menu-open'));
       const stops = $$('#menu :is(a, button)').filter(b => b.getClientRects().length), last = stops[stops.length - 1];
       if (e.key === 'Tab' && document.activeElement === (e.shiftKey ? stops[0] : last)) { e.preventDefault(); (e.shiftKey ? last : stops[0]).focus(); }
@@ -896,13 +900,13 @@ __PAGE_STATS__
     if (!does) return;
     const row = rowNow();
     if (does.field && (!row || row.matches('.rec'))) return;
-    if (does.move && !$('#list .row') || does.search && filter === 'stats') return;   // nothing to go to: the key scrolls as usual
+    if (does.move && !$('#list .row')) return;   // nothing to go to: the key scrolls as usual
     e.preventDefault();
     if (does.move) {
       const rows = $$('#list .row'), next = row ? rows[rows.indexOf(row) + does.move] : rows.find(r => r.getBoundingClientRect().bottom > 0);
       if (next) goTo(next);
     } else if (does.help) showKeys();
-    else if (does.search) { $('#q').focus(); $('#q').select(); }
+    else if (does.search) { if (filter === 'stats') showView('all'); $('#q').focus(); $('#q').select(); }
     else if (does.undo) {
       const keys = undoLast();
       const again = $$('#list .row').find(r => keys.includes(r.dataset.key)); if (again) goTo(again);
@@ -957,8 +961,9 @@ __PAGE_STATS__
   function places() {
     const html = THEM ? READERS.map(r => `<a href="${home(r)}"${r.id === ME ? ' aria-current="page"' : ''}>${r.id === DATA.viewer ? 'My shelf' : esc(r.name) + '’s shelf'}</a>`).join('') : '';
     if ($('#places').dataset.html !== html) $('#places').innerHTML = $('#places').dataset.html = html;   // keeps the focus on a link
-    const failed = DATA.sync.state === 'failed' && DATA.sync.why === 'signin', lost = !!DATA.trouble || failed;
+    const failed = DATA.sync.state === 'failed' && DATA.sync.why === 'signin', ids = failed && !DATA.lost.includes(READERS[0].id) ? [READERS[0].id, ...DATA.lost] : DATA.lost, lost = ids.length > 0;
     $('#to-settings').classList.toggle('bad', lost); $('#to-settings').textContent = lost ? 'Settings: Amazon sign-in lost' : 'Settings';
+    $('#menu-mark').hidden = !lost; $('#lost-text').textContent = lostText(ids, READERS);
     $('#lost').hidden = !lost || failed && (DATA.sync.first || $('#kindle-text').classList.contains('bad'));   // the line of the sync says it already
   }
   places(); $('#views').innerHTML = menuHtml(GROUPS, esc);

@@ -1,12 +1,19 @@
 const { test } = require('node:test'), assert = require('node:assert');
 const PAGE = '../kindle_household/shelves/page/';
-const { syncLine, nothingYet, uncounted, anchors } = require(PAGE + 'page-sync.js'), { createKindle, kindleLine } = require(PAGE + 'page-kindle.js'), { seriesView } = require(PAGE + 'page-view.js');
+const { syncLine, nothingYet, uncounted, anchors, lostText } = require(PAGE + 'page-sync.js'), { createKindle, kindleLine } = require(PAGE + 'page-kindle.js'), { seriesView } = require(PAGE + 'page-view.js');
 const going = (stage, more) => ({ state: 'running', stage, done: 0, total: 0, first: true, drawn: 0, ...more });
 
 test('each stage says what it does, and the number is kept apart from it', () => {
   assert.match(syncLine(going('library')).text, /first time/); assert.doesNotMatch(syncLine(going('library', { first: false })).text, /first time/);
   const l = syncLine(going('series', { done: 3, total: 9 })); assert.match(l.text, /can be filed.*what comes next/); assert.equal(l.count, '3 of 9'); assert.doesNotMatch(l.text, /\d/); assert.ok(l.busy);
   assert.match(syncLine(going('genres')).text, /genres/); assert.match(syncLine(going('extras')).text, /covers/);
+});
+test('a lost sign-in says whose it is and what stops', () => {
+  const both = [{ id: 'ann', name: 'Ann' }, { id: 'ben', name: 'Ben' }];
+  assert.equal(lostText([], both), '');
+  assert.match(lostText(['ann'], both), /^Ann’s Amazon sign-in was lost.*no new books/);   // the library is read with the first reader's
+  assert.match(lostText(['ben'], both), /^Ben’s Amazon sign-in was lost.*reading places and Kindle collections/); assert.doesNotMatch(lostText(['ben'], both), /new books/);
+  assert.match(lostText(['ann', 'ben'], both), /^Both Amazon sign-ins were lost/);
 });
 test('the end is only said to who saw it going on, and a later failure does not stay for a week', () => {
   assert.equal(syncLine({ state: 'done' }, false), null); assert.match(syncLine({ state: 'done', first: true }, true).text, /complete/); assert.equal(syncLine({ state: 'idle' }), null);

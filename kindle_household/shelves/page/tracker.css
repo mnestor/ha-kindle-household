@@ -110,6 +110,8 @@
   .menu-foot b { font-weight: 400; }
   #menu-open, #menu-close, .scrim { display: none; }
   .topbar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .mark { width: 9px; height: 9px; border-radius: 50%; background: var(--amber); }
+  .mark[hidden] { display: none; }
   .now { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
   .now h1 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(26px, 4vw, 36px); letter-spacing: -0.02em; line-height: 1.05; }
   .now h1:focus { outline: none; }
@@ -396,13 +398,15 @@
   .bare :is(#views, .find, #narrow, .toolbar .right, #fold, #select, #new-books:disabled) { display: none; }   /* nothing to search, count or sort yet */
   .stats { padding: 18px; }
   .stats dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 14px 18px; margin: 0; }
-  .stats dt { font-size: 13px; color: var(--muted); }
+  .stats dt { font-size: 14px; color: var(--muted); }
   .stats dd { margin: 0; font-family: var(--font-mono); font-size: 26px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
   .stats dl > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
   .stats p { margin: 14px 0; max-width: 70ch; font-size: 14px; color: var(--muted); }
   .stats-by { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px 28px; }
   .stats-by section { min-width: 0; }
   .stats-by h2 { margin: 0 0 6px; font-family: var(--font-display); font-size: 19px; }
+  .stats-by h2:focus { outline: none; }
+  .stats-by .btn { margin-top: 10px; }
   .stats-by .r { text-align: right; font-variant-numeric: tabular-nums; }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -413,16 +417,16 @@
     .sheet[open] { animation: rise .2s ease-out; }
     @keyframes rise { from { transform: translateY(40%); } }
     .menu { transition: transform .18s ease-out, visibility 0s .18s; }
-    .menu.open { transition: transform .18s ease-out; }   /* visible at once: something hidden cannot get the focus */
+    .menu.shown { transition: transform .18s ease-out; }   /* visible at once: something hidden cannot get the focus */
   }
   /* No room beside the list: the menu slides over it, and the bar with the name of the view stays in reach. */
   @media (max-width: 860px) {
     .shell { grid-template-columns: minmax(0, 1fr); }
     .shell > .wrap { padding-top: 0; margin-inline: auto; }
-    .menu { position: fixed; inset: 0 auto 0 0; z-index: 9; width: min(300px, 84vw); max-height: none; padding: 14px 8px max(18px, env(safe-area-inset-bottom)); background: var(--surface); border-right: 1px solid var(--line-strong); box-shadow: var(--shadow); transform: translateX(-102%); visibility: hidden; }
-    .menu.open { transform: none; visibility: visible; }
-    .menu.open + .scrim { display: block; position: fixed; inset: 0; z-index: 8; border: 0; background: rgba(0,0,0,.5); }
-    body:has(.menu.open) { overflow: hidden; }
+    .menu { position: fixed; inset: 0 auto 0 0; align-self: stretch; z-index: 9; width: min(300px, 84vw); max-height: none; padding: 14px 8px max(18px, env(safe-area-inset-bottom)); background: var(--surface); border-right: 1px solid var(--line-strong); box-shadow: var(--shadow); transform: translateX(-102%); visibility: hidden; }
+    .menu.shown { transform: none; visibility: visible; }
+    .menu.shown + .scrim { display: block; position: fixed; inset: 0; z-index: 8; border: 0; background: rgba(0,0,0,.5); }
+    body:has(.menu.shown) { overflow: hidden; }
     #menu-close { display: inline-block; }
     #menu-open { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; }
     #menu-open svg { width: 16px; height: 16px; }
@@ -430,7 +434,7 @@
     .now h1 { font-size: 21px; line-height: 1.2; }
     .now .count { font-size: 14px; }
     .view { min-height: 44px; font-size: 15px; }
-    .row-head { scroll-margin-top: 92px; }
+    .row-head { scroll-margin-top: calc(var(--bar, 64px) + 12px); }
   }
   @media (max-width: 560px) {
     .row-head { grid-template-columns: auto minmax(0, 1fr); }
