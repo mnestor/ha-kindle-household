@@ -1,2 +1,4 @@
-pytest-homeassistant-custom-component
+pytest-homeassistant-custom-component==0.13.375
+# The one this Home Assistant asks for; its test plugin does not say so, and does not work with newer ones.
+habluetooth==7.1.2
 ruff
