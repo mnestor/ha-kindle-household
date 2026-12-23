@@ -54,3 +54,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build --build-arg BUILD_ARCH=amd64 --build-arg BUILD_VERSION=ci kindle_household
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [app, integration, hacs, hassfest, image]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # with the tags, to see what was released
+      - run: bash .github/release.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
