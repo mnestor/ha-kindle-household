@@ -1,5 +1,5 @@
 # One image for every architecture. Dependabot keeps the digest up to date.
-FROM ghcr.io/home-assistant/base-python:3.13-alpine3.22@sha256:ea70d828e0c4e07aa6353e6de867ed590f65584090bef011b588acccf2387297
+FROM ghcr.io/home-assistant/base-python:3.15-alpine3.22@sha256:1217f77970dc3dad1ed380320efe5f8177e55c2476ca00020eeebd43b3728a03
 
 ARG BUILD_VERSION=dev
 ARG BUILD_ARCH=amd64
