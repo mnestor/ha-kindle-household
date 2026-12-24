@@ -5,16 +5,16 @@ caught up on, with a dated pre-order, minus anything they marked paused, dropped
 was sent is noted per reader.
 
 The mail server comes from the app's configuration (config.py): {host, port, security: none | starttls | tls, user, password,
-from, to}. to: who hears of the weekly sync. link: the address of the app in Home Assistant, as the Settings page saw it.
+from, to}. to: who hears of the weekly sync. link: the address of the app: in Home Assistant as the Settings page saw it, otherwise PUBLIC_URL.
 """
 import datetime, html, smtplib, ssl, urllib.parse
 from email.message import EmailMessage
-from . import away, covers, db, marks
+from . import away, covers, db, marks, standalone
 
 MONTHS = {m: i for i, m in enumerate(['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], 1)}
 
 # Also in the weekly mail.
-LOST = 'Amazon has signed the app out. Open Kindle in Home Assistant, go to Settings and press “Connect Amazon again”.\n\nNew books wait until then. What is on your shelf stays as it is.\n'
+def lost(): return 'Amazon has signed the app out. Open Kindle' + standalone.inside() + ', go to Settings and press “Connect Amazon again”.\n\nNew books wait until then. What is on your shelf stays as it is.\n'
 
 def parse_date(s):
     try:

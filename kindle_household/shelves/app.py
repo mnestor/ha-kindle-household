@@ -5,7 +5,7 @@ time in each: `slow` asks Amazon, `quick` makes the pages again and does not wai
 itself, `connect` has a person in front of it. A new database is put in place when all of them are idle.
 """
 import datetime, json, os, pwd, secrets, signal, socket, subprocess, sys, time, urllib.request
-from . import config, db, hardcover, marks, places, progress, web
+from . import config, db, hardcover, marks, places, progress, standalone, web
 from .amazon import log
 
 WEB_USER = 'web'   # made in the Dockerfile; without it, as on somebody's own computer, everything runs as one user
@@ -26,6 +26,7 @@ class App:
         self.tried, self.rebuilt, self.connected = None, None, marks.asked(data, marks.CONNECT)
         db.write(data, 'mail', config.mail(data))   # the web process sends the test, and may not read the app's options itself
         db.write(data, 'hardcover', {**db.read(data, 'hardcover', {}), 'set': hardcover.sign_in(data)})   # and Settings says whether there is a token
+        if standalone.on(): db.write(data, 'options', {**db.read(data, 'options', {}), 'link': os.environ['PUBLIC_URL']})   # for the emails
         self.times, kept = config.times(data), db.read(data, 'schedule', {})
         # By another clock the last moment may be one that never was, and nothing is to be caught up on.
         changed = {job: now().isoformat() for job, when in self.times.items() if job in kept and when != kept.get('times', self.times).get(job)}
@@ -112,10 +113,15 @@ def announce(secret):
         with urllib.request.urlopen(req, timeout=10): log('Home Assistant knows about the integration')
     except OSError as e: log('Home Assistant was not told about the integration:', e)
 
+def web_environment(env, secret):
+    """Without what only the jobs need: the web process has no use for a token or a password."""
+    return {**{k: v for k, v in env.items() if 'TOKEN' not in k and not k.startswith('MAIL_')}, 'SHELVES_KEY': secret}
+
 def run(data):
+    if standalone.on() and (wrong := standalone.wrong()): sys.exit('It cannot start like this:\n' + '\n'.join(f'- {w}' for w in wrong))
+    if not standalone.on() and not os.environ.get('SUPERVISOR_TOKEN'): log('No Home Assistant here. To run without it, set TRUSTED_PROXY; until then nobody can open the pages.')
     limits, secret = prepare(data), key(data)
-    # The web process gets no token of Home Assistant's: it does not need one.
-    env = {**{k: v for k, v in os.environ.items() if 'TOKEN' not in k}, 'SHELVES_KEY': secret}
+    env = web_environment(os.environ, secret)
     start = lambda: subprocess.Popen([sys.executable, '-m', 'shelves', '--data', str(data), 'serve'], env=env, **limits)
     server, app = start(), App(data)
     def stop(*_): server.terminate(); [p.terminate() for _, p in app.running.values()]; sys.exit(0)

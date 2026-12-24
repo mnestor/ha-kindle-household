@@ -12,7 +12,7 @@ def lost(data, person, why, dry_run=False):
     if not dry_run: accounts.note(data, person, False, why)
     if known: return log('already said — no mail')
     subject = 'Kindle household: connect Amazon again'
-    text = mail_releases.LOST + f'\nWhat Amazon said: {why}\n'
+    text = mail_releases.lost() + f'\nWhat Amazon said: {why}\n'
     mail = mail_releases.server(data)
     if dry_run or not mail or not mail.get('to'): print(subject); print(text); return print('(nothing sent)')
     mail_releases.send(mail, subject, text); log('sent:', subject)

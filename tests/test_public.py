@@ -4,12 +4,13 @@ from files import ROOT
 
 # One word per line: names, hosts and device IDs of the household it is developed in. Git ignores the file, as even checksums of names are easily guessed.
 WORDS = ROOT / 'tests' / 'private-words.txt'
+PRODUCTS = {'traefik'}   # a proxy the documentation explains; the name of a host like it is private only with its domain, which is a word too
 SKIP = {'.git', '__pycache__', '.venv', 'node_modules'}
 
 
 class Public(unittest.TestCase):
     def test_no_names_addresses_or_devices_of_a_household(self):
-        private = set(WORDS.read_text().split()) if WORDS.exists() else set()
+        private = set(WORDS.read_text().split()) - PRODUCTS if WORDS.exists() else set()
         for file in (f for f in ROOT.rglob('*') if f.is_file() and f != WORDS and not SKIP & set(f.relative_to(ROOT).parts)):
             try: text = file.read_text()
             except UnicodeDecodeError: continue

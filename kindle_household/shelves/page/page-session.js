@@ -12,12 +12,19 @@ async function newSession(win) {
   win.document.cookie = `ingress_session=${got.session};path=/api/hassio_ingress/;SameSite=Strict${win.location.protocol === 'https:' ? ';Secure' : ''}`;
 }
 
-// fetch() that gets over an ended session. ask.lost: it did not, so only loading everything again helps.
+// fetch() that gets over an ended session. ask.lost: it did not, so only loading everything again helps. renew: null behind a
+// proxy that signs people in, which answers an ended login with a 401, by sending the browser elsewhere, or with a page to log in.
 function createAsk({ renew, fetch = (...a) => globalThis.fetch(...a), wait = ms => new Promise(r => setTimeout(r, ms)) }) {
   let renewing = null;
   const slow = () => new Promise((_, no) => { const t = setTimeout(() => no(new Error('no answer')), 5000); if (t.unref) t.unref(); });   // one asked for while the connection is away may never be answered
   const renewed = () => renewing ||= Promise.race([renew(), slow()]).finally(() => { renewing = null; });
   async function ask(url, how) {
+    if (!renew) {
+      ask.lost = false;
+      const r = await fetch(url, { ...how, redirect: 'manual' });   // followed, it would look like a connection that is away
+      ask.lost = r.status === 401 || r.type === 'opaqueredirect' || /html/.test(r.headers.get('content-type') || '');
+      return r;
+    }
     let r = await fetch(url, how);
     for (const pause of [0, 1000, 3000]) {
       if (r.status !== 401) break;
@@ -33,8 +40,8 @@ function createAsk({ renew, fetch = (...a) => globalThis.fetch(...a), wait = ms 
 
 // unsent: there are changes to save. answered: something did answer, only not the way it should. trying, again: somebody
 // pressed the button, and it did not help.
-function syncBar({ unsent, lost, answered, trying, again }) {
-  const why = lost ? 'Home Assistant ended the session of this page' : answered ? 'The app did not take it' : `${!unsent && again ? 'Still no' : 'No'} connection to Home Assistant`;
+function syncBar({ unsent, lost, answered, trying, again, proxied }) {
+  const why = lost ? proxied ? 'Your login has ended' : 'Home Assistant ended the session of this page' : answered ? 'The app did not take it' : `${!unsent && again ? 'Still no' : 'No'} connection to ${proxied ? 'the app' : 'Home Assistant'}`;
   const text = unsent ? `${again ? 'Still not saved' : 'Not saved yet'}. ${why}. Your changes are kept on this device.` : `${why}.`;
   return { text, busy: !!trying, button: trying ? 'Trying…' : lost ? 'Reload' : 'Try again' };
 }

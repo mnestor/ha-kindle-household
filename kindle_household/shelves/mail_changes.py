@@ -6,7 +6,7 @@ server. When the sync failed (rc != 0) it mails the failure instead. Sends nothi
 fine and nothing changed.
 """
 import datetime, html, urllib.parse
-from . import away, collections_, covers, db, hardcover, mail_releases as nr, marks, places, synopsis
+from . import away, collections_, covers, db, hardcover, mail_releases as nr, marks, places, standalone, synopsis
 
 BROKEN = {covers.BROKEN: 'New covers cannot be fetched: Amazon changed its book pages.',
           synopsis.BROKEN: 'New synopses cannot be fetched: Amazon changed its book pages.',
@@ -121,11 +121,11 @@ def run(data, rc=0, dry_run=False):
     st, page = db.read(data, 'last_sync', {}), None
     if rc:
         error = st.get('error')
-        if rc == 3: subject, text = 'Kindle household: connect Amazon again', nr.LOST + (f'\nWhat Amazon said: {error}\n' if error else '')
+        if rc == 3: subject, text = 'Kindle household: connect Amazon again', nr.lost() + (f'\nWhat Amazon said: {error}\n' if error else '')
         else:
             subject = 'Kindle household: this week’s new books are missing'
             text = ('Your library at Amazon could not be read to the end this week. What is on your shelf stays as it is.\n\n'
-                    'It is tried again next week. To try now, open Kindle in Home Assistant and press “Get new books”.\n'
+                    'It is tried again next week. To try now, open Kindle' + standalone.inside() + ' and press “Get new books”.\n'
                     + (f'\nWhat went wrong: {error}\n' if error else '') + 'The log of the app says more.\n')
     else:
         ch = db.read(data, 'changes', {})

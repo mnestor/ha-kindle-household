@@ -49,6 +49,23 @@ test('outside Home Assistant there is nobody to ask', async () => {
   const win = {}; win.parent = win; await assert.rejects(newSession(win));
 });
 
+// Without Home Assistant a proxy signs people in. It answers an ended login in one of these ways, and only opening the page again helps.
+const kind = type => ({ get: () => type });
+test('behind a proxy an ended login is noticed, and nothing is renewed', async () => {
+  for (const [r, lost] of [[{ status: 401 }, true], [{ status: 0, type: 'opaqueredirect' }, true], [{ status: 200, headers: kind('text/html; charset=utf-8') }, true], [{ status: 200, headers: kind('application/json') }, false], [{ status: 403, headers: kind('application/json') }, false]]) {
+    const sent = [], ask = createAsk({ renew: null, fetch: async (url, how) => { sent.push(how); return r; } });
+    assert.equal(await ask('api/x', { method: 'PATCH' }), r); assert.equal(ask.lost, lost); assert.deepEqual(sent, [{ method: 'PATCH', redirect: 'manual' }]);
+  }
+});
+test('behind a proxy a connection that is away is not an ended login', async () => {
+  const answers = [{ status: 401 }, new Error('offline')], ask = createAsk({ renew: null, fetch: async () => { const a = answers.shift(); if (a instanceof Error) throw a; return a; } });
+  await ask('a'); assert.ok(ask.lost); await assert.rejects(ask('b')); assert.ok(!ask.lost);
+});
+test('without Home Assistant the bar does not talk about it', () => {
+  for (const more of [{}, { lost: true }, { answered: true }, { again: true }]) assert.doesNotMatch(syncBar({ unsent: true, proxied: true, ...more }).text, /Home Assistant/);
+  assert.match(syncBar({ unsent: true, lost: true, proxied: true }).text, /login has ended.*kept on this device/);
+});
+
 test('the bar only says unsaved when something is, and offers what helps', () => {
   assert.match(syncBar({ unsent: true, lost: false }).text, /^Not saved yet/); assert.doesNotMatch(syncBar({ unsent: false, lost: false }).text, /saved/i);
   assert.equal(syncBar({ unsent: true, lost: false }).button, 'Try again'); assert.equal(syncBar({ unsent: true, lost: true }).button, 'Reload');

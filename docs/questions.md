@@ -7,6 +7,7 @@
 - [Does it work for one reader?](#does-it-work-for-one-reader)
 - [Does it work with an Amazon other than amazon.com?](#does-it-work-with-an-amazon-other-than-amazoncom)
 - [Does it show audiobooks and paper books?](#does-it-show-audiobooks-and-paper-books)
+- [Can I use it without Home Assistant?](#can-i-use-it-without-home-assistant)
 
 **Is it safe?**
 - [Does it get my Amazon password?](#does-it-get-my-amazon-password)
@@ -59,11 +60,15 @@ No, only amazon.com is supported.
 
 It is made for Kindle books. When Amazon lists an audiobook or a print edition of the same book, it is shown together with the Kindle one, as one book.
 
+### Can I use it without Home Assistant?
+
+Yes, as a container behind a proxy that signs people in. [How to set it up](standalone.md). The shelves are the same; the sensors and automations need Home Assistant.
+
 ## Is it safe?
 
 ### Does it get my Amazon password?
 
-No. You enter a code at amazon.com/code, on Amazon's own page. The app keeps a sign-in of its own, which you can end by removing its device at Amazon. Your Home Assistant backups contain that sign-in, so encrypt the ones that leave the house.
+No. You enter a code at amazon.com/code, on Amazon's own page. The app keeps a sign-in of its own, which you can end by removing its device at Amazon. Your backups contain that sign-in, so encrypt the ones that leave the house.
 
 ### Does it change anything at Amazon?
 

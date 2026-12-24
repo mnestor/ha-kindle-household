@@ -79,7 +79,7 @@ test('it says when the library is read', () => {
   assert.match(page({ times: { weekly: [2, 8, 0], keepalive: [null, 6, 5], 'mail-releases': [null, 7, 30] } }).times, /Wednesday at 8:00[^]*6:05[^]*7:30/); assert.equal(page().times, '');
 });
 test('each beginning says what to do first', () => {
-  assert.match(page({ readers: [] }).intro, /Connect the Amazon account that has the library/); assert.match(page({ readers: [], you: { admin: false } }).intro, /Ask somebody/);
+  assert.match(page({ readers: [] }).intro, /Connect the Amazon account that has the library/); assert.match(page({ readers: [], you: { admin: false } }).intro, /Ask an administrator/);
   assert.match(page({ readers: [{ ...ann, you: false }, ben] }).intro, /not linked to a shelf/);
   assert.match(page({ library: null, sync: { state: 'idle' }, readers: [{ ...ann, account: null }] }).intro, /Connect the Amazon account of Ann/); assert.equal(page().intro, '');
 });
@@ -101,4 +101,12 @@ test('removing a reader asks first, and keeping comes before removing', () => {
   const ask = leaveQuestion({ id: 'b', name: 'B <b>' });
   assert.match(ask, /Remove B &lt;b>|Remove B &lt;b&gt;/); assert.ok(ask.indexOf('data-do="stay"') > 0 && ask.indexOf('data-do="stay"') < ask.indexOf('data-do="left"'));
   assert.match(ask, /data-of="b"/);
+});
+
+test('without Home Assistant nothing sends anybody there, except to connect it', () => {
+  const on = { proxied: true, mail: {}, hardcover: { set: false }, times: { weekly: [2, 8, 0], keepalive: [null, 6, 0], 'mail-releases': [null, 7, 30] } };
+  const admin = { ...page(on), more: '' }, one = page({ ...on, readers: [ann] }), other = page({ ...on, readers: [], you: { admin: false, name: 'Ben' } }), unknown = page({ ...on, you: { admin: false, name: 'Kim' }, readers: [{ ...ann, you: false }] });
+  for (const parts of [admin, one, other, unknown]) for (const [name, html] of Object.entries(parts)) assert.doesNotMatch(html, name === 'more' ? /finds the app by itself/ : /Home Assistant|integration/, name);
+  assert.match(admin.mail, /MAIL_SERVER/); assert.match(admin.times, /SYNC_DAY/); assert.match(admin.hardcover, /HARDCOVER_TOKEN/); assert.match(one.readers, /open the shelves once/);
+  const by = page({ ...on, integration: { host: 'c0ffee', port: 8098, key: 'k' } }).more; assert.match(by, /8098/); assert.doesNotMatch(by, /c0ffee/);
 });

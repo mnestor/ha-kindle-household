@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.0
+
+- **The app also runs without Home Assistant**, as a container behind your own proxy: Traefik, nginx or Apache, with a login such as Pocket ID, Authelia or Authentik. [How to set it up](https://github.com/mnestor/ha-kindle-household/blob/main/docs/standalone.md). In Home Assistant nothing changes.
+- Data brought from another installation no longer brings that installation's logins along. They were offered as readers here.
+
 ## 0.7.0
 
 - **An omnibus or box set counts as the books in it.** *Books 1-3* is three books, and *The Complete Series* is all of them. Series of box sets keep their own numbers.

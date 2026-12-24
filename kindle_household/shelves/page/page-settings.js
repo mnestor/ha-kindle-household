@@ -32,7 +32,7 @@ function readerCard(r, doc, now) {
   const may = doc.you.admin || r.you, c = may && doc.connect && doc.connect.person === r.id ? doc.connect : null, going = c && GOING.includes(c.state);
   const busy = doc.connect && GOING.includes(doc.connect.state);
   if (!doc.you.admin) doc = { ...doc, users: [] };   // the server keeps these to who may change them
-  const users = `<label>Home Assistant login <select data-field="user" data-of="${esc(r.id)}"><option value="">Nobody yet</option>${doc.users.map(u => `<option value="${esc(u.id)}"${u.id === r.user ? ' selected' : ''}>${esc(u.name)}</option>`).join('')}</select></label>`;
+  const users = `<label>${loginOf(doc)} <select data-field="user" data-of="${esc(r.id)}"><option value="">Nobody yet</option>${doc.users.map(u => `<option value="${esc(u.id)}"${u.id === r.user ? ' selected' : ''}>${esc(u.name)}</option>`).join('')}</select></label>`;
   return `<section class="card reader"><h3>${esc(r.name)}${r.you ? ' <span class="dim">(you)</span>' : ''}</h3>
     ${accountLine(r, doc)}${c ? connectPanel(c, r, now) : ''}
     ${doc.you.admin && !r.user ? `<div class="details">${users}<p class="dim">Whose shelf this is: it opens for that login. Until one is chosen, others can look at it but nobody can change it.</p></div>` : ''}
@@ -40,6 +40,8 @@ function readerCard(r, doc, now) {
     ${doc.you.admin && r.user ? `<details><summary>More about ${esc(r.name)}</summary>${users}</details>` : ''}</section>`;
 }
 
+// Without Home Assistant a proxy signs people in, and the settings are the container's.
+const loginOf = doc => doc.proxied ? 'Login' : 'Home Assistant login';
 const field = (name, label, value, more = '') => `<div class="line"><label for="f-${name}">${label}</label><input id="f-${name}" name="${name}" value="${esc(value)}" ${more}></div>`;
 const save = (text = 'Save', kind = '') => `<div class="do"><button class="btn${kind}" type="submit">${text}</button><span class="told" role="status"></span></div>`;
 
@@ -49,7 +51,7 @@ function addForm(doc) {
   if (!doc.readers.length) return `<form class="card" data-form="begin"><h3>You and the library</h3><p class="dim">The library is read from this Amazon account. With Amazon Household that includes what others share with it.</p>${field('name', 'Your name on the shelves', doc.you.name, 'required maxlength="40" autocomplete="off"')}${save('Connect Amazon', ' go')}</form>`;
   const free = (doc.users || []).filter(u => !doc.readers.some(r => r.user === u.id));
   return `<form class="card" data-form="join"><h3>Who else reads?</h3>
-    <div class="line"><label for="f-user">Home Assistant login</label><select id="f-user" name="user"><option value="">Somebody without a login</option>${free.map(u => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('')}</select>${doc.all_users ? '' : '<p class="dim">Somebody missing? They have to open Kindle once, or install the integration to see everybody.</p>'}</div>
+    <div class="line"><label for="f-user">${loginOf(doc)}</label><select id="f-user" name="user"><option value="">Somebody without a login</option>${free.map(u => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('')}</select>${doc.all_users ? '' : `<p class="dim">Somebody missing? They have to open ${doc.proxied ? 'the shelves once.' : 'Kindle once, or install the integration to see everybody.'}</p>`}</div>
     ${field('name', 'Name on the shelves', '', 'required maxlength="40" autocomplete="off"')}${save('Add')}</form>`;
 }
 
@@ -74,13 +76,14 @@ function devicesPart(doc) {
     <span class="told" role="status"></span></section>`;
 }
 
-const CONFIGURED = '<p class="dim">To change this: Home Assistant, Settings, Apps, Kindle household, Configuration. Restart the app afterwards.</p>';
+const configured = (doc, names) => doc.proxied ? `<p class="dim">To change this, set ${names.map(n => `<code>${n}</code>`).join(', ')} for the container and start it again.</p>`
+  : '<p class="dim">To change this: Home Assistant, Settings, Apps, Kindle household, Configuration. Restart the app afterwards.</p>';
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 function timesPart(doc) {
   if (!doc.you.admin || !doc.times || !doc.readers.length) return '';
   const at = job => `${doc.times[job][1]}:${String(doc.times[job][2]).padStart(2, '0')}`;
   return `<section class="card"><h2>When it runs</h2><p>The whole library is read every ${DAYS[doc.times.weekly[0]]} at ${at('weekly')}. The sign-in${doc.shared ? ' is' : ' and the reading places are'} looked at every day at ${at('keepalive')}, and emails about new books go out at ${at('mail-releases')}.</p>
-    ${CONFIGURED}</section>`;
+    ${configured(doc, ['SYNC_DAY', 'SYNC_TIME', 'CHECK_TIME', 'RELEASE_MAIL_TIME'])}</section>`;
 }
 
 // Only shown here: it is set in the app's configuration, so a password is never typed into this page.
@@ -90,7 +93,7 @@ function mailPart(doc) {
   const says = !m.host ? 'No mail server is set, so no emails are sent.'
     : !m.from ? `The sender is missing, so nothing is sent through ${esc(m.host)} yet.`
     : `Emails go through ${esc(m.host)}, from ${esc(m.from)}. The weekly summary goes to ${m.to ? esc(m.to) : 'nobody'}.`;
-  return `<section class="card"><h2>Mail server</h2><p>${says}</p>${CONFIGURED}
+  return `<section class="card"><h2>Mail server</h2><p>${says}</p>${configured(doc, ['MAIL_SERVER', 'MAIL_FROM', 'MAIL_TO'])}
     <div class="do">${button('test-mail', 'Send a test email', { off: !ready })}<span class="told" role="status"></span></div></section>`;
 }
 
@@ -99,9 +102,9 @@ function hardcoverPart(doc) {
   if (!doc.you.admin || !doc.readers.length || !doc.hardcover) return '';
   const h = doc.hardcover, gives = 'suggestions under “You might like”, more synopses, and genres Amazon does not give';
   return `<section class="card"><h2>Suggestions and Hardcover</h2>${h.set
-    ? `<p>A Hardcover token is set. It gives ${gives}.</p><p class="dim">${h.at ? `Last asked ${day(h.at)}, and again with every weekly sync.` : 'It is asked for the first time with the next weekly sync.'}</p>${CONFIGURED}`
+    ? `<p>A Hardcover token is set. It gives ${gives}.</p><p class="dim">${h.at ? `Last asked ${day(h.at)}, and again with every weekly sync.` : 'It is asked for the first time with the next weekly sync.'}</p>${configured(doc, ['HARDCOVER_TOKEN'])}`
     : `<p>No token is set, so there are no suggestions. With a free account at Hardcover you get ${gives}.</p><ol><li>Make an account at <a href="https://hardcover.app" target="_blank" rel="noopener">hardcover.app</a>.</li><li>Copy the token from <a href="https://hardcover.app/account/api" target="_blank" rel="noopener">hardcover.app/account/api</a>.</li>
-      <li>In Home Assistant, open Settings, Apps, Kindle household, Configuration, and paste it at <b>Hardcover token</b>.</li><li>Restart the app. The first suggestions come with the next weekly sync.</li></ol>`}</section>`;
+      ${doc.proxied ? '<li>Set it as <code>HARDCOVER_TOKEN</code> for the container.</li><li>Start the container again. ' : '<li>In Home Assistant, open Settings, Apps, Kindle household, Configuration, and paste it at <b>Hardcover token</b>.</li><li>Restart the app. '}The first suggestions come with the next weekly sync.</li></ol>`}</section>`;
 }
 
 // Pages this app has no part in: they open for whoever is signed in at Amazon in this browser.
@@ -128,8 +131,8 @@ function settingsParts(doc, now) {
   const trouble = [...(doc.trouble || []), ...(doc.last_sync && doc.last_sync.ok === false ? [`The last weekly sync failed: ${doc.last_sync.error}`] : [])];
   const toShelf = '<div class="do"><a class="btn go" href="./">Open my shelf</a></div>';
   return {
-    intro: !doc.readers.length ? (admin ? '<p>Connect the Amazon account that has the library, or bring your data from another installation (below).</p>' : '<p>Nothing is set up yet. Ask somebody who manages Home Assistant to open this page.</p>')
-      : !me ? `<p><b>Hello ${esc(doc.you.name)}.</b> Your login is not linked to a shelf. ${admin ? 'Choose it at your name below' : 'Ask somebody who manages Home Assistant to choose it here'}, and your own shelf opens from then on.</p>`
+    intro: !doc.readers.length ? (admin ? '<p>Connect the Amazon account that has the library, or bring your data from another installation (below).</p>' : '<p>Nothing is set up yet. Ask an administrator to open this page.</p>')
+      : !me ? `<p><b>Hello ${esc(doc.you.name)}.</b> Your login is not linked to a shelf. ${admin ? 'Choose it at your name below' : 'Ask an administrator to choose it here'}, and your own shelf opens from then on.</p>`
       : !doc.library && !doc.readers[0].account && !admin && !doc.readers[0].you ? `<p>Your shelf waits until ${esc(doc.readers[0].name)} has connected the Amazon account that has the library.</p>`
       : !doc.library && !doc.readers[0].account ? `<p>Connect the Amazon account of ${esc(doc.readers[0].name)}, or bring your data from another installation (below).</p>`
       : !doc.sync.first || doc.sync.state === 'done' || doc.sync.state === 'idle' || doc.sync.why === 'signin' ? ''
@@ -145,7 +148,7 @@ function settingsParts(doc, now) {
     hardcover: hardcoverPart(doc), amazon: amazonPart(doc), mail: mailPart(doc),
     more: !admin ? '' : `<details class="card"${!doc.readers.length ? ' open' : ''}><summary>Bring data from another installation</summary><form data-form="database"><p class="dim">Choose its file <b>shelves.db</b>. It replaces the marks and shelves here; what is here now is kept and can be put back. Accounts are connected again with a code. Stop the other installation first, or both send emails and change the Kindle collections.</p>
       <div class="line"><label for="f-file">Database file</label><input id="f-file" name="file" type="file" accept=".db" required></div>${doc.importing ? '<p role="status">Waiting for its turn…</p>' : doc.imported ? `<p class="dim">Last brought in ${day(doc.imported.at)}: ${doc.imported.marks} marks.</p>` : ''}${save('Upload and replace')}<div class="sure" role="alert"></div></form></details>${copiesPart(doc.copies)}
-      ${doc.integration ? `<details class="card"><summary>Home Assistant integration by hand</summary><p class="dim">Home Assistant finds the app by itself once the integration is installed. Only when it does not, enter this:</p><dl><dt>Host</dt><dd><code>${esc(doc.integration.host)}</code></dd><dt>Port</dt><dd><code>${doc.integration.port}</code></dd><dt>Key</dt><dd><code class="key" hidden>${esc(doc.integration.key)}</code>${button('show-key', 'Show')}</dd></dl></details>` : ''}`,
+      ${doc.integration ? `<details class="card"><summary>${doc.proxied ? 'Connect Home Assistant (optional)' : 'Home Assistant integration by hand'}</summary><p class="dim">${doc.proxied ? 'For its sensors and alerts. Publish the port below, install the integration in Home Assistant and enter this:' : 'Home Assistant finds the app by itself once the integration is installed. Only when it does not, enter this:'}</p><dl><dt>Host</dt><dd>${doc.proxied ? 'the address of the computer the container is on' : `<code>${esc(doc.integration.host)}</code>`}</dd><dt>Port</dt><dd><code>${doc.integration.port}</code></dd><dt>Key</dt><dd><code class="key" hidden>${esc(doc.integration.key)}</code>${button('show-key', 'Show')}</dd></dl></details>` : ''}`,
   };
 }
 // Whether something is going on that the page has to keep looking at.

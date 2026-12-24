@@ -59,10 +59,10 @@ __PAGE_SESSION__
     for (const id of ['series', 'titles', 'date']) $('#stat-' + id).textContent = kept[id] || '';
     $('#keys-open').onclick = () => { location.href = link({ help: 1 }); };
   }
-  const ask = createAsk({ renew: () => newSession(window) });
+  const ask = createAsk({ renew: doc.proxied ? null : () => newSession(window) });
   async function talk(path, how) {
     let r, answer;
-    try { r = await ask('api/' + path, { cache: 'no-store', ...how }); answer = await r.json(); } catch (e) { throw new Error('Home Assistant could not be reached. Nothing was changed. Try again.'); }
+    try { r = await ask('api/' + path, { cache: 'no-store', ...how }); answer = await r.json(); } catch (e) { throw new Error(doc.proxied && ask.lost ? 'Your login has ended. Nothing was changed. Reload the page.' : `${doc.proxied ? 'The app' : 'Home Assistant'} could not be reached. Nothing was changed. Try again.`); }
     if (!r.ok) throw new Error(answer.error || 'That did not work. Try again.');
     return answer;
   }
@@ -91,7 +91,7 @@ __PAGE_SESSION__
   const place = () => { try { return top.location.origin + top.location.pathname; } catch (e) { return ''; } };
   // For the links in the emails. A test email sets it again, so opening the app at another address and testing changes it.
   async function keepPlace(again) {
-    const link = place(); if (!doc.you.admin || !link || (doc.link && !again) || doc.link === link) return;
+    const link = place(); if (doc.proxied || !doc.you.admin || !link || (doc.link && !again) || doc.link === link) return;
     try { doc = await talk('settings', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ link }) }); } catch (e) { /* the emails only miss their link */ }
   }
 

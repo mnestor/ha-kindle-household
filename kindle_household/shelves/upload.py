@@ -73,6 +73,8 @@ def swap(data):
         kept['accounts'], theirs = {}, {}
         for f in Path(data).glob('device*.json'): f.replace(f.with_suffix('.old'))
     for p in after: marks.set_person(data, p, user=before.get(p))
+    # Nor are the logins of over there: they would be offered here, and mean somebody else.
+    with db.connect(data) as c: c.execute("DELETE FROM entries WHERE name IN ('users', 'ha_users')")
     # What was asked for over there is not asked for here.
     db.write(data, 'now', {'done': {'books': marks.asked(data, marks.BOOKS), 'marks': marks.asked(data, marks.KINDLE), 'return': marks.asked(data, marks.RETURN)}})
     for name, doc in kept.items():

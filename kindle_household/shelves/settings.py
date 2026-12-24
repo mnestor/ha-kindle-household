@@ -1,9 +1,9 @@
 """The Settings page's side of the server: what it shows, and what it may change."""
 import html, re, smtplib
-from . import accounts, collections_, connect, db, devices as gadgets, mail_changes, mail_releases, marks, places, progress, upload
+from . import accounts, collections_, connect, db, devices as gadgets, mail_changes, mail_releases, marks, places, progress, standalone, upload
 
 ADDRESS = re.compile(r'[^@\s]+@[^@\s]+\.[^@\s]+\Z')
-CLOSED = 'Only somebody who manages Home Assistant can change this.'
+CLOSED = 'Only an administrator can change this.'
 
 class NotAllowed(Exception): pass
 
@@ -24,10 +24,14 @@ def keep_users(data, doc):
     if new != db.read(data, 'ha_users'): db.write(data, 'ha_users', new)
     return {'ok': True}
 
+def _all_users(data):
+    """Not behind a proxy: whom Home Assistant knows is somebody else there."""
+    return None if standalone.on() else db.read(data, 'ha_users')
+
 def users(data):
     """{id: name} to choose from. The integration knows everybody (ha_users); without it only who opened the app is known
     (users). Two lists, because the first is replaced as a whole, and the second keeps growing."""
-    return db.read(data, 'ha_users') or db.table(data, 'users')
+    return _all_users(data) or db.table(data, 'users')
 
 def show(data, viewer, integration=None):
     """viewer: {id, name, admin}. integration: how the Home Assistant integration reaches this app."""
@@ -42,9 +46,9 @@ def show(data, viewer, integration=None):
         you = bool(p['user']) and p['user'] == viewer['id']; sees = you or viewer['admin']
         readers.append({**p, 'user': p['user'] if sees else bool(p['user']), 'you': you, 'account': signed.get(p['id']), 'first': p is people[0],
                         'alerts': bool(own.get('alerts')), 'email': (own.get('email') or '') if sees else '', 'empty': p['id'] not in filed})
-    shared = {'mail': {'host': bool(mail.get('host'))}} if not viewer['admin'] else {'integration': integration, 'users': [{'id': i, 'name': n} for i, n in users(data).items()], 'all_users': bool(db.read(data, 'ha_users')), 'devices': devices(data), 'copies': upload.copies(data),
+    shared = {'mail': {'host': bool(mail.get('host'))}} if not viewer['admin'] else {'integration': integration, 'users': [{'id': i, 'name': n} for i, n in users(data).items()], 'all_users': bool(_all_users(data)), 'devices': devices(data), 'copies': upload.copies(data),
                                                                                      'link': options.get('link', ''), 'mail': {k: mail[k] for k in ('host', 'from', 'to') if mail.get(k)}}
-    return {'you': viewer, 'readers': readers, 'most': marks.MOST, 'shared': accounts.shared(data), 'times': db.read(data, 'schedule', {}).get('times'),
+    return {'proxied': standalone.on(), 'you': viewer, 'readers': readers, 'most': marks.MOST, 'shared': accounts.shared(data), 'times': db.read(data, 'schedule', {}).get('times'),
             'collections': options.get('collections', bool((db.read(data, 'collections') or {}).get('weekly'))),
             'hardcover': db.read(data, 'hardcover', {}),
             'trouble': [*(what for file, what in mail_changes.BROKEN.items() if file != collections_.BROKEN and (data / file).exists()), *collections_.trouble(data)],
@@ -112,8 +116,8 @@ def _begin(data, name, viewer):
     connect.order(data, person, 'start')
 
 def _join(data, doc, viewer):
-    if not isinstance(doc, dict) or set(doc) - {'name', 'user'}: raise ValueError('join: a name, and a user of Home Assistant')
-    if doc.get('user') and doc['user'] not in users(data): raise ValueError('Home Assistant does not know this user any more.')
+    if not isinstance(doc, dict) or set(doc) - {'name', 'user'}: raise ValueError('join: a name, and a login')
+    if doc.get('user') and doc['user'] not in users(data): raise ValueError('This login is not known any more.')
     person = marks.join(data, _text(doc.get('name')))
     if doc.get('user'): marks.set_person(data, person, user=doc['user'])
 

@@ -21,9 +21,9 @@
   let openKey = null;
   let chosen = false;   // a filter was pressed on this visit
 
-  // Relative addresses: Home Assistant serves this page under a path that changes.
+  // Relative addresses: Home Assistant serves this page under a path that changes, and a proxy may have it under one too.
   const jsonBody = body => body && { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
-  const ask = createAsk({ renew: () => newSession(window) });
+  const ask = createAsk({ renew: DATA.proxied ? null : () => newSession(window) });
   async function get(path) { const r = await ask('api/' + path, { cache: 'no-store' }); if (!r.ok) throw new Error(path + ': ' + r.status); return r.json(); }
   // store.overrides: key -> {on, status, hidden, ignored, by:<reader> for each, genre, note, rd:[book numbers read], rda:[asins read]}
   const marksOn = shelf => createMarks({ shelf, storage: localStorage, send: async body => {

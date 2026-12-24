@@ -1,4 +1,4 @@
-"""The pages and their API. Home Assistant is in front: it signs people in and says who they are.
+"""The pages and their API. Home Assistant is in front, or a proxy (standalone.py): it signs people in and says who they are.
 
   GET    /                     the shelf of whoever is asking; ?shelf=<reader> another one
   GET    /settings             the Settings page
@@ -13,12 +13,12 @@
   POST   /api/database         a database file to put in the place of this one
   GET    /health
 
-Everything but /health only from Home Assistant's ingress. The integration has a port of its own, with a key.
+Everything but /health only from Home Assistant's ingress or that proxy. The integration has a port of its own, with a key.
 This process cannot read the Amazon sign-ins; what needs them is asked of app.py through files in DIR/marks.
 """
 import hmac, json, os, re, socket, threading, time, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from . import counts, db, marks, pages, progress, settings, upload
+from . import counts, db, marks, pages, progress, settings, standalone, upload
 
 PORT, INTEGRATION_PORT = 8099, 8098
 INGRESS = '172.30.32.2'   # the address Home Assistant's ingress always comes from
@@ -95,16 +95,28 @@ class Base(BaseHTTPRequestHandler):
         if len(args) > 1 and str(args[1]) >= '400': super().log_message(fmt, *args)
 
 class Pages(Base):
-    ingress, integration = INGRESS, None
+    ingress, integration, proxy = INGRESS, None, None   # proxy: a standalone.Proxy, when it runs without Home Assistant
 
     def viewer(self):
-        """Who is asking, as Home Assistant says. Remembered by name, so Settings can offer them."""
+        """Who is asking, as whoever signed them in says. Remembered by name, so Settings can offer them."""
+        id, name, admin = (self.from_proxy if self.proxy else self.from_home_assistant)()
+        if db.table(self.data, 'users').get(id) != name: db.put(self.data, 'users', {id: name})
+        return {'id': id, 'name': name, 'admin': admin}
+
+    def from_home_assistant(self):
+        if self.client_address[0] != self.ingress: raise Refused(403, 'Open it in Home Assistant.')
         id = self.headers.get('X-Remote-User-Id')
         if not id: raise Refused(403, 'Home Assistant did not say who you are. Update Home Assistant, then open the app again.')
         name = self.headers.get('X-Remote-User-Display-Name') or self.headers.get('X-Remote-User-Name') or 'Somebody'
-        name = name.encode('latin-1', 'replace').decode('utf-8', 'replace')   # the server reads headers as latin-1
-        if db.table(self.data, 'users').get(id) != name: db.put(self.data, 'users', {id: name})
-        return {'id': id, 'name': name, 'admin': 'system-admin' in (self.headers.get('X-Remote-User-Groups') or '').split(',')}
+        return id, standalone.utf8(name), 'system-admin' in (self.headers.get('X-Remote-User-Groups') or '').split(',')
+
+    def from_proxy(self):
+        if not self.proxy.trusts(self.client_address[0]): raise Refused(403, f'Open it at {self.proxy.url}. If you did, TRUSTED_PROXY does not name the proxy this came from; the log has its address.')
+        try: who = self.proxy.viewer(self.headers)
+        except standalone.Unclear as e: raise Refused(403, str(e)) from None
+        if not who: raise Refused(403, f'The proxy did not say who you are. It has to send {self.proxy.headers[0]}.')
+        if self.command != 'GET' and not self.proxy.allows(self.headers.get('Origin')): raise Refused(403, f'Changes are only taken from {self.proxy.url}.')
+        return who
 
     def reader(self, id):
         if id not in marks.ids(self.data): raise Refused(404, 'not found')
@@ -113,7 +125,6 @@ class Pages(Base):
     def route(self, method):
         url = urllib.parse.urlsplit(self.path); parts = url.path.strip('/').split('/')
         if url.path == '/health': return 200, {'ok': True}
-        if self.client_address[0] != self.ingress: raise Refused(403, 'Open it in Home Assistant.')
         viewer = self.viewer()
         work = {('GET', ''): lambda: self.shelf(viewer, urllib.parse.parse_qs(url.query).get('shelf', [None])[0]), ('GET', 'settings'): lambda: self.settings_page(viewer),
                 ('GET', 'api/kindle'): self.going_on, ('PATCH', 'api/kindle'): self.kindle,
@@ -179,7 +190,7 @@ class Integration(Base):
 
 def servers(data, key, host='0.0.0.0', port=PORT, integration_port=INTEGRATION_PORT, ingress=INGRESS):
     where = {'host': socket.gethostname(), 'port': integration_port, 'key': key}
-    return [ThreadingHTTPServer((host, port), type('Pages', (Pages,), {'data': data, 'ingress': ingress, 'integration': where})),
+    return [ThreadingHTTPServer((host, port), type('Pages', (Pages,), {'data': data, 'ingress': ingress, 'integration': where, 'proxy': standalone.Proxy() if standalone.on() else None})),
             ThreadingHTTPServer((host, integration_port), type('Integration', (Integration,), {'data': data, 'key': key}))]
 
 def serve(data):

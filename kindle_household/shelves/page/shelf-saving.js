@@ -3,7 +3,7 @@
   const setSync = (on, error) => {
     clearTimeout(retry); $('#sync').hidden = on;
     if (on) noHelp = false;
-    else { drawSync($('#sync'), { unsent: !!home && home.unsent, lost: ask.lost, answered: !!error && error.name !== 'TypeError', trying, again: noHelp }); retry = setTimeout(pull, 10000); }   // fetch() without a connection throws a TypeError
+    else { drawSync($('#sync'), { unsent: !!home && home.unsent, lost: ask.lost, answered: !!error && error.name !== 'TypeError', trying, again: noHelp, proxied: DATA.proxied }); retry = setTimeout(pull, 10000); }   // fetch() without a connection throws a TypeError
   };
   // Without a connection the marks stay in this browser and go out on the next visit.
   async function talk(work) {

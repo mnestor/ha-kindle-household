@@ -1,7 +1,7 @@
 """The pages themselves: the template with its scripts and one reader's data in it."""
 import base64, functools, hashlib, html, re
 from pathlib import Path
-from . import accounts, db, marks, progress, series, shelf
+from . import accounts, db, marks, progress, series, shelf, standalone
 
 HERE = Path(__file__).resolve().parent / 'page'
 SKELETON = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>'
@@ -37,7 +37,7 @@ def shelf_page(data, person, viewer):
     people = marks.people(data); name = next(p['name'] for p in people if p['id'] == person)
     signed, shared = accounts.load(data), accounts.shared(data)
     readers = [{'id': p['id'], 'name': p['name'], 'app': bool(signed.get(p['id'], {}).get('ok')) and not shared} for p in people]
-    return fill('tracker', f'{name}’s shelf', doc={**doc, 'owner': person, 'readers': readers, 'viewer': viewer, 'shared': shared, 'hardcover': bool(db.read(data, 'hardcover', {}).get('set')), 'sync': sync, 'lost': [p['id'] for p in people if signed.get(p['id'], {}).get('ok') is False]})
+    return fill('tracker', f'{name}’s shelf', doc={**doc, 'owner': person, 'readers': readers, 'viewer': viewer, 'proxied': standalone.on(), 'shared': shared, 'hardcover': bool(db.read(data, 'hardcover', {}).get('set')), 'sync': sync, 'lost': [p['id'] for p in people if signed.get(p['id'], {}).get('ok') is False]})
 
 def rebuild(data):
     """The pages again from the last look at Amazon, without asking it."""

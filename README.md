@@ -1,6 +1,6 @@
 # Kindle household
 
-Manage the Kindle library you share at home, from Home Assistant.
+Manage the Kindle library you share at home, in Home Assistant or as a container of its own.
 
 When two people read from one library, Amazon shows you one long list. It does not say which series are whose, what comes next in each, or what somebody already gave up on. This app does. It works whether your Kindles are on separate Amazon accounts that share books through Amazon Household, or are all signed in to the same account.
 
@@ -10,11 +10,11 @@ When two people read from one library, Amazon shows you one long list. It does n
 
 *An invented library, as in all pictures here.*
 
-**Read on:** [Installing](#installing) · [How to use it](kindle_household/DOCS.md#using-it) · [Questions](docs/questions.md) · [Automations and dashboards](docs/automations.md)
+**Read on:** [Installing](#installing) · [Without Home Assistant](docs/standalone.md) · [How to use it](kindle_household/DOCS.md#using-it) · [Questions](docs/questions.md) · [Automations and dashboards](docs/automations.md)
 
 ## What it does
 
-**Sorts out whose books are whose.** Each reader has their own shelf, and Home Assistant's login decides which one opens. New books wait until somebody takes them. You say **Mine** or **Ignore**, for yourself only; what the other reader took, you can take too.
+**Sorts out whose books are whose.** Each reader has their own shelf, and who is logged in decides which one opens. New books wait until somebody takes them. You say **Mine** or **Ignore**, for yourself only; what the other reader took, you can take too.
 
 **Keeps track of your series.** For each series you see which books you have, which one is next, whether it is out yet, and which ones you skipped. You can get an email on the morning a pre-ordered next book comes out.
 
@@ -40,7 +40,7 @@ Each reader marks their own shelf. You can drop a series the other one is still 
 - Shows what is borrowed from Kindle Unlimited, and returns it.
 - Shows how far each reader is in a book, when they have their own Amazon account.
 - Suggests what to read next, from what each reader kept and dropped, with a free [Hardcover](https://hardcover.app) account. [How that works](kindle_household/DOCS.md#suggestions-and-hardcover).
-- Gives Home Assistant sensors per reader, for dashboards and automations.
+- In Home Assistant, gives sensors per reader, for dashboards and automations.
 
 ## What it looks like
 
@@ -59,11 +59,13 @@ It has two parts, both in this repository:
 
 ## What you need
 
-- Home Assistant OS or Supervised, 2025.12 or newer, on `amd64` or `aarch64`.
+- Home Assistant OS or Supervised, 2025.12 or newer, on `amd64` or `aarch64`. Or, [without Home Assistant](docs/standalone.md), Docker and a proxy that signs people in.
 - An Amazon account at **amazon.com**. Other Amazon sites are not supported.
 - One or two readers. More than two is not possible yet. They can have their own Amazon accounts or share one. [What differs between the two](kindle_household/DOCS.md#one-amazon-account-or-several).
 
 ## Installing
+
+This is for Home Assistant. For anything else, see [Without Home Assistant](docs/standalone.md).
 
 1. **Get the integration.** [Open this repository in HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=mnestor&repository=ha-kindle-household&category=integration), download it and restart Home Assistant.
 2. **Add it.** [Add Kindle household](https://my.home-assistant.io/redirect/config_flow_start/?domain=kindle_household) and confirm. It installs the app, starts it and links the two. The first time takes a few minutes.
@@ -88,7 +90,7 @@ The app also works without the integration: Settings → Apps → Install app �
 
 ## Your data
 
-Everything stays on your Home Assistant. The app talks to Amazon, with the sign-in you give it; to your own mail server, if you set one; and to Hardcover, if you enter a token in the app's configuration. The pages load book covers from Amazon and fonts from Google.
+Everything stays on your Home Assistant, or in your container. The app talks to Amazon, with the sign-in you give it; to your own mail server, if you set one; and to Hardcover, if you enter a token in the app's configuration. The pages load book covers from Amazon and fonts from Google.
 
 ## Developing
 

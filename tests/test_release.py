@@ -23,4 +23,11 @@ class Release(unittest.TestCase):
         self.assertNotIn('The questions page', notes)
 
 
+class Image(unittest.TestCase):
+    def test_the_standalone_image_is_published_after_the_checks_and_from_main_only(self):
+        job = re.search(r'^  publish:\n(.*?)(?=^  \w|\Z)', (ROOT / '.github' / 'workflows' / 'validate.yml').read_text(), re.M | re.S)[1]
+        for part in ("github.ref == 'refs/heads/main'", 'needs: [app, integration, hacs, hassfest, image]', 'packages: write', 'linux/amd64,linux/arm64'): self.assertIn(part, job)
+        self.assertNotIn('contents: write', job)
+
+
 if __name__ == '__main__': unittest.main()

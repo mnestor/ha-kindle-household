@@ -30,7 +30,7 @@ const unknownViews = (groups, off) => viewsOf(groups).map(v => v.id).filter(id =
 const emptyText = (id, other, hardcover) => ({ next: 'No next book is out right now.', borrow: 'Nothing is borrowed right now.', kindle: 'None of these are on a device right now.', caught: 'You are not caught up with any series right now.',
   soon: 'No next book is announced.', started: 'No series here has only its first book.', gaps: 'No series here skips a book.',
   unfiled: 'Nothing new to sort. New series and books show up here after the weekly sync.', undecided: `Nothing to decide. What ${other} takes and you have not answered yet shows up here.`,
-  ignored: 'Nothing is ignored.', recs: hardcover ? 'No suggestions yet. They are made after the weekly sync, from what is on your shelf.' : 'Suggestions come from Hardcover, a free service for readers, and it is not set up yet. Settings says how. It takes somebody who manages Home Assistant.', norecs: 'Nothing is dismissed. “Not for me” under a suggestion puts it here.',
+  ignored: 'Nothing is ignored.', recs: hardcover ? 'No suggestions yet. They are made after the weekly sync, from what is on your shelf.' : 'Suggestions come from Hardcover, a free service for readers, and it is not set up yet. Settings says how. It takes an administrator.', norecs: 'Nothing is dismissed. “Not for me” under a suggestion puts it here.',
   paused: 'Nothing is paused.', finished: 'Nothing is marked finished.', dropped: 'Nothing is dropped.', hidden: 'Nothing is hidden.', shared: `Nothing here is also read by ${other}.`,
   single: 'There are no single books on this shelf.', all: 'Nothing is on this shelf yet.' }[id]);
 

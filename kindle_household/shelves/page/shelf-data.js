@@ -47,7 +47,7 @@
       try { r = await ask('api/kindle', { ...jsonBody(body) }); } catch (e) { /* no connection */ }
       if (r && r.status === 409) throw new Error('Another book is being returned. Try again in a minute.');
       if (r && r.status === 429) throw new Error('Just checked. Try again in two minutes.');
-      if (!r || !r.ok || !/json/.test(r.headers.get('content-type') || '')) throw new Error('Home Assistant could not be reached. Try again.');
+      if (!r || !r.ok || !/json/.test(r.headers.get('content-type') || '')) throw new Error(DATA.proxied ? ask.lost ? 'Your login has ended. Reload the page.' : 'The app could not be reached. Try again.' : 'Home Assistant could not be reached. Try again.');
       const s = await r.json(); if (s.sync) { const says = () => nothing() + numbersOff(), was = says(); DATA.sync = s.sync; places(); if (was !== says()) renderInPlace(); }
       return s;
     },

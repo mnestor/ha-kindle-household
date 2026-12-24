@@ -6,6 +6,8 @@ Manage the Kindle library you share at home: whose books are whose, what comes n
 
 ## Setting up
 
+This is how it goes in Home Assistant. As a container of its own, [the login and the configuration are set up differently](https://github.com/mnestor/ha-kindle-household/blob/main/docs/standalone.md); the rest is the same.
+
 1. Start the app and open **Kindle** in the sidebar, as an administrator. It begins on its Settings page.
 2. Enter your name and press **Connect Amazon**. Use the account that has the library; with Amazon Household that includes what others share with it. The page shows a code: open amazon.com/code, sign in there and enter it. The page then says whose account it is, and nothing is used before you confirm. Your password never goes through this app.
 3. Open your shelf. The library is read for the first time, and the shelf fills in by itself: all books within a few minutes, then what comes next in each series, genres and covers. That can take an hour. You can sort books meanwhile.
