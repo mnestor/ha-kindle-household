@@ -4,15 +4,16 @@ configuration:
     description: The day the whole library is read again. Restart the app after a change.
   sync_time:
     name: Time of the weekly sync
-    description: Hours and minutes, such as 08:00, in Home Assistant's time zone.
+    description: Hours and minutes, such as 08:00, in Home Assistant's time zone. Restart the app after a change.
   check_time:
     name: Time of the daily check
     description: >-
       When the Amazon sign-in is kept fresh and reading places are looked up.
       Reading places are not looked up when the readers share one Amazon account.
+      Restart the app after a change.
   release_mail_time:
     name: Time of the release emails
-    description: When emails about pre-ordered books that come out that day are sent.
+    description: When emails about pre-ordered books that come out that day are sent. Restart the app after a change.
   mail_server:
     name: Mail server
     description: Such as mail.example.com. Without one no emails are sent. Restart the app after a change.
@@ -21,7 +22,9 @@ configuration:
     description: Usually 25 without encryption, 587 with STARTTLS and 465 with TLS.
   mail_security:
     name: Mail server encryption
-    description: none, starttls or tls.
+    description: >-
+      starttls, tls or none. With none, leave the user name and password
+      empty: the app never sends a password without encryption.
   mail_user:
     name: Mail server user name
     description: Optional. Only if the server wants a sign-in.
@@ -41,4 +44,5 @@ configuration:
     description: >-
       Optional. Adds synopses, missing genres and "You might like". Make a
       free account at hardcover.app and copy the token from
-      hardcover.app/account/api. Used from the next weekly sync.
+      hardcover.app/account/api. Restart the app after a change; it is used from
+      the next weekly sync.

@@ -10,8 +10,8 @@ class Shared(Base):
     def setUp(self):
         super().setUp(); (self.data / 'device.json').write_text('{}')
         self.shelf([('A', [('a1', 'bought+'), ('a2', 'loan')])]); self.mark(A=readers('ann'))
-        self.write('series.json', {'exported': 'x', 'total': 2, 'standalone': [], 'series': [{'k': 'A', 't': 'A', 'au': '', 'books': [{'a': 'a1', 't': 'a1', 'p': 1, 'd': '2026-01-01', 'st': 'O'}, {'a': 'a2', 't': 'a2', 'p': 2, 'd': '2026-01-02', 'st': 'A'}], 'pos': {}, 'hi': 2, 'n': 2}]})
-        self.write('devices.json', {'own': list(self.own.values()), 'devmap': {}})
+        self.write('series', {'exported': 'x', 'total': 2, 'standalone': [], 'series': [{'k': 'A', 't': 'A', 'au': '', 'books': [{'a': 'a1', 't': 'a1', 'p': 1, 'd': '2026-01-01', 'st': 'O'}, {'a': 'a2', 't': 'a2', 'p': 2, 'd': '2026-01-02', 'st': 'A'}], 'pos': {}, 'hi': 2, 'n': 2}]})
+        self.write('devices', {'own': list(self.own.values()), 'devmap': {}})
         places.keep(self.data, 'ann', {'a2': [['2026-12-01', 5], ['2026-12-22', 90]]})
 
     def share(self, on=True): db.write(self.data, 'options', {'shared': on})
@@ -44,7 +44,7 @@ class Shared(Base):
 
     def test_books_on_any_of_somebodys_devices_count(self):
         marks.give_device(self.data, 'PHONE', 'ben'); marks.give_device(self.data, 'IPAD', 'ann')
-        self.own['a1']['dev'] = ['PHONE', 'IPAD']; self.own['a2']['dev'] = ['KINDLEOFBEN']; self.write('devices.json', {'own': list(self.own.values()), 'devmap': {}})
+        self.own['a1']['dev'] = ['PHONE', 'IPAD']; self.own['a2']['dev'] = ['KINDLEOFBEN']; self.write('devices', {'own': list(self.own.values()), 'devmap': {}})
         self.assertEqual([(b.get('sd'), b.get('md')) for b in self.page()['books']], [(1, 1), (1, None)])
 
     def test_with_one_reader_there_is_nobody_to_share_with(self):

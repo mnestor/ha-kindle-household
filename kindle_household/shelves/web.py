@@ -39,11 +39,12 @@ def new_books(data):
 class Base(BaseHTTPRequestHandler):
     server_version, sys_version = 'shelves', ''
     data = None   # set by serve()
+    timeout = 60   # seconds without a byte from the other side
 
     def reply(self, code, body, kind='application/json'):
         body = body.encode() if isinstance(body, str) else json.dumps(body, ensure_ascii=False).encode()
         self.send_response(code)
-        for name, value in (('Content-Type', kind), ('Content-Length', str(len(body))), ('Cache-Control', 'no-store'), ('X-Content-Type-Options', 'nosniff')): self.send_header(name, value)
+        for name, value in (('Content-Type', kind), ('Content-Length', str(len(body))), ('Cache-Control', 'no-store'), ('X-Content-Type-Options', 'nosniff'), *([('Content-Security-Policy', pages.policy())] if kind.startswith('text/html') else [])): self.send_header(name, value)
         self.end_headers()
         self.wfile.write(body)
 
@@ -56,9 +57,11 @@ class Base(BaseHTTPRequestHandler):
             self.reply(500, {'error': 'Something went wrong. The log of the app says more.'}); raise
 
     def raw(self, most=MAX_BYTES):
-        if (self.headers.get('Transfer-Encoding') or '').lower() == 'chunked': return self.pieces(most)
-        n = int(self.headers.get('Content-Length') or 0); self.fits(n, most)
-        return self.rfile.read(n)
+        try:
+            if (self.headers.get('Transfer-Encoding') or '').lower() == 'chunked': return self.pieces(most)
+            n = int(self.headers.get('Content-Length') or 0); self.fits(n, most)
+            return self.rfile.read(n)
+        except TimeoutError: self.close_connection = True; raise Refused(408, 'The rest did not arrive. Try again.')
 
     def fits(self, n, most):
         if 0 < n <= most: return
@@ -73,6 +76,7 @@ class Base(BaseHTTPRequestHandler):
             piece = self.rfile.read(n); size += n
             if len(piece) < n or self.rfile.readline(3) != b'\r\n': self.close_connection = True; raise ValueError('The upload was cut off. Try again.')
             if size <= most: out += piece   # the rest is read and dropped: an answer before the end would not arrive
+            elif size > 2 * MAX_DATABASE: self.fits(size, most)   # but not without end
         while self.rfile.readline(1000).strip(): pass   # trailers
         self.fits(size, most)
         return bytes(out)
@@ -180,7 +184,6 @@ def servers(data, key, host='0.0.0.0', port=PORT, integration_port=INTEGRATION_P
 
 def serve(data):
     marks.ids(data)   # now, so a database that cannot be opened stops the start instead of the first page
-    page, integration = servers(data, os.environ['SHELVES_KEY'], ingress=os.environ.get('SHELVES_INGRESS', INGRESS), port=int(os.environ.get('SHELVES_PORT', PORT)),
-                                integration_port=int(os.environ.get('SHELVES_INTEGRATION_PORT', INTEGRATION_PORT)))
+    page, integration = servers(data, os.environ['SHELVES_KEY'])
     threading.Thread(target=integration.serve_forever, daemon=True).start()
     page.serve_forever()

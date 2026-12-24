@@ -2,7 +2,7 @@
 
 Every connected account only knows its own, so a device is that reader's until somebody says otherwise in Settings.
 """
-import html, json
+import html
 from . import accounts, amazon, db, marks, places
 from .amazon import log
 

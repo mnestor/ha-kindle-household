@@ -1,5 +1,6 @@
 // "Borrowed now": one row per borrowed book instead of per series, what can go back first.
 // pages.py puts this file into the page; tests/page-loans.test.js runs it in node.
+// Done with, so it can go back. Not a paused one: that is to be read on some day.
 const PUT_AWAY = ['finished', 'dropped', 'hidden', 'ignored'];
 
 // items: {s, v} as the page has them, those of the other reader and nobody's too: the account has one limit.

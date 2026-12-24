@@ -74,6 +74,9 @@ test('what a series is shown under', () => {
 test('the number strip in words', () => {
   assert.equal(stripText([['have', 1], ['have', 2], ['borrowed now', 3], ['next', 4]]), 'Books: have 1, 2; borrowed now 3; next 4');
 });
+test('the strip says which books are read, and a run of numbers as one', () => {
+  assert.equal(stripText([['have', 1], ['read', 1], ['have', 2], ['read', 2], ['have', 3], ['have', 5], ['next', 6]]), 'Books: have 1 to 3, 5; next 6; read 1, 2');
+});
 test('changing one field changes nothing else', () => {
   const at = { apart: '', me: 'ann', genre: 'LitRPG', fin: [2, 3] };
   assert.deepEqual(fieldChange('note', ' lent ', at), { note: 'lent' });

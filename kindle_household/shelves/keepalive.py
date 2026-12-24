@@ -11,8 +11,8 @@ def lost(data, person, why, dry_run=False):
     known = accounts.load(data).get(person, {}).get('ok') is False
     if not dry_run: accounts.note(data, person, False, why)
     if known: return log('already said — no mail')
-    subject = 'Series shelf: Amazon sign-in lost'
-    text = f'Amazon no longer accepts the connected Kindle app ({why}).\n\nOpen Settings in the app and connect it again. New books and the weekly sync wait until then.\n'
+    subject = 'Kindle household: connect Amazon again'
+    text = mail_releases.LOST + f'\nWhat Amazon said: {why}\n'
     mail = mail_releases.server(data)
     if dry_run or not mail or not mail.get('to'): print(subject); print(text); return print('(nothing sent)')
     mail_releases.send(mail, subject, text); log('sent:', subject)

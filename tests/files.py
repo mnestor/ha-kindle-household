@@ -7,13 +7,7 @@ ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / 'kindle_household'
 sys.path.insert(0, str(APP))
 os.environ['PYTHONPATH'] = str(APP)   # for the commands a test starts
-from shelves import cli, db, marks, places
-
-DOCUMENTS = {'kindle.json': 'library', 'devices.json': 'devices', 'series.json': 'series', 'series-books.json': 'series_books', 'series-weekly.json': 'series_weekly',
-             'genre_reps.json': 'genre_reps', 'shared_series.json': 'shared_series', 'device-names.json': 'device_names', 'recommendations.json': 'recommendations',
-             'collections.json': 'collections', 'changes.json': 'changes', 'last-sync.json': 'last_sync', 'last-quick.json': 'last_quick', 'last-return.json': 'last_return'}
-TABLES = {'covers.json': 'covers', 'synopses.json': 'synopses', 'genres.json': 'genres', 'preorders.json': 'series_pages', 'book_series.json': 'book_series',
-          'hardcover-links.json': 'hardcover_links', 'hardcover-genres.json': 'hardcover_genres', 'releases-notified.json': 'notified'}
+from shelves import cli, db, marks
 
 
 class Case(unittest.TestCase):
@@ -26,18 +20,17 @@ class Case(unittest.TestCase):
         if len(self.PEOPLE) > 1: marks.give_device(self.data, 'KINDLEOFBEN', 'ben')
 
     def write(self, name, doc):
-        """The whole of it: what was there before is gone."""
-        if name in DOCUMENTS: return db.write(self.data, DOCUMENTS[name], doc)
-        if name in TABLES:
-            with db.connect(self.data) as c: c.execute('DELETE FROM entries WHERE name=?', (TABLES[name],))
-            return db.put(self.data, TABLES[name], doc)
-        if name.endswith('.min.json'): return db.put(self.data, 'pages', {name.split('.')[0]: doc})
-        places.keep(self.data, 'ann', doc['places']); db.put(self.data, 'page_counts', doc['pages']); db.write(self.data, 'places_full', {'ann': doc.get('full', '')})
+        """The whole of it, by its name in the database: what was there before is gone."""
+        if name in db.DOCUMENTS: return db.write(self.data, name, doc)
+        with db.connect(self.data) as c: c.execute('DELETE FROM entries WHERE name=?', (name,))
+        db.put(self.data, name, doc)
 
-    def read(self, name):
-        if name in DOCUMENTS: return db.read(self.data, DOCUMENTS[name])
-        if name in TABLES: return db.table(self.data, TABLES[name])
-        return db.table(self.data, 'pages').get(name.split('.')[0])
+    def read(self, name): return db.read(self.data, name) if name in db.DOCUMENTS else db.table(self.data, name)
+
+    def page_of(self, person, doc=None):
+        """What a reader's page is made from; with doc, that from now on."""
+        if doc is not None: db.put(self.data, 'pages', {person: doc})
+        return db.table(self.data, 'pages').get(person)
 
     def command(self, *args):
         """What it prints."""

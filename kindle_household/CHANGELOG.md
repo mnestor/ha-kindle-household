@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.6.0
+
+Safer:
+
+- Bringing data from another installation asks first, and says what it replaces. The old data is kept, and *Settings* has a button to put it back.
+- A file that is damaged, or not from this app, is refused before it replaces anything.
+- **A mail server password is no longer sent without encryption.** With encryption *none* and a password, emails stop and the log says why: choose *starttls* or *tls*. A new installation starts with *starttls*.
+- The code to connect an Amazon account is only shown to the reader it is for and to administrators.
+- The browser only runs the scripts that belong to the pages of the app.
+- The image the app is built on is pinned to an exact copy.
+- A request that never ends, or stops halfway, is cut off.
+- A line break in the title of a series no longer stops the release-day email.
+
+Clearer:
+
+- *Not saved yet* says why, shows that it is trying again, and says when it is saved.
+- An email about a problem says what to do about it. The subjects start with *Kindle household*.
+- *Remove* on a reader asks first.
+- The app's configuration says which changes need a restart.
+- The smallest texts and the book numbers are larger.
+- *Stopped at chapter* has the same name for a series and a single book.
+- An open row says *Whose it is*, instead of *Read by nobody yet*.
+- A screen reader hears which books of a series are read, and which one is ticked under *Select several*. With a keyboard, the card you sort shows that it has the focus.
+- In Home Assistant, *Unfiled* is called **Nobody's yet** and *Loans in use* is called **Borrowed now**, as in the app. It needs the update of the integration in HACS too. Entities you already have keep their IDs, so automations go on working.
+
 ## 0.5.7
 
 - After the phone was asleep, the page said *Not saved yet* and *Try again* did not help until everything was loaded again. Home Assistant had ended its session. The page now gets a new one by itself and saves.

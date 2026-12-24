@@ -36,5 +36,5 @@ function shelfChange(marks, key, x, action, me) {
 const readerChoices = v => !v.apart ? [['ignore', 'Ignore']] : [['mine', v.own ? 'Mine too' : 'Mine'], v.ignored ? ['later', 'Sort it later'] : ['ignore', 'Ignore']];
 // For the borrowed list: a button that lets go of something has no business next to Return.
 const claimChoices = v => readerChoices(v).filter(([does]) => does === 'mine');
-const readBy = (own, { me, other }) => own === 'both' ? `you and ${other}` : own === me ? 'you' : own ? other : 'nobody yet';
-if (typeof module !== 'undefined') module.exports = { readersOf, standing, shelfChange, SHELF_ACTIONS, readerChoices, readBy, claimChoices };
+const whoseIs = (own, { me, other }) => own === 'both' ? `yours and ${other}’s` : own === me ? 'yours' : own ? other + '’s' : 'nobody’s yet';
+if (typeof module !== 'undefined') module.exports = { readersOf, standing, shelfChange, SHELF_ACTIONS, readerChoices, whoseIs, claimChoices };

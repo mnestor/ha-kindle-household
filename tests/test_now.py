@@ -7,7 +7,7 @@ from shelves import amazon, marks, now as kn, sync as sy
 
 class Now(Case):
     def setUp(self):
-        super().setUp(); self.write('last-quick.json', {'new': 0})
+        super().setUp(); self.write('last_quick', {'new': 0})
         self.t = time.time(); self.did = []; self.rc = {}; self.later = {}
 
     def ask(self, name): marks.signal(self.data, name).write_text(str(int(self.t * 1e9)))
@@ -45,7 +45,7 @@ class Now(Case):
 
     def test_new_books_do_not_wait_and_take_the_marks_along(self):
         self.ask(marks.KINDLE); self.later[self.t + 10] = lambda: self.ask(marks.BOOKS)
-        self.write('last-quick.json', {'new': 2})
+        self.write('last_quick', {'new': 2})
         self.go()
         self.assertEqual([s for s, _ in self.did], ['sync', 'devices', 'covers', 'places', 'rebuild', 'collections']); self.assertLess(self.did[0][1], 15)
         self.assertEqual((self.status()['what'], self.status()['new']), ('books', 2))
@@ -67,7 +67,7 @@ class Now(Case):
         self.ask(marks.KINDLE); marks.ask_return(self.data, 'B000000001', False); self.assertTrue(self.status()['returning'])
         real = self.do
         def do(step):
-            if step == 'return': self.write('last-return.json', {'asin': 'B000000001', 'ok': True, 'ask': False, 'text': 'Returned X.'})
+            if step == 'return': self.write('last_return', {'asin': 'B000000001', 'ok': True, 'ask': False, 'text': 'Returned X.'})
             return real(step)
         self.do = do; self.go()
         self.assertEqual([s for s, _ in self.did], ['return', 'rebuild', 'collections'])
@@ -75,7 +75,7 @@ class Now(Case):
         self.did = []; self.ask(marks.BOOKS); self.go(); self.assertNotIn('return', [s for s, _ in self.did])
 
     def test_a_return_that_fails_is_not_tried_again(self):
-        self.write('last-return.json', {'asin': 'OLD', 'ok': True, 'ask': False, 'text': 'Returned OLD.'})
+        self.write('last_return', {'asin': 'OLD', 'ok': True, 'ask': False, 'text': 'Returned OLD.'})
         marks.ask_return(self.data, 'B000000001', False); self.rc = {'return': 1}; self.go(); self.go()
         self.assertEqual([s for s, _ in self.did], ['return']); self.assertFalse(self.status()['back']['ok']); self.assertNotIn('OLD', self.status()['back']['text'])
 
@@ -125,8 +125,8 @@ class Quick(Case):
         self.sync('--quick'); self.assertEqual(self.asked, [])
         self.lib['S2'][1].append('b2'); self.lib['S3'] = ('Three', ['d1']); self.single.append('c2')
         self.sync('--quick'); self.assertEqual(self.asked, ['S2', 'S3'])
-        self.assertEqual(self.read('last-quick.json')['new'], 3)
-        shelf = self.read('ann.min.json')
+        self.assertEqual(self.read('last_quick')['new'], 3)
+        shelf = self.page_of('ann')
         self.assertEqual({s['t']: len(s['books']) for s in shelf['series']}, {'One': 1, 'Two': 2, 'Three': 1})
 
     def test_a_loan_that_came_back_counts_as_new(self):
@@ -138,9 +138,9 @@ class Quick(Case):
         self.sync('--quick'); self.assertEqual(self.asked, ['S1'])
 
     def test_the_weekly_mail_still_hears_of_books_fetched_in_between(self):
-        self.sync(); weekly = self.read('last-sync.json')
-        self.lib['S2'][1].append('b2'); self.sync('--quick'); self.assertEqual(self.read('last-sync.json'), weekly)
-        self.sync(); self.assertEqual(self.read('changes.json')['new_titles'], 1)
+        self.sync(); weekly = self.read('last_sync')
+        self.lib['S2'][1].append('b2'); self.sync('--quick'); self.assertEqual(self.read('last_sync'), weekly)
+        self.sync(); self.assertEqual(self.read('changes')['new_titles'], 1)
 
 
 if __name__ == '__main__':

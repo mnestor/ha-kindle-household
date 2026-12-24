@@ -1,5 +1,5 @@
 """The web session made from a connected account, with Amazon's answer made up."""
-import io, json, unittest
+import io, json, unittest, urllib.error
 from unittest import mock
 from files import Case
 from shelves import amazon
@@ -22,6 +22,30 @@ class Session(Case):
         with self.assertRaises(amazon.NotSignedIn): amazon.Session(self.data)
         (self.data / 'device.json').write_text('{"refresh_token": "R"}')
         with mock.patch('urllib.request.urlopen', return_value=io.BytesIO(b'{}')), self.assertRaises(amazon.NotSignedIn): amazon.Session(self.data)
+
+
+    def test_what_passes_is_asked_again_and_anything_else_is_not(self):
+        no = lambda code: urllib.error.HTTPError('u', code, 'x', {}, None)
+        def ask(*answers, tries=3):
+            left = list(answers)
+            def one():
+                a = left.pop(0)
+                if isinstance(a, Exception): raise a
+                return a
+            with mock.patch.object(amazon.time, 'sleep') as slept:
+                try: got = amazon._retry(one, tries, lambda code: code == 503)
+                except OSError as e: got = getattr(e, 'code', type(e).__name__)
+            return got, slept.call_count
+        self.assertEqual(ask('a'), ('a', 0)); self.assertEqual(ask(no(503), TimeoutError(), 'a'), ('a', 2)); self.assertEqual(ask(no(404)), (404, 0))
+        self.assertEqual(ask(no(503), no(503), no(503)), (503, 2)); self.assertEqual(ask(urllib.error.URLError('x'), urllib.error.URLError('x'), tries=2), ('URLError', 1))
+
+    def test_a_book_that_was_never_opened_has_no_place(self):
+        (self.data / 'device.json').write_text('{}'); app = amazon.Kindle(self.data / 'device.json', None)
+        for code, says in ((404, None), (403, 403)):
+            with mock.patch.object(amazon, 'signed', return_value={}), mock.patch('urllib.request.urlopen', side_effect=urllib.error.HTTPError('u', code, 'x', {}, None)):
+                try: got = app.place('A1')
+                except urllib.error.HTTPError as e: got = e.code
+            self.assertEqual(got, says)
 
 
 if __name__ == '__main__': unittest.main()

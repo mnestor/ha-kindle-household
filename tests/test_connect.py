@@ -61,7 +61,7 @@ class Connect(Case):
         self.titles = amazon.NotSignedIn('x'); self.assertIn('does not accept', self.go()['text'])
 
     def test_the_other_reader_gets_a_file_of_their_own_and_hears_about_places(self):
-        self.write('ben.min.json', {'series': [{'k': 'S', 'by': ['ben'], 'books': [{'a': 'B1'}]}], 'standalone': []}); accounts.note(self.data, 'ann', True, name='Ann Amazon')
+        self.page_of('ben', {'series': [{'k': 'S', 'by': ['ben'], 'books': [{'a': 'B1'}]}], 'standalone': []}); accounts.note(self.data, 'ann', True, name='Ann Amazon')
         found = {}
         def look(): found.update(db.read(self.data, 'connect')); self.says('confirm', 'ben')()
         self.later['found'] = look

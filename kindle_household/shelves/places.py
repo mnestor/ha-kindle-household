@@ -11,7 +11,7 @@ with the day it was seen, also when Amazon forgets it.
 """
 import datetime, statistics, time, urllib.error
 from pathlib import Path
-from . import accounts, db, marks
+from . import accounts, away, db, marks
 
 BROKEN = 'places-broken.txt'
 REFUSALS = 5   # in a row from the start: then it is the sign-in, not the books
@@ -54,7 +54,7 @@ def _rows(doc, readers, person, first):
         who = readers.get(key) or row.get('by', ())
         yield key, who, books, first if first in who else person
 
-def wanted(data, person, known, full, today):
+def wanted(data, person, known, all_books, today):
     """What to ask about, newest first, and the finished books that tell how long a page is."""
     first = marks.ids(data)[0]
     own = {i['a']: i for i in db.read(data, 'devices')['own']}
@@ -63,14 +63,14 @@ def wanted(data, person, known, full, today):
     now, finished = [], []
     for key, who, books, flags in _rows(db.table(data, 'pages')[person], marks.readers(data), person, first):
         mark = marked.get(key) or {}
-        if person not in who or mark.get('hidden') or mark.get('status') in ('dropped', 'finished'): continue
+        if person not in who or away.of(mark, away.NOTHING_NEXT): continue
         books = sorted((b for b in books if b['a'] in own), key=lambda b: (b.get('p') or 0, b.get('d') or ''))
         read = [b for b in books if flags == person and own[b['a']]['rs'] == 'READ']
         open_ = [b for b in books if b not in read]
         # What the other account shares is not on the first person's devices; for its owner it is a book they bought.
         held = [b for b in open_ if own[b['a']]['st'] == 'Active' and (person != first or own[b['a']]['ot'] != 'Sharing')]
-        ask = [b for b in held if full or own[b['a']]['ot'] not in ('Purchase', 'Sharing') or len(known.get(b['a'], [])) > 1 and known[b['a']][-1][0] >= lately]
-        if full and mark.get('status') == 'paused' and open_ and open_[-1] not in ask: ask.append(open_[-1])   # given back, but to go on with some day
+        ask = [b for b in held if all_books or own[b['a']]['ot'] not in ('Purchase', 'Sharing') or len(known.get(b['a'], [])) > 1 and known[b['a']][-1][0] >= lately]
+        if all_books and mark.get('status') == 'paused' and open_ and open_[-1] not in ask: ask.append(open_[-1])   # given back, but to go on with some day
         now += ask
         if ask: finished += [b['a'] for b in read[-OF_A_SERIES:] if b['a'] not in known]
     return [b['a'] for b in sorted(now, key=lambda b: b.get('d') or '', reverse=True)] + finished
@@ -95,10 +95,10 @@ def _ask(amazon, asked, pause):
         else: answered += 1; yield a, at
         time.sleep(pause)
 
-def run(data, person, amazon, full, today=None, log=print, pause=PAUSE):
+def run(data, person, amazon, all_books, today=None, log=print, pause=PAUSE):
     today = today or datetime.date.today()
     known = load(data, person)
-    asked, got, moved = wanted(data, person, known, full, today), 0, 0
+    asked, got, moved = wanted(data, person, known, all_books, today), 0, 0
     for a, at in _ask(amazon, asked, pause):
         got += 1; new, news = a not in known, note(known, a, at, today)
         if new or news: keep(data, person, {a: known[a]})   # a book never opened too, or it is asked about every day
@@ -107,7 +107,7 @@ def run(data, person, amazon, full, today=None, log=print, pause=PAUSE):
     read = [a for a in asked if known.get(a) and not (pages.get(a) and (pages[a]['n'] or pages[a]['at'] > old))][:PAGES]
     for a in read:
         db.put(data, 'page_counts', {a: {'n': amazon.length(a), 'at': today.isoformat()}}); time.sleep(pause)
-    if full: db.write(data, 'places_full', {**(db.read(data, 'places_full') or {}), person: today.isoformat()})
+    if all_books: db.write(data, 'places_full', {**(db.read(data, 'places_full') or {}), person: today.isoformat()})
     log(f'reading places of {person}: asked Amazon about {len(asked)} books, {moved} moved, {len(asked) - got} refused; looked up the length of {len(read)} books')
     return moved + len(read)
 
@@ -134,12 +134,12 @@ def shown(data, person, doc=None):
         if count(a): out[a].update(pc=min(99, round(100 * seen[-1][1] / (count(a) * of_series.get(a, usual)))), **({'sure': 1} if a in of_series else {}))
     return out
 
-def update(data, open_app, full=None, log=print, pause=PAUSE):
-    """Everybody's places. full: also the books not on loan; None is once a week. 0, or 1 with the trouble noted for the weekly mail."""
+def update(data, open_app, all_books=None, log=print, pause=PAUSE):
+    """Everybody's places. all_books: also the books not on loan; None is once a week. 0, or 1 with the trouble noted for the weekly mail."""
     note, trouble = Path(data) / BROKEN, []
     if accounts.shared(data): log('reading places: not read, because the readers share one Amazon account')
     for person, file in ({} if accounts.shared(data) else apps(data)).items():
-        try: run(data, person, open_app(file), due(data, person, datetime.date.today()) if full is None else full, log=log, pause=pause); accounts.note(data, person, True)
+        try: run(data, person, open_app(file), due(data, person, datetime.date.today()) if all_books is None else all_books, log=log, pause=pause); accounts.note(data, person, True)
         except Exception as e:   # the others still count
             log(f'reading places of {person}: failed:', type(e).__name__, e)
             if isinstance(e, urllib.error.HTTPError) and e.code in (401, 403): accounts.note(data, person, False, 'Amazon refused the connected Kindle app.')

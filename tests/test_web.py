@@ -1,5 +1,5 @@
 """The server as Home Assistant's ingress and the integration use it: who may see and change what."""
-import http.client, json, tempfile, threading, time, unittest
+import base64, hashlib, http.client, json, re, sqlite3, tempfile, threading, time, unittest
 from pathlib import Path
 from unittest import mock
 from files import Case, readers
@@ -101,10 +101,28 @@ class Settings(Web):
         self.assertEqual(mail_releases.server(self.data)['link'], 'http://ha.example.com:8123/x')
 
     def test_only_who_manages_home_assistant_changes_what_is_shared(self):
-        for change in ({'link': 'http://x.example.com'}, {'collections': True}, {'join': {'name': 'Kim'}}, {'begin': 'Kim'}, {'shared': True}, {'leave': 'ben'}, {'test_mail': 'a@example.com'}, {'device': {'id': 'K1', 'person': 'ann'}}, {'reader': {'id': 'ann', 'email': 'x@example.com'}}, {'connect': {'person': 'ann', 'do': 'start'}}):
+        for change in ({'link': 'http://x.example.com'}, {'collections': True}, {'join': {'name': 'Kim'}}, {'begin': 'Kim'}, {'shared': True}, {'leave': 'ben'}, {'restore': 'x'}, {'test_mail': 'a@example.com'}, {'device': {'id': 'K1', 'person': 'ann'}}, {'reader': {'id': 'ann', 'email': 'x@example.com'}}, {'connect': {'person': 'ann', 'do': 'start'}}):
             self.assertEqual(self.set(BEN, **change)[0], 403, change)
         self.assertEqual(self.call('POST', '/api/database', b'x', BEN)[0], 403)
         self.assertNotIn('integration', self.call('GET', '/api/settings', who=BEN)[1]); self.assertEqual(self.call('GET', '/api/settings')[1]['integration']['key'], 'secret')
+
+    def test_the_code_of_an_account_is_for_who_connects_it(self):
+        self.set(reader={'id': 'ann', 'user': 'u-ann'}); self.set(reader={'id': 'ben', 'user': 'u-ben'}); full = {'id': 'x', 'state': 'code', 'code': 'AB12', 'until': 1, 'account': 'Ann Amazon'}
+        connecting = lambda who: self.call('GET', '/api/settings', who=who)[1]['connect']
+        db.write(self.data, 'connect', {**full, 'person': 'ann'}); self.assertEqual(connecting(BEN), {'person': 'ann', 'state': 'code'}); self.assertEqual(connecting(ANN)['code'], 'AB12')
+        db.write(self.data, 'connect', {**full, 'person': 'ben'}); self.assertEqual((connecting(BEN)['code'], connecting(ANN)['code']), ('AB12', 'AB12'))
+
+    def test_a_password_is_not_sent_without_encryption(self):
+        with mock.patch.object(mail_releases.smtplib, 'SMTP') as smtp:
+            db.write(self.data, 'mail', {**self.MAIL, 'security': 'none'}); code, doc = self.set(test_mail='a@example.com')
+            self.assertEqual(code, 400); self.assertIn('encryption', doc['error']); smtp.assert_not_called()
+            db.write(self.data, 'mail', {**self.MAIL, 'security': 'none', 'user': '', 'password': ''}); self.assertEqual(self.set(test_mail='a@example.com')[0], 200)   # a relay at home that asks for nothing
+
+    def test_a_title_with_a_line_break_does_not_stop_a_mail(self):
+        with mock.patch.object(mail_releases.smtplib, 'SMTP') as smtp:
+            mail_releases.send(self.MAIL, 'Out today: A\r\nBcc: x@example.com', 'text')
+            msg = smtp.return_value.__enter__.return_value.send_message.call_args[0][0]
+        self.assertEqual((msg['Subject'], msg['Bcc']), ('Out today: A Bcc: x@example.com', None))
 
     def test_nobody_else_sees_an_address(self):
         db.write(self.data, 'mail', self.MAIL); self.set(reader={'id': 'ann', 'user': 'u-ann', 'email': 'ann.private@example.com'}); self.set(reader={'id': 'ben', 'user': 'u-ben'})
@@ -200,6 +218,22 @@ class Upload(Web):
             code, got = self.in_pieces(*[b'x' * 100_000] * 7); self.assertEqual(code, 413); self.assertIn('too big', got['error'])
         self.assertEqual(self.in_pieces()[0], 413); self.assertFalse(db.path(self.data).with_name('upload.db').exists())
 
+    def test_a_request_without_an_end_is_cut_off(self):
+        sent = []
+        def forever():
+            for _ in range(200): sent.append(1); yield b'x' * 50_000
+        with mock.patch.object(web, 'MAX_DATABASE', 600_000):
+            c = http.client.HTTPConnection('127.0.0.1', self.ports[0], timeout=5)
+            with self.assertRaises(OSError): c.request('PATCH', '/api/kindle', forever(), ANN, encode_chunked=True); c.getresponse().read(); raise AssertionError('all of it was read')
+            c.close()
+        self.assertLess(len(sent), 200)
+
+    def test_somebody_who_stops_sending_is_not_waited_for(self):
+        with mock.patch.object(web.Pages, 'timeout', 0.2):
+            c = http.client.HTTPConnection('127.0.0.1', self.ports[0], timeout=3)
+            c.putrequest('PATCH', '/api/kindle'); [c.putheader(*h) for h in {**ANN, 'Content-Length': '50'}.items()]; c.endheaders(b'{"want"')
+            self.assertEqual(c.getresponse().status, 408); c.close()
+
     def test_it_takes_the_place_of_the_old_one_which_is_kept(self):
         marks.change(self.data, 'ann', {'A1': {'note': 'from here'}}); db.write(self.data, 'mail', {'host': 'here'}); marks.set_person(self.data, 'ann', user='u-ann'); (self.data / 'device.json').write_text('{}')
         code, doc = self.send(self.another('Ann', 'Ben')); self.assertEqual((code, doc), (200, {'readers': ['Ann', 'Ben'], 'marks': 1}))
@@ -218,6 +252,40 @@ class Upload(Web):
         for bad in (b'hello', good[:5000], b'SQLite format 3\0' + b'x' * 9000):
             code, doc = self.send(bad); self.assertEqual(code, 400); self.assertTrue(doc['error'])
         self.command('swap'); self.assertEqual(marks.ids(self.data), ['ann', 'ben'])
+
+    def test_one_that_would_break_the_shelves_is_refused(self):
+        self.another('Ann'); file = db.path(self.data / 'other'); good = file.read_bytes()
+        for spoil in ('ALTER TABLE people DROP COLUMN user', 'DROP TABLE devices', "UPDATE marks SET value='{'", "INSERT INTO entries VALUES ('pages', 'ann', 'x', '')",
+                      "INSERT INTO readers VALUES ('A1', 'nobody', '')", 'CREATE TRIGGER t AFTER INSERT ON marks BEGIN DELETE FROM marks; END'):
+            file.write_bytes(good); c = sqlite3.connect(file); c.execute(spoil); c.commit(); c.close()
+            code, doc = self.send(file.read_bytes()); self.assertEqual(code, 400, spoil); self.assertTrue(doc['error'])
+        self.assertEqual([f.name for f in (self.data / 'marks').iterdir()], [db.NAME])   # nothing of the trying is left
+
+    def test_what_was_replaced_can_be_put_back(self):
+        marks.change(self.data, 'ann', {'A1': {'note': 'from here'}}); self.send(self.another('Ann', 'Ben')); self.command('swap')
+        [copy] = self.call('GET', '/api/settings')[1]['copies']; self.assertRegex(copy['at'], r'^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$')
+        code, doc = self.set(restore=copy['name']); self.assertEqual((code, doc['importing']), (200, True)); self.command('swap')
+        self.assertEqual(marks.state(self.data, 'ann')['overrides']['A1']['note'], 'from here'); self.assertEqual(len(self.call('GET', '/api/settings')[1]['copies']), 2)   # going back again works too
+
+    def test_only_a_kept_copy_can_be_put_back_and_only_by_who_manages(self):
+        for name in ('shelves.db', '../device.json', 'shelves-before-20260101-000000.db', 5): self.assertEqual(self.set(restore=name)[0], 400, name)
+        self.assertEqual(self.set(BEN, restore='x')[0], 403); self.assertNotIn('copies', self.call('GET', '/api/settings', who=BEN)[1])
+
+    def test_one_that_went_bad_while_it_waited_is_not_tried_for_ever(self):
+        self.send(self.another('Ann')); file = db.path(self.data).with_name(upload.NEW); file.write_text('x')
+        with self.assertRaises(ValueError): upload.swap(self.data)
+        self.assertFalse(file.exists()); self.assertEqual(marks.ids(self.data), ['ann', 'ben'])
+
+
+class Browser(Web):
+    def test_only_the_scripts_of_the_app_run(self):
+        self.shelves()
+        for path in ('/?shelf=ann', '/settings'):
+            c = http.client.HTTPConnection('127.0.0.1', self.ports[0], timeout=5); c.request('GET', path, None, ANN); r = c.getresponse(); page = r.read().decode(); c.close()
+            policy = dict(p.strip().split(' ', 1) for p in r.headers['Content-Security-Policy'].split(';'))
+            [script] = re.findall('<script>(.*?)</script>', page, re.S)
+            self.assertIn(f"'sha256-{base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()}'", policy['script-src']); self.assertNotIn('unsafe', policy['script-src'])
+            self.assertEqual((policy['frame-ancestors'], policy['connect-src'], policy['base-uri']), ("'self'", "'self'", "'none'"))
 
 
 class Integration(Web):

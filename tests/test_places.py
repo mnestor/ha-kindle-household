@@ -28,8 +28,8 @@ class Base(Case):
         def item(a, s): self.own[a] = {'a': a, 't': a, 'dev': [], 'ot': 'Purchase' if s.startswith('bought') else 'Ku', 'st': 'Revoked' if s.startswith('back') else 'Active', 'rs': 'READ' if s.endswith('+') else 'UNKNOWN'}
         doc = {'series': [{'k': k, 't': k, 'books': [{'a': a, 'p': n + 1, 'd': f'2026-01-{n + 1:02}'} for n, (a, _) in enumerate(bs)]} for k, bs in series], 'standalone': [{'a': a, 't': a, 'd': '2026-01-01'} for a, _ in books]}
         for a, s in [b for _, bs in series for b in bs] + list(books): item(a, s)
-        for f in ('ann.min.json', 'ben.min.json'): self.write(f, doc)
-        self.write('devices.json', {'own': list(self.own.values())})
+        for n in ('ann', 'ben'): self.page_of(n, doc)
+        self.write('devices', {'own': list(self.own.values())})
 
     def mark(self, **changes): marks.change(self.data, 'ann', changes)
     def go(self, amazon, full=False, person='ann'): amazon.asked.clear(); amazon.read.clear(); return pl.run(self.data, person, amazon, full, self.day, log=lambda *a: None, pause=0)
@@ -98,7 +98,7 @@ class Places(Base):
 
     def test_the_other_account_is_asked_about_their_own_books(self):
         self.shelf([('A', [('a1', 'loan+'), ('a2', 'loan')]), ('M', [('m1', 'loan')]), ('S', [('s1', 'loan+')])], [('x1', 'bought')]); self.own['x1']['ot'] = 'Sharing'
-        self.write('devices.json', {'own': list(self.own.values())})
+        self.write('devices', {'own': list(self.own.values())})
         self.mark(A=readers('ann', 'ben'), M=readers('ann'), S=readers('ben'), x1=readers('ben'))
         bens = Amazon(); self.go(bens, person='ben'); self.assertEqual(set(bens.asked), {'a1', 'a2'})   # the flag on a1 may be Ann's; s1 is Ben's alone
         self.go(bens, full=True, person='ben'); self.assertEqual(set(bens.asked), {'a1', 'a2', 'x1'})
@@ -125,8 +125,8 @@ class Places(Base):
     def test_a_place_of_ones_own_counts_more_than_the_read_flag(self):
         self.shelf([('A', [('a1', 'back+'), ('a2', 'back+'), ('a3', 'back+')])]); self.mark(A=readers('ann', 'ben'))
         books = [{'a': a, 't': a, 'p': n, 'st': 'R', 'd': '2026-01-01'} for n, a in enumerate(('a1', 'a2', 'a3'), 1)]
-        self.write('series.json', {'exported': 'x', 'total': 3, 'series': [{'k': 'A', 't': 'A', 'au': 'X', 'hi': 3, 'books': books}], 'standalone': []})
-        self.write('devices.json', {'own': list(self.own.values()), 'devmap': {}})
+        self.write('series', {'exported': 'x', 'total': 3, 'series': [{'k': 'A', 't': 'A', 'au': 'X', 'hi': 3, 'books': books}], 'standalone': []})
+        self.write('devices', {'own': list(self.own.values()), 'devmap': {}})
         made = lambda: (shelf.run(self.data), {p: d['series'][0] for p, d in db.table(self.data, 'pages').items()})[1]
         self.assertEqual(made()['ben']['rt'], 3)
         pl.keep(self.data, 'ben', {'a2': [['2026-12-23', 1000]]}); db.put(self.data, 'page_counts', {'a2': {'n': 300, 'at': 'x'}})

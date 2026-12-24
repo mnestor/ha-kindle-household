@@ -1,9 +1,8 @@
 """How many of what, per reader, for the entities in Home Assistant. What a series counts as is worked out as on the page
 (page-view.js); tests/test_counts.py holds the two against each other."""
 import datetime
-from . import accounts, collections_, db, mail_releases, marks, shelf
+from . import accounts, away, collections_, db, mail_releases, marks, shelf
 
-AWAY = ('finished', 'paused', 'dropped')
 LATELY = datetime.timedelta(days=30)
 
 def _n(x):
@@ -58,7 +57,7 @@ def _reader(data, person, doc, readers, order, today):
     mine = [r for r in rows if r[0] not in ('unfiled', 'undecided', 'ignored', 'hidden')]
     kinds = [k for k, *_ in mine]
     since = (today - LATELY).isoformat()
-    reading = [b['t'] for k, _, books, _ in mine if k not in AWAY for b in books if b.get('at', {}).get('d', '') >= since]
+    reading = [b['t'] for k, _, books, _ in mine if k not in away.SHELF for b in books if b.get('at', {}).get('d', '') >= since]
     release = next((r for r in mail_releases.candidates(data, person) if r['date'] >= today), None)
     return {'borrowed': len({b['a'] for _, _, books, _ in mine for b in books if b.get('st') == 'A'}), 'next_out': kinds.count('next'), 'caught_up': kinds.count('caught'),
             'finished': kinds.count('finished'), 'paused': kinds.count('paused'), 'unfiled': sum(1 for k, *_ in rows if k == 'unfiled'),

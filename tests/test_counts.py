@@ -39,7 +39,7 @@ class State(Case):
         today = datetime.date(2026, 12, 23); reading = s('READ', 'A'); reading['books'][0]['at'] = {'l': 5, 'd': '2026-12-20'}
         doc = {'series': [reading, s('NEXT', 'P'), s('STOP', 'P'), s('NEW', 'P'), s('WAIT', 'P', coming={'num': 3, 'date': 'January 5, 2027', 'title': 'Soon', 'asin': 'B9'})], 'standalone': [{'a': 'X1', 't': 'Alone', 'st': 'A'}]}
         doc['series'][-1]['st'] = 'caught'
-        self.write('ann.min.json', doc); self.write('devices.json', {'own': [{'a': a, 'ot': 'Ku', 'st': st, 'dev': []} for a, st in (('READ1', 'Active'), ('X1', 'Active'), ('OLD', 'Revoked'))]})
+        self.page_of('ann', doc); self.write('devices', {'own': [{'a': a, 'ot': 'Ku', 'st': st, 'dev': []} for a, st in (('READ1', 'Active'), ('X1', 'Active'), ('OLD', 'Revoked'))]})
         marks.change(self.data, 'ann', {'READ': readers('ann'), 'NEXT': readers('ann'), 'WAIT': readers('ann', status='finished', fin=[2, 3]), 'STOP': readers('ann', status='paused'), 'X1': readers('ann')})
         db.write(self.data, 'library', {'total': 9}); accounts.note(self.data, 'ben', False, 'gone'); got = counts.state(self.data, today); [ann] = got['readers']
         self.assertEqual({k: ann[k] for k in ('borrowed', 'next_out', 'paused', 'unfiled', 'read_lately', 'read_lately_titles', 'finished')}, {'borrowed': 2, 'next_out': 1, 'paused': 1, 'unfiled': 1, 'read_lately': 1, 'read_lately_titles': ['READ one'], 'finished': 1})

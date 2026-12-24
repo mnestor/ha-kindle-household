@@ -11,13 +11,11 @@ There is no official way to do this. These are the requests Amazon's own Content
 (recorded 2026-12-22). Kept are the ids of the collections made or taken over; no other one is touched.
 """
 import collections, datetime, re, time
-from . import accounts, amazon, db, marks, places as reading
+from . import accounts, amazon, away, db, marks, places as reading
 
 BROKEN, BATCH = 'collections-broken.txt', 10
 ROUNDS = 3   # Amazon says yes to books added to a collection it has just made, and then loses them
 RETRY = datetime.timedelta(days=30)   # for a book Amazon refused
-
-AWAY = ('dropped', 'paused', 'hidden')
 
 class NameTaken(RuntimeError):
     def __init__(self, data, person, names):
@@ -46,11 +44,11 @@ def places(data):
             who = {p for k in (key, *asins) for p in readers.get(k, ())}
             if not who and not mark.get('ignored') and not mark.get('hidden'): continue
             state = 'hidden' if mark.get('hidden') else mark.get('status')
-            name = person['name'] + (f' {state}' if state in AWAY else '')
+            name = person['name'] + (f' {state}' if state in away.COLLECTION else '')
             for a in asins: out.setdefault(a, set()).update({name} if reader in who else ())
     return out
 
-def is_main(name): return not name.endswith(AWAY)
+def is_main(name): return not name.endswith(away.COLLECTION)
 
 def compare(items, wanted, ids, skip=(), back=()):
     """[(verb, collection, asin)], adding first, so a book that moves is never in neither."""

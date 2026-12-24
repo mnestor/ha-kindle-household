@@ -1,5 +1,5 @@
 name: Kindle household
-version: "0.5.7"
+version: "0.6.0"
 slug: kindle_household
 description: Manage the Kindle library you share at home. Whose series are whose, what comes next, and your collections
 url: https://github.com/mnestor/ha-kindle-household
@@ -26,7 +26,7 @@ options:
   # Home Assistant hides an optional field that has no value here, so these are empty instead of left out.
   mail_server: ""
   mail_port: 25
-  mail_security: none
+  mail_security: starttls
   mail_user: ""
   mail_password: ""
   mail_from: ""

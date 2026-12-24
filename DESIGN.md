@@ -15,7 +15,7 @@ Light / dark.
 - `--line` #D5DDD9 / #28312E inside a group, `--line-strong` #B9C4BF / #3A4642 around a control.
 - `--accent` #0E6F66 / #4FC9B8, with `--accent-ink` on it and `--accent-soft` #D6EDE9 / #163A35 under it: links, the one main action, what is read, and work that is going on.
 - `--amber` #8F5200 / #E3A64A with `--amber-soft` #FBEBD2 / #3A2A12: something wants the reader's attention, such as a next book or a lost sign-in.
-- Danger is `--gap` #C2493A / #E07A6C: a book that is missing. Never for a button.
+- Danger is `--gap` #C2493A / #E07A6C: a book that is missing. On a button only for the one that confirms replacing everything or removing a reader.
 
 ## Typography
 

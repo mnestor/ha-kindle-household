@@ -53,3 +53,14 @@ test('the bar only says unsaved when something is, and offers what helps', () =>
   assert.match(syncBar({ unsent: true, lost: false }).text, /^Not saved yet/); assert.doesNotMatch(syncBar({ unsent: false, lost: false }).text, /saved/i);
   assert.equal(syncBar({ unsent: true, lost: false }).button, 'Try again'); assert.equal(syncBar({ unsent: true, lost: true }).button, 'Reload');
 });
+test('the bar says why, and that nothing is lost', () => {
+  const text = more => syncBar({ unsent: true, lost: false, ...more }).text;
+  assert.match(text(), /No connection to Home Assistant/); assert.match(text({ lost: true }), /ended/); assert.match(text({ answered: true }), /did not take it/);
+  for (const more of [{}, { lost: true }, { answered: true }]) assert.match(text(more), /kept on this device/);
+});
+test('trying again shows that it is going on, and that it did not help', () => {
+  const at = more => syncBar({ unsent: true, lost: false, ...more });
+  assert.deepEqual([at({ trying: true }).button, at({ trying: true }).busy, at().busy], ['Trying…', true, false]);
+  assert.equal(at({ trying: true }).text, at().text);   // read out only when there is something new
+  assert.match(at({ again: true }).text, /^Still not saved/); assert.match(syncBar({ unsent: false, lost: false, again: true }).text, /^Still no connection/);
+});

@@ -61,7 +61,8 @@ async def test_the_counts(hass, aioclient_mock):
     assert value("sensor.kindle_ann_next_release") == "2027-01-05"
     assert hass.states.get("sensor.kindle_ann_next_release").attributes["title"] == "Soon"
     assert hass.states.get("sensor.kindle_ann_read_lately").attributes["titles"] == ["A book"]
-    assert value("sensor.kindle_household_loans_in_use") == "6"
+    assert value("sensor.kindle_household_borrowed_now") == "6"
+    assert value("sensor.kindle_ann_nobodys_yet") == "7"
     assert value("sensor.kindle_household_last_sync").startswith("2026-12-23")
     assert value("binary_sensor.kindle_household_amazon_sign_in") == "off"
     assert len(hass.states.async_all()) == 8 + 3 + 2 + 1

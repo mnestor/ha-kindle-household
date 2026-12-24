@@ -75,13 +75,13 @@
         "name": "Next release"
       },
       "loans": {
-        "name": "Loans in use"
+        "name": "Borrowed now"
       },
       "titles": {
         "name": "Library"
       },
       "unfiled": {
-        "name": "Unfiled"
+        "name": "Nobody’s yet"
       },
       "last_sync": {
         "name": "Last sync"

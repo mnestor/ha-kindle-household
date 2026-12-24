@@ -75,13 +75,13 @@ The app also works without the integration: Settings → Apps → Install app �
 
 | For each reader | For the household |
 |---|---|
-| Read lately: books whose place moved in the last 30 days (titles as an attribute; unknown on a shared Amazon account) | Loans in use |
+| Read lately: books whose place moved in the last 30 days (titles as an attribute; unknown on a shared Amazon account) | Borrowed now |
 | Borrowed | Library |
 | Next book out | Last sync |
 | Caught up | Amazon sign-in (a problem when it has to be connected again) |
 | Finished | Kindle collections (a problem when they could not be updated; what is wrong is an attribute) |
 | Paused | Get new books |
-| Unfiled: what nobody has taken and you have not ignored | |
+| Nobody's yet: what nobody has taken and you have not ignored | |
 | Next release (title as an attribute) | |
 
 [Examples](docs/automations.md): a message on the day a book comes out, a warning when Amazon has to be connected again, and a card for a dashboard.

@@ -1,6 +1,6 @@
 // The Settings page: what is shown to whom, and that connecting always says whose account it is.
 const test = require('node:test'), assert = require('node:assert/strict');
-const { connectPanel, settingsParts, mustLook } = require('../kindle_household/shelves/page/page-settings.js');
+const { connectPanel, leaveQuestion, replaceQuestion, settingsParts, mustLook } = require('../kindle_household/shelves/page/page-settings.js');
 
 const ann = { id: 'ann', name: 'Ann', first: true, you: true, user: 'u1', account: { ok: true, name: 'Ann Amazon', checked: '2026-12-23T06:00:00+00:00', why: '' }, email: 'ann@example.com', alerts: true };
 const ben = { id: 'ben', name: 'Ben', you: false, user: null, account: null, empty: true };
@@ -11,6 +11,17 @@ test('the account is named before it is used, and one that is in use already is 
   assert.match(html, /Kim &lt;b&gt;/); assert.match(html, /account Ann is connected with/); assert.match(html, /btn go" type="button" data-do="cancel"/);
   assert.doesNotMatch(connectPanel({ state: 'code', code: 'AB12', until: 1600 }, ben, 1000), /confirm/);
   assert.match(connectPanel({ state: 'code', code: 'AB12', until: 1600 }, ben, 1000), /AB12[^]*another 10 min/);
+});
+test('of the account of somebody else only that it is being connected is known', () => {
+  const p = page({ you: { id: 'u2', name: 'Ben', admin: false }, readers: [{ ...ann, you: false }, { ...ben, you: true, user: 'u2' }], connect: { person: 'ann', state: 'code' } });
+  assert.match(p.readers, /data-do="start" data-of="ben" disabled/); assert.doesNotMatch(p.readers, /amazon\.com\/code/);
+});
+test('replacing everything is asked about first, by name, and what was replaced can be put back', () => {
+  const ask = replaceQuestion({ readers: [ann, { ...ben, name: 'B <b>' }] }, 'old <x>.db');
+  assert.match(ask, /Ann and B &lt;b&gt;/); assert.match(ask, /old &lt;x&gt;\.db/); assert.match(ask, /data-do="keep"[^]*data-do="replace"/);
+  assert.equal(replaceQuestion({ readers: [] }, 'x.db'), '');   // nothing here yet to lose
+  assert.match(page({ copies: [{ name: 'shelves-before-20261223-190000.db', at: '2026-12-23T19:00:00' }] }).more, /data-do="restore" data-of="shelves-before-20261223-190000\.db"/);
+  assert.doesNotMatch(page({ copies: [] }).more, /data-do="restore"/);
 });
 test('while one account is being connected no second one can be started', () => {
   assert.match(page({ connect: { person: 'ann', state: 'code', code: 'X', until: 1600 } }).readers, /data-do="start" data-of="ben" disabled/);
@@ -84,4 +95,10 @@ test('while the library is read for the first time it sends people to their shel
 test('a device has the name Amazon gives it until it gets another, and never its whole number', () => {
   const d = { id: 'A0NUMBER1234', name: '', called: '', person: null, books: 0, titles: [] }, shown = more => page({ devices: [{ ...d, ...more }] }).devices;
   assert.match(shown({}), /<b>Device ending in 1234<\/b>/); assert.match(shown({ called: 'Kim’s iPad' }), /<b>Kim’s iPad<\/b>/); assert.match(shown({ called: 'Kim’s iPad', name: 'Tablet' }), /<b>Tablet<\/b>/);
+});
+
+test('removing a reader asks first, and keeping comes before removing', () => {
+  const ask = leaveQuestion({ id: 'b', name: 'B <b>' });
+  assert.match(ask, /Remove B &lt;b>|Remove B &lt;b&gt;/); assert.ok(ask.indexOf('data-do="stay"') > 0 && ask.indexOf('data-do="stay"') < ask.indexOf('data-do="left"'));
+  assert.match(ask, /data-of="b"/);
 });

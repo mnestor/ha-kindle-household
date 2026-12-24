@@ -12,9 +12,9 @@ def book(a, title, **kw): return {'a': a, 't': title, 'st': 'P', 'd': '2026-01-0
 class Process(Case):
     def process(self, standalone=(), books=(), own=()):
         books = list(books) or [book('M1', 'First', p='1')]
-        self.write('kindle.json', {'exported': '2026-12-16', 'total': 2, 'standalone': list(standalone),
+        self.write('library', {'exported': '2026-12-16', 'total': 2, 'standalone': list(standalone),
                                    'series': [{'id': 'BSERIES001', 't': "Starship's Mage", 'au': 'Glynn Stewart', 'n': 5, 'books': books}]})
-        self.write('devices.json', {'own': list(own), 'devmap': {}})
+        self.write('devices', {'own': list(own), 'devmap': {}})
         with redirect_stdout(io.StringIO()): doc = series.run(self.data)
         return {s['t']: s for s in doc['series']}, [b['a'] for b in doc['standalone']]
 

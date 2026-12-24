@@ -32,7 +32,7 @@ class Steps(Case):
 class Program(Case):
     def test_it_starts_as_a_program_and_every_step_is_one_of_its_commands(self):
         run = lambda *a: subprocess.run([sys.executable, '-m', 'shelves', '--data', str(self.data), *a], cwd=Path(cli.__file__).parent.parent, capture_output=True, text=True, check=True).stdout
-        run('device-name', 'D1', "Ben's Kindle"); self.assertEqual(json.loads(run('show', 'device_names')), {'D1': "Ben's Kindle"})
+        db.write(self.data, 'device_names', {'D1': "Ben's Kindle"}); self.assertEqual(json.loads(run('show', 'device_names')), {'D1': "Ben's Kindle"})
         self.assertLessEqual({'sync', 'devices', 'covers', 'enrich', 'rebuild', 'collections', 'mail-changes', 'places', 'return'}, set(cli.COMMANDS))
 
 

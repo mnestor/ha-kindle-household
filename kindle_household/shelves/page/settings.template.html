@@ -17,6 +17,7 @@ __MENU__
 </div>
 <script type="application/json" id="settings-data">__DATA__</script>
 <script>
+__PAGE_ESC__
 __PAGE_SETTINGS__
 __PAGE_MENU__
 __PAGE_DRAWER__
@@ -47,11 +48,11 @@ __PAGE_SESSION__
     const readers = doc.readers, me = readers.find(r => r.you), viewer = me && me.id, from = new URLSearchParams(location.search).get('shelf');
     const at = readers.find(r => r.id === from) || me || readers[0], bare = !doc.shelves || !at, mate = at && readers.find(r => r !== at);
     $('.shell').classList.toggle('bare', bare); $('#keys-open').hidden = bare; $('#to-settings').setAttribute('aria-current', 'page');
-    $('#shelf-name').textContent = bare ? 'Kindle' : `${at.name}’s Series Shelf`;
+    $('#shelf-name').textContent = bare ? 'Kindle' : `${at.name}’s shelf`;
     $('.shell').classList.toggle('theirs', !bare && !!me && at !== me);
     if (bare) { $('#places').innerHTML = ''; return; }
     const link = more => shelfLink({ shelf: at.id, viewer, ...more }), kept = keptMenu(localStorage, at.id);
-    const html = { places: placesHtml(readers, { shelf: at.id, viewer }, escHtml), views: menuHtml(menuGroups({ me: at.id, second: readers[1], other: mate && mate.name, looking: at.id !== viewer }), escHtml, view => link({ view })) };
+    const html = { places: placesHtml(readers, { shelf: at.id, viewer }, esc), views: menuHtml(menuGroups({ me: at.id, second: readers[1], other: mate && mate.name, looking: at.id !== viewer }), esc, view => link({ view })) };
     for (const [id, now] of Object.entries(html)) if (drawn[id] !== now) $('#' + id).innerHTML = drawn[id] = now;   // keeps the focus on a link
     $$('#views .n').forEach(n => { n.textContent = kept.n[n.id.slice(2)] || ''; n.classList.toggle('none', n.textContent === '0'); });
     $('#stats').hidden = !kept.series;
@@ -104,7 +105,12 @@ __PAGE_SESSION__
     const of = b.dataset.of, does = b.dataset.do;
     if (does === 'start') change({ connect: { person: of, do: 'start' } }, b, 'readers');
     else if (does === 'confirm' || does === 'cancel') change({ connect: { person: of, do: does, id: doc.connect.id } }, b, 'readers');
-    else if (does === 'leave') change({ leave: of }, b, 'readers');
+    else if (does === 'leave') { const sure = $('.sure', b.closest('.reader')); sure.innerHTML = leaveQuestion(doc.readers.find(r => r.id === of)); $('[data-do=stay]', sure).focus(); }
+    else if (does === 'stay') { const card = b.closest('.reader'); $('.sure', card).innerHTML = ''; $('[data-do=leave]', card).focus(); }
+    else if (does === 'left') change({ leave: of }, b, 'readers');
+    else if (does === 'keep') { b.closest('.sure').innerHTML = ''; $('#f-file').focus(); }
+    else if (does === 'replace') { const f = b.closest('form'); b.closest('.sure').innerHTML = ''; upload(f, $('button[type=submit]', f)); }
+    else if (does === 'restore') change({ restore: of }, b, 'more', 'It is put back when nothing else is running.');
     else if (does === 'show-key') { $('.key').hidden = false; b.remove(); }
     else if (does === 'test-mail') { const to = (doc.readers.find(r => r.you) || {}).email || doc.mail.to || doc.mail.from; keepPlace(true).then(() => change({ test_mail: to }, b, 'mail', `Sent to ${to}`)); }
   });
@@ -123,7 +129,10 @@ __PAGE_SESSION__
     if (f.dataset.form === 'begin') change({ begin: v('name') }, b, 'readers');
     else if (f.dataset.form === 'join') change({ join: { name: v('name'), user: v('user') } }, b, 'readers');
     else if (f.dataset.form === 'emails') change({ reader: { id: me.id, alerts: f.elements.alerts.checked, email: v('email') } }, b, 'emails');
-    else if (f.dataset.form === 'database') upload(f, b);
+    else if (f.dataset.form === 'database') {
+      const sure = $('.sure', f); sure.innerHTML = replaceQuestion(doc, f.elements.file.files[0].name);
+      if (sure.innerHTML) $('[data-do=keep]', sure).focus(); else upload(f, b);
+    }
   });
   async function upload(f, b) {
     const told = $('.told', f), file = f.elements.file.files[0]; told.className = 'told';

@@ -4,7 +4,7 @@ kept for 30 days, so a book without an image is not asked for in every run.
 """
 import datetime, re, time
 from pathlib import Path
-from . import amazon, db, marks
+from . import amazon, away, db, marks
 
 MISS_TTL = datetime.timedelta(days=30)
 MISSES_FROM = '2026-12-21'   # from 2026-11-18 until this version every book was saved as a miss
@@ -107,7 +107,7 @@ def wanted(data):
         ov = marks.state(data, reader)['overrides']
         for s in sorted(d.get('series', []), key=lambda s: s.get('last') or '', reverse=True):
             o = ov.get(s['k']) or {}
-            if o.get('hidden') or o.get('status') in ('dropped', 'finished'): continue
+            if away.of(o, away.NOTHING_NEXT): continue
             by_pos = {str(b.get('p')): b['a'] for b in s.get('books', []) if b.get('p') is not None}
             for pos, it in (s.get('it') or {}).items(): by_pos.setdefault(str(pos), it[0])
             through = o.get('on') if o.get('on') not in (None, '') else s.get('rt')
@@ -121,7 +121,7 @@ def wanted(data):
             rest += list(by_pos.values())
         for b in d.get('standalone', []):
             o = ov.get(b['a']) or {}
-            if not o.get('hidden') and o.get('status') not in ('dropped', 'finished'): (single if b.get('uf') else rest).append(b['a'])
+            if not away.of(o, away.NOTHING_NEXT): (single if b.get('uf') else rest).append(b['a'])
     seen, out = set(), []
     for a in first + single + rest:
         if a and a not in seen: seen.add(a); out.append(a)

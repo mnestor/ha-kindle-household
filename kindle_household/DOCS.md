@@ -152,7 +152,8 @@ To look for new books at other moments, let an automation press the integration'
 - **Mail server**: shows what is set under *Configuration*. *Send a test email* shows whether it works.
 - **Kindles, phones and tablets**: whose each device is. When readers have their own Amazon accounts, a device belongs to the reader whose account it is in, until you choose somebody else here. *Nobody here* is a choice too: use it for a child's tablet, or the books on it end up on your shelf. When you all use the same account, choose for each device yourself. A reader can have as many as they like. Each is shown with its name at Amazon, when Amazon gives one, and a few of the books on it. You can give it another name here. The books on a device [go on its reader's shelf](#say-what-is-yours) when the library is next read. If you change whose it is after that, what was already taken stays, and can be ignored with *Select several*.
 - **Kindle collections**: keeps a collection per reader on the Kindles, and one each for what they paused, dropped and hid. Every connected account gets all of them, of both readers, with the books that account has. What nobody took is in none of them. They follow within a few minutes of a change on the shelf, so change the mark there and not the collection on the Kindle. Collections you made yourself are left alone; one with the same name as a reader has to be renamed first. Off until you turn it on.
-- **Bring data from another installation**: upload its `shelves.db`. Stop the other installation first.
+- **Bring data from another installation**: upload its `shelves.db`. Stop the other installation first. It replaces every mark, reader and setting here, so the app asks before it does. A file that is damaged or not from this app is refused.
+- **Put an earlier one back**: what a file replaced is kept, and listed here with its date. *Put back* takes it into use again; what was there until then is kept too.
 
 Everybody can change their own emails and connect their own account. The rest needs an administrator.
 
@@ -161,7 +162,7 @@ Everybody can change their own emails and connect their own account. The rest ne
 On the app's own page in Home Assistant, under *Configuration*. Restart the app after a change:
 
 - **Day and time of the weekly sync**, **time of the daily check**, **time of the release emails**: see *What runs when*.
-- **Mail server**, its port, encryption, user name and password, **emails come from**, and **weekly summary and problems go to**: needed for any email. Each reader's own address for the release emails is under *Settings* in the app.
+- **Mail server**, its port, encryption, user name and password, **emails come from**, and **weekly summary and problems go to**: needed for any email. The encryption is STARTTLS unless you choose something else. With *none*, leave the user name and password empty: a password is never sent without encryption. Each reader's own address for the release emails is under *Settings* in the app.
 - **Hardcover token** (optional): see [Suggestions and Hardcover](#suggestions-and-hardcover).
 
 ## Backups

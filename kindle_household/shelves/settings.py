@@ -1,6 +1,6 @@
 """The Settings page's side of the server: what it shows, and what it may change."""
 import html, re, smtplib
-from . import accounts, collections_, connect, db, devices as gadgets, mail_changes, mail_releases, marks, places, progress
+from . import accounts, collections_, connect, db, devices as gadgets, mail_changes, mail_releases, marks, places, progress, upload
 
 ADDRESS = re.compile(r'[^@\s]+@[^@\s]+\.[^@\s]+\Z')
 CLOSED = 'Only somebody who manages Home Assistant can change this.'
@@ -25,13 +25,16 @@ def keep_users(data, doc):
     return {'ok': True}
 
 def users(data):
-    """{id: name} to choose from. Without the integration only who opened the app is known."""
+    """{id: name} to choose from. The integration knows everybody (ha_users); without it only who opened the app is known
+    (users). Two lists, because the first is replaced as a whole, and the second keeps growing."""
     return db.read(data, 'ha_users') or db.table(data, 'users')
 
 def show(data, viewer, integration=None):
     """viewer: {id, name, admin}. integration: how the Home Assistant integration reaches this app."""
     people = marks.people(data)
     signed, mail, options = accounts.load(data), db.read(data, 'mail', {}), db.read(data, 'options', {})
+    going = db.read(data, 'connect')
+    if going and not viewer['admin'] and viewer['id'] not in {p['user'] for p in people if p['id'] == going['person']}: going = {k: going[k] for k in ('person', 'state')}   # the code and the name are for who connects
     filed = {p for who in marks.readers(data).values() for p in who}
     readers = []
     for p in people:
@@ -39,13 +42,13 @@ def show(data, viewer, integration=None):
         you = bool(p['user']) and p['user'] == viewer['id']; sees = you or viewer['admin']
         readers.append({**p, 'user': p['user'] if sees else bool(p['user']), 'you': you, 'account': signed.get(p['id']), 'first': p is people[0],
                         'alerts': bool(own.get('alerts')), 'email': (own.get('email') or '') if sees else '', 'empty': p['id'] not in filed})
-    shared = {'mail': {'host': bool(mail.get('host'))}} if not viewer['admin'] else {'integration': integration, 'users': [{'id': i, 'name': n} for i, n in users(data).items()], 'all_users': bool(db.read(data, 'ha_users')), 'devices': devices(data),
+    shared = {'mail': {'host': bool(mail.get('host'))}} if not viewer['admin'] else {'integration': integration, 'users': [{'id': i, 'name': n} for i, n in users(data).items()], 'all_users': bool(db.read(data, 'ha_users')), 'devices': devices(data), 'copies': upload.copies(data),
                                                                                      'link': options.get('link', ''), 'mail': {k: mail[k] for k in ('host', 'from', 'to') if mail.get(k)}}
     return {'you': viewer, 'readers': readers, 'most': marks.MOST, 'shared': accounts.shared(data), 'times': db.read(data, 'schedule', {}).get('times'),
             'collections': options.get('collections', bool((db.read(data, 'collections') or {}).get('weekly'))),
             'hardcover': db.read(data, 'hardcover', {}),
             'trouble': [*(what for file, what in mail_changes.BROKEN.items() if file != collections_.BROKEN and (data / file).exists()), *collections_.trouble(data)],
-            'connect': db.read(data, 'connect'), 'imported': db.read(data, 'imported'), 'importing': (db.path(data).with_name('upload.db')).exists(),
+            'connect': going, 'imported': db.read(data, 'imported'), 'importing': (db.path(data).with_name('upload.db')).exists(),
             'library': (db.read(data, 'library') or {}).get('total'), 'last_sync': db.read(data, 'last_sync'), 'sync': progress.show(data), 'shelves': bool(db.keys(data, 'pages')) or progress.show(data)['state'] != 'idle',
             **shared}
 
@@ -57,7 +60,7 @@ def _test_mail(data, to, viewer):
     mail = mail_releases.server(data)
     if not mail: raise ValueError('The mail server is not set yet. It is in the configuration of the app.')
     if not ADDRESS.match(_text(to)): raise ValueError('Fill in an email address to send the test to.')
-    try: mail_releases.send(mail, 'Series shelf: test email', 'If you can read this, the emails work.\n', to=to)
+    try: mail_releases.send(mail, 'Kindle household: test email', 'If you can read this, the emails work.\n', to=to)
     except (OSError, smtplib.SMTPException) as e: raise ValueError(f'The mail server did not take it: {e}') from None
 
 def _reader(data, doc, viewer):
@@ -118,8 +121,10 @@ def _leave(data, person, viewer):
     if places.app(data, person, marks.ids(data)[0]).exists(): raise ValueError('An Amazon account is connected for this reader.')
     marks.leave(data, person)
 
+def _restore(data, name, viewer): upload.restore(data, name)
+
 # name: (work, whether only somebody who manages Home Assistant may do it; the others look for themselves)
-CHANGES = {'begin': (_begin, True), 'join': (_join, True), 'shared': (_shared, True), 'leave': (_leave, True), 'link': (_option('link', _link), True), 'test_mail': (_test_mail, True), 'collections': (_collections, True), 'device': (_device, True),
+CHANGES = {'begin': (_begin, True), 'join': (_join, True), 'shared': (_shared, True), 'leave': (_leave, True), 'restore': (_restore, True), 'link': (_option('link', _link), True), 'test_mail': (_test_mail, True), 'collections': (_collections, True), 'device': (_device, True),
            'reader': (_reader, False), 'connect': (_connect, False)}
 
 def change(data, doc, viewer):

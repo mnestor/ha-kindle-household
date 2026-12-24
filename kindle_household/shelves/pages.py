@@ -1,5 +1,5 @@
 """The pages themselves: the template with its scripts and one reader's data in it."""
-import functools, html, re
+import base64, functools, hashlib, html, re
 from pathlib import Path
 from . import accounts, db, marks, progress, series, shelf
 
@@ -13,6 +13,14 @@ def template(name='tracker'):
     for mark, file in parts.items():
         if mark in page: page = page.replace(mark, (HERE / file).read_text())
     return page
+
+@functools.cache
+def policy():
+    """What a browser may do on these pages. Its scripts are named one by one, so nothing that slips into the page as text can run."""
+    scripts = [s for name in ('tracker', 'settings') for s in re.findall('<script>(.*?)</script>', template(name), re.S)]
+    run = ' '.join(f"'sha256-{base64.b64encode(hashlib.sha256(s.encode()).digest()).decode()}'" for s in scripts)
+    return ("default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; connect-src 'self'; font-src https://fonts.gstatic.com; "
+            f"style-src 'unsafe-inline' https://fonts.googleapis.com; img-src data: https://m.media-amazon.com https://assets.hardcover.app; script-src {run}")
 
 def fill(name, title, **data):
     """title: plain text. data: goes into the page as one JSON document."""
@@ -29,7 +37,7 @@ def shelf_page(data, person, viewer):
     people = marks.people(data); name = next(p['name'] for p in people if p['id'] == person)
     signed, shared = accounts.load(data), accounts.shared(data)
     readers = [{'id': p['id'], 'name': p['name'], 'app': bool(signed.get(p['id'], {}).get('ok')) and not shared} for p in people]
-    return fill('tracker', f'{name}’s Series Shelf', doc={**doc, 'owner': person, 'readers': readers, 'viewer': viewer, 'shared': shared, 'hardcover': bool(db.read(data, 'hardcover', {}).get('set')), 'sync': sync, 'lost': [p['id'] for p in people if signed.get(p['id'], {}).get('ok') is False]})
+    return fill('tracker', f'{name}’s shelf', doc={**doc, 'owner': person, 'readers': readers, 'viewer': viewer, 'shared': shared, 'hardcover': bool(db.read(data, 'hardcover', {}).get('set')), 'sync': sync, 'lost': [p['id'] for p in people if signed.get(p['id'], {}).get('ok') is False]})
 
 def rebuild(data):
     """The pages again from the last look at Amazon, without asking it."""

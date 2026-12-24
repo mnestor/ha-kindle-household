@@ -25,6 +25,14 @@ def log(*a):
     print(datetime.datetime.now().strftime('%H:%M:%S'), *a, flush=True)
 
 # ---------------------------------------------------------------- HTTP session
+def _retry(ask, tries, passing):
+    """ask(), again after a pause when the connection failed or Amazon refused with a code that `passing` says goes over."""
+    for n in range(1, tries + 1):
+        try: return ask()
+        except (urllib.error.URLError, TimeoutError) as e:   # an HTTPError is a URLError too
+            if n == tries or isinstance(e, urllib.error.HTTPError) and not passing(e.code): raise
+        time.sleep(5 * n)
+
 def _find(d, key):
     """First value for `key` anywhere in a nested dict — device files from different registration tools nest
     the tokens differently (audible: top level; Kindle-style: tokens.bearer.refresh_token)."""
@@ -37,7 +45,7 @@ def _find(d, key):
 
 def device_cookies(device_file, jar):
     """Puts a fresh amazon.com sign-in into `jar`, made from the refresh token of the registered Kindle app."""
-    d = json.load(open(device_file))
+    d = json.loads(Path(device_file).read_text())
     tok = _find(d, 'refresh_token')
     if not tok: raise NotSignedIn(f'{device_file} has no refresh_token')
     body = urllib.parse.urlencode({'app_name': d.get('app_name', 'Kindle'), 'app_version': d.get('app_version', '7.21'),
@@ -81,17 +89,9 @@ class Session:
         self.opener.addheaders = [('User-Agent', UA), ('Accept-Language', 'en-US,en;q=0.9')]
 
     def _open(self, req, tries=3):
-        for attempt in range(tries):
-            try:
-                with self.opener.open(req, timeout=60) as r:
-                    return r.geturl(), r.read().decode('utf-8', 'replace')
-            except urllib.error.HTTPError as e:
-                if e.code in (429, 503) and attempt < tries - 1:
-                    time.sleep(5 * (attempt + 1)); continue
-                raise
-            except (urllib.error.URLError, TimeoutError):
-                if attempt < tries - 1: time.sleep(3); continue
-                raise
+        def ask():
+            with self.opener.open(req, timeout=60) as r: return r.geturl(), r.read().decode('utf-8', 'replace')
+        return _retry(ask, tries, lambda code: code in (429, 503))
 
     def get(self, path, headers=None):
         req = urllib.request.Request(BASE + path if path.startswith('/') else path, headers=headers or {})
@@ -335,15 +335,12 @@ class Kindle:
 
     def place(self, asin):
         path = f'/FionaCDEServiceEngine/sidecar?type=EBOK&key={asin}'
-        for last in (False, True):   # one hiccup in some hundred requests should not end the run
-            try:
-                with urllib.request.urlopen(urllib.request.Request(HOST + path, headers=signed(self.device, path)), timeout=30) as r: return location(r.read())
-            except urllib.error.HTTPError as e:
-                if e.code == 404: return None   # never opened
-                if last or e.code < 500: raise
-            except (urllib.error.URLError, TimeoutError):
-                if last: raise
-            time.sleep(5)
+        def ask():   # signed again each time: a signature holds the time
+            with urllib.request.urlopen(urllib.request.Request(HOST + path, headers=signed(self.device, path)), timeout=30) as r: return location(r.read())
+        try: return _retry(ask, 2, lambda code: code >= 500)   # one hiccup in some hundred requests should not end the run
+        except urllib.error.HTTPError as e:
+            if e.code == 404: return None   # never opened
+            raise
 
     def length(self, asin):
         _, page = self.session.get(f'/dp/{asin}')

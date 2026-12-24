@@ -46,10 +46,8 @@ def rebuild(a, settle=3):
         if not a.asked or marks.asked(a.data, marks.REBUILD) == asked: return
 
 def sync(a):
-    from . import amazon, sync as work
-    if not a.check: return work.run(a.data, quick=a.quick)
-    try: amazon.log('session ok —', amazon.check(session(a.data)), 'titles')
-    except amazon.NotSignedIn as e: amazon.log('NOT SIGNED IN —', str(e)[:200]); return 3
+    from . import sync as work
+    return work.run(a.data, quick=a.quick)
 
 def devices(a):
     from . import devices as work
@@ -62,7 +60,7 @@ def covers(a):
 
 def enrich(a):
     from . import enrich as work
-    work.run(a.data, a.limit, ask_amazon=not a.no_amazon)
+    work.run(a.data, a.limit)
 
 def places(a):
     from . import amazon, places as work
@@ -99,10 +97,6 @@ def swap(a):
     from . import upload
     upload.swap(a.data)
 
-def device_name(a):
-    from . import db
-    db.write(a.data, 'device_names', {**db.read(a.data, 'device_names', {}), a.id: a.name})
-
 def show(a):
     import json
     from . import db
@@ -121,10 +115,10 @@ COMMANDS = {
     'now': (now, 'what the pages asked for: a return, new books, changed collections', {}),
     'keepalive': (keepalive, 'the daily look at the sign-in and the reading places', {'--dry-run': {}}),
     'rebuild': (rebuild, 'the pages again, without asking Amazon', {'--asked': {'help': 'and again while the pages ask for it'}}),
-    'sync': (sync, 'the library from Amazon', {'--quick': {'help': 'only what new books need'}, '--check': {'help': 'only whether the sign-in works: 0 or 3'}}),
+    'sync': (sync, 'the library from Amazon', {'--quick': {'help': 'only what new books need'}}),
     'devices': (devices, 'whose the devices are, and the books on them', {}),
     'covers': (covers, 'covers the series pages do not have', {'--limit': {'type': int, 'default': 150}}),
-    'enrich': (enrich, 'synopses and recommendations', {'--limit': {'type': int, 'default': 200, 'help': "of Amazon's pages"}, '--no-amazon': {}}),
+    'enrich': (enrich, 'synopses and recommendations', {'--limit': {'type': int, 'default': 200, 'help': "of Amazon's pages"}}),
     'places': (places, 'where everybody is in their books', {'--all': {'help': 'also the books that are not on loan'}}),
     'collections': (collections, 'the Kindle collections; without --apply it only says what it would do', {
         '--apply': {}, '--limit': {'type': int, 'help': 'at most this many books'}, '--weekly': {'help': 'make the changes if a full run by hand came before'},
@@ -132,7 +126,6 @@ COMMANDS = {
     'return': (give_back, 'give back the book a page asked for', {}),
     'mail-changes': (mail_changes, 'the weekly mail', {'--rc': {'type': int, 'default': 0, 'help': 'how the sync ended'}, '--dry-run': {}}),
     'mail-releases': (mail_releases, 'the release-day mail', {'--dry-run': {}, '--preview': {'help': 'the next three as a sample'}}),
-    'device-name': (device_name, 'names a device, as "Ann\'s phone"', {'id': {}, 'name': {}}),
     'show': (show, 'prints one thing the database holds, such as last_sync', {'what': {}}),
     'connect': (connect, 'connect the Amazon account a page asked for', {}),
     'swap': (swap, 'put the uploaded database in the place of this one', {}),

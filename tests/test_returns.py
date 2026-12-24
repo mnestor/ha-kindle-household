@@ -27,8 +27,8 @@ class Returns(Case):
         super().setUp()
         for m, name in ((az, 'CHANGE_PAUSE'), (az, 'PAUSE'), (rt, 'WAIT')): p = mock.patch.object(m, name, 0); p.start(); self.addCleanup(p.stop)
         self.at = {'B1': 4948}; self.asked = []
-        self.write('devices.json', {'own': [{'a': a, 't': 'Title ' + a, 'ot': 'Ku', 'st': 'Active', 'rs': None, 'dev': [], 'col': {'c1': 'Ann'}} for a in ('B1', 'B2')]})
-        for n in ('ann', 'ben'): self.write(f'{n}.min.json', {'series': [{'k': 'S', 't': 'S', 'books': [{'a': 'B1'}]}, {'k': 'H', 't': 'H', 'books': [{'a': 'B2'}]}], 'standalone': []})
+        self.write('devices', {'own': [{'a': a, 't': 'Title ' + a, 'ot': 'Ku', 'st': 'Active', 'rs': None, 'dev': [], 'col': {'c1': 'Ann'}} for a in ('B1', 'B2')]})
+        for n in ('ann', 'ben'): self.page_of(n, {'series': [{'k': 'S', 't': 'S', 'books': [{'a': 'B1'}]}, {'k': 'H', 't': 'H', 'books': [{'a': 'B2'}]}], 'standalone': []})
         marks.change(self.data, 'ann', {'S': readers('ann'), 'H': readers('ben')})
         self.before = marks.asked(self.data, marks.KINDLE)
 
@@ -40,9 +40,9 @@ class Returns(Case):
     def give(self, amazon, asin='B1', sure=False):
         marks.ask_return(self.data, asin, sure)
         rt.run(self.data, amazon, self.place, log=lambda *a: None)
-        return self.read('last-return.json')
+        return self.read('last_return')
 
-    def state(self, asin): return next(i['st'] for i in self.read('devices.json')['own'] if i['a'] == asin)
+    def state(self, asin): return next(i['st'] for i in self.read('devices')['own'] if i['a'] == asin)
 
     def test_gives_back_that_loan_and_keeps_its_place(self):
         amazon = Amazon(B1='L1', B2='L2'); got = self.give(amazon)
@@ -51,19 +51,19 @@ class Returns(Case):
         self.assertEqual(pl.load(self.data, 'ann')['B1'][-1][1], 4948)
 
     def test_a_returned_book_is_put_back_in_its_collection(self):
-        self.write('collections.json', {'ids': {'Ann': 'c1'}, 'refused': [], 'weekly': True})
+        self.write('collections', {'ids': {'Ann': 'c1'}, 'refused': [], 'weekly': True})
         self.give(Amazon(B1='L1'))
         self.assertTrue(marks.asked(self.data, marks.KINDLE) > self.before)
-        items = self.read('devices.json')['own']; saved = self.read('collections.json')
+        items = self.read('devices')['own']; saved = self.read('collections')
         self.assertEqual(kc.compare(items, {'B1': {'Ann'}, 'B2': {'Ann'}}, saved['ids'], back=saved['back']), [('add', 'Ann', 'B1')])
 
     def test_a_book_in_none_of_the_collections_asks_for_nothing(self):
         for saved in (None, {'ids': {'Ann': 'other'}}):
-            if saved: self.write('collections.json', saved)
+            if saved: self.write('collections', saved)
             self.assertTrue(self.give(Amazon(B1='L1'))['ok']); self.assertEqual(marks.asked(self.data, marks.KINDLE), self.before)
 
     def test_a_return_that_failed_leaves_the_collections(self):
-        self.write('collections.json', {'ids': {'Ann': 'c1'}})
+        self.write('collections', {'ids': {'Ann': 'c1'}})
         amazon = Amazon(B1='L1'); amazon.says = False; self.give(amazon); self.assertEqual(marks.asked(self.data, marks.KINDLE), self.before)
 
     def test_asks_first_when_the_place_cannot_be_read(self):

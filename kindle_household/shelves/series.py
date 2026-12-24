@@ -28,7 +28,7 @@ def parse_pos(title):
 
 def num(p):
     try: return float(p)
-    except: return None
+    except (TypeError, ValueError): return None
 
 def fmt(x):
     return int(x) if x is not None and float(x).is_integer() else x
@@ -40,152 +40,131 @@ def day(text):
     try: return datetime.datetime.strptime(text, '%B %d, %Y').strftime('%Y-%m-%d')
     except ValueError: return ''
 
-def run(data):
-    """Works it out from the last look at Amazon, and keeps it."""
-    d = db.read(data, 'library')
-    known_covers = covers.load(data)   # asin -> {img}
-    series_pages, book_series = db.table(data, 'series_pages'), db.table(data, 'book_series')
-    S, ST = d['series'], d['standalone']
-    owned = db.read(data, 'devices', {'own': []})['own']   # Manage Your Content
-    placed = marks.placements(data)
-    going = progress.going(data)
+def _loans(owned, books):
+    """Amazon also calls family sharing, Audible extras and lapsed offers an active borrow, for years. A loan given back
+    from the page (returns.py) is known here before the next sync."""
+    if not owned: return
+    loans = {i['a'] for i in owned if i['ot'] == 'Ku'}
+    gone = {i['a'] for i in owned if i.get('st') == 'Revoked'} - {i['a'] for i in owned if i.get('st') == 'Active'}
+    for b in books:
+        if b['st'] == 'A' and b['a'] not in loans: b['st'] = 'O'
+        elif b['st'] == 'A' and b['a'] in gone: b['st'] = 'R'
 
-    # Amazon also calls family sharing, Audible extras and lapsed offers an active borrow, for years. A loan given back
-    # from the page (returns.py) is known here before the next sync.
-    if owned:
-        loans = {i['a'] for i in owned if i['ot'] == 'Ku'}
-        gone = {i['a'] for i in owned if i.get('st') == 'Revoked'} - {i['a'] for i in owned if i.get('st') == 'Active'}
-        for b in [b for s in S for b in s['books']] + ST:
-            if b['st'] == 'A' and b['a'] not in loans: b['st'] = 'O'
-            elif b['st'] == 'A' and b['a'] in gone: b['st'] = 'R'
-
-    # merge series that share a title (Amazon splits novellas/box sets into a title-only group)
-    merged = collections.OrderedDict()
-    for s in S:
+def _by_title(found):
+    """{title: series}. Amazon splits novellas and box sets into a group of the same name."""
+    merged = {}
+    for s in found:
         k = s['t'].strip().lower()
-        if k in merged:
-            m = merged[k]
-            m['books'].extend(s['books'])
-            m['n'] = max(m['n'] or 0, s['n'] or 0) or None
-            m['id'] = m['id'] or s['id']
-            if not m['au']: m['au'] = s['au']
-        else:
-            merged[k] = dict(s, books=list(s['books']))
+        if k not in merged: merged[k] = dict(s, books=list(s['books'])); continue
+        m = merged[k]
+        m['books'].extend(s['books'])
+        m['n'] = max(m['n'] or 0, s['n'] or 0) or None
+        m['id'], m['au'] = m['id'] or s['id'], m['au'] or s['au']
+    return merged
 
-    # Single books a reader put into a series. First in the list: the last book stands for the series elsewhere.
+def _put_in(merged, single, owned, placed):
+    """Adds the single books a reader put into a series, and returns the ones that stay single."""
     loose = {i['a']: {'a': i['a'], 't': html.unescape(i['t']), 'au': None, 'st': 'O', 'd': day(i['d'] or '')} for i in owned if i['ot'] == 'Sharing'}
-    loose.update({b['a']: b for b in sorted(ST, key=lambda b: b['d'])})
+    loose.update({b['a']: b for b in sorted(single, key=lambda b: b['d'])})
     grouped = {b['a'] for s in merged.values() for b in s['books']}
     for a, place in placed.items():
         if a not in loose or a in grouped: continue   # Amazon has since put it into a series itself, or it is gone
         title = place['s'].strip()
         s = merged.setdefault(title.lower(), {'id': None, 't': title, 'au': None, 'n': None, 'books': []})
         s['au'] = s['au'] or loose[a]['au']
-        s['books'].insert(0, dict(loose[a], p=place['n'], pl=1))
-    ST = [b for b in ST if b['a'] not in placed or b['a'] in grouped]
-    S = list(merged.values())
+        s['books'].insert(0, dict(loose[a], p=place['n'], pl=1))   # first: the last book stands for the series elsewhere
+    return [b for b in single if b['a'] not in placed or b['a'] in grouped]
 
-    out = []
-    seen_keys = set()
-    for s in S:
+def _numbered(found):
+    """The books with their place in the series, and the places nothing holds any more."""
+    books = []
+    for b in found:
+        p, rng, omni = num(b.get('p')), None, False
+        if p is None: p, rng, omni = parse_pos(b['t'])
+        books.append({'a': b['a'], 't': b['t'], 'p': fmt(p), 'r': list(rng) if rng else None, 'o': omni,
+                      'st': b['st'], 'bd': b.get('bd', 'K'), 'd': b['d'], **({'pl': 1} if b.get('pl') else {})})
+    # The same title at two places is a new edition that got another number. The lower one counts, or the series looks longer than it is.
+    by_title, dropped = {}, set()
+    for b in books:
+        if b['p'] is not None: by_title.setdefault(re.sub(r'\W+', ' ', b['t'].lower()).strip(), []).append(b)
+    for same in by_title.values():
+        lowest = min(b['p'] for b in same)
+        for b in same:
+            if b['p'] != lowest: dropped.add(b['p']); b['p'] = lowest
+    return books, dropped
+
+def _covered(books):
+    """{place: how they have it}, the best way where there are several."""
+    best, covered = {'A': 3, 'R': 2, 'P': 2, 'O': 1}, {}
+    for b in books:
+        held = [b['p']] if b['p'] is not None else range(b['r'][0], b['r'][1] + 1) if b['r'] else []
+        for p in held:
+            if p not in covered or best[b['st']] > best[covered[p]]: covered[p] = b['st']
+    return covered
+
+def _announced(page, known_covers):
+    """What the page of the series says: {place: date} of the pre-orders and {place: book}. One without a whole number has no place."""
+    pre, items = {}, {}
+    for p in page.get('pre', []):
+        if (at := _whole(p)) is not None: pre[at] = p.get('date') or ''
+    for i in page.get('items', []):
+        if (at := _whole(i)) is not None: items[at] = {'asin': i.get('asin'), 'title': i.get('title'), 'img': i.get('img') or (known_covers.get(i.get('asin')) or {}).get('img')}
+    return pre, items
+
+def _whole(item):
+    try: return int(item['num'])
+    except (KeyError, TypeError, ValueError): return None
+
+def _one(s, key, series_pages, book_series, known_covers, going):
+    """One series as the page shows it."""
+    books, dropped = _numbered(s['books'])
+    covered = _covered(books)
+    n, hi = s['n'], max(covered, default=None)
+    if n and hi and hi > n and float(hi).is_integer(): n = int(hi)   # Amazon's count is behind; what they have is right
+    if n and n in dropped and n not in covered: n -= 1   # only the old number of a new edition made it that long
+    sid = s['id'] or book_series.get(s['books'][-1]['a'], {}).get('series')
+    page = series_pages.get(sid) if sid else None
+    pre, items = {}, {}
+    if page and not page.get('error') and page.get('count'):   # fresher than what the books say
+        if page['count'] >= (hi or 0): n = page['count']
+        pre, items = _announced(page, known_covers)
+    # Not looked up yet in the sync that is going on: then nothing can be said about what comes next.
+    waits = going and (sid not in series_pages if sid else s['books'][-1]['a'] not in book_series)
+    out = [i for i in range(int(hi) + 1, (n or 0) + 1) if i not in pre] if hi and n and not waits else []   # can be bought today
+    coming, next_out = min((i for i in pre if hi is None or i > hi), default=None), out[0] if out else None
+    if waits: state = 'wait'
+    elif hi is None: state = 'unnum'
+    elif n and out: state = 'next'
+    else: state = 'caught' if n else 'unknown'
+    dates = sorted(b['d'] for b in books)
+    return {
+        'k': key, 't': s['t'], 'au': s['au'] or '', 'n': n, 'hi': fmt(hi),
+        'have': len(covered), 'unnum': sum(1 for b in books if b['p'] is None and not b['r']), 'gaps': [i for i in range(1, int(hi or 0) + 1) if i not in covered],
+        'active': any(b['st'] == 'A' for b in books), 'audio': all(b['bd'] == 'A' for b in books),
+        'first': dates[0], 'last': dates[-1], 'st': state, 'pre': {str(k): v for k, v in pre.items()}, 'coming': {'num': coming, 'date': pre[coming], **items.get(coming, {})} if coming else None, 'out': len(out),
+        'nextb': {'num': next_out, **items.get(next_out, {})} if next_out else None,
+        # every place they do NOT have, so the page can still link the book on Amazon
+        'it': {str(i): [v.get('asin'), v.get('title')] for i, v in sorted(items.items()) if v.get('asin') and i not in covered},
+        'pos': {str(fmt(k)): v for k, v in covered.items()},
+        'books': sorted(books, key=lambda b: (b['p'] if b['p'] is not None else b['r'][0] if b['r'] else 999, b['d'])),
+    }
+
+def run(data):
+    """Works it out from the last look at Amazon, and keeps it."""
+    d = db.read(data, 'library')
+    owned = db.read(data, 'devices', {'own': []})['own']   # Manage Your Content
+    _loans(owned, [b for s in d['series'] for b in s['books']] + d['standalone'])
+    merged = _by_title(d['series'])
+    single = _put_in(merged, d['standalone'], owned, marks.placements(data))
+    known = db.table(data, 'series_pages'), db.table(data, 'book_series'), covers.load(data), progress.going(data)
+    out, keys = [], set()
+    for s in merged.values():
         key = s['id'] or 'ttl-' + slug(s['t'])
-        if key in seen_keys:
-            key += '-2'
-        seen_keys.add(key)
-        books = []
-        for b in s['books']:
-            p = num(b.get('p'))
-            rng = None; omni = False
-            if p is None:
-                p, rng, omni = parse_pos(b['t'])
-            books.append({'a': b['a'], 't': b['t'], 'p': fmt(p), 'r': list(rng) if rng else None, 'o': omni,
-                          'st': b['st'], 'bd': b.get('bd','K'), 'd': b['d'], **({'pl': 1} if b.get('pl') else {})})
-        # same title listed twice at different positions = a re-released edition that got renumbered;
-        # collapse to the lower position and don't let the stale higher number inflate the series length
-        by_title = {}
-        for b in books:
-            if b['p'] is None: continue
-            kt = re.sub(r'\W+', ' ', b['t'].lower()).strip()
-            by_title.setdefault(kt, []).append(b)
-        dropped_pos = set()
-        for bs in by_title.values():
-            ps = sorted({b['p'] for b in bs})
-            if len(ps) > 1:
-                for b in bs:
-                    if b['p'] != ps[0]:
-                        dropped_pos.add(b['p']); b['p'] = ps[0]
-        # positions covered
-        covered = {}
-        PRI = {'A':3,'R':2,'P':2,'O':1}
-        for b in books:
-            ps = []
-            if b['p'] is not None: ps = [b['p']]
-            elif b['r']: ps = list(range(b['r'][0], b['r'][1]+1))
-            for p in ps:
-                cur = covered.get(p)
-                if cur is None or PRI[b['st']] > PRI[cur]:
-                    covered[p] = b['st']
-        n = s['n']
-        hi = max(covered) if covered else None
-        if n and hi and hi > n:  # numberOfBooks stale/wrong; trust owned
-            n = int(hi) if float(hi).is_integer() else n
-        if n and n in dropped_pos and n not in covered and float(n) not in covered:
-            n -= 1  # the stale duplicate was the only thing claiming that position
-        # pre-order info from the Amazon series page (fresher than per-book metadata)
-        sid = s['id'] or book_series.get(s['books'][-1]['a'], {}).get('series')
-        pre = {}
-        items = {}
-        page = series_pages.get(sid) if sid else None
-        if page and not page.get('error') and page.get('count'):
-            if page['count'] >= (hi or 0):
-                n = page['count']
-            for p in page.get('pre', []):
-                try: pre[int(p['num'])] = p.get('date') or ''
-                except: pass
-            for it in page.get('items', []):
-                try: items[int(it['num'])] = {'asin': it.get('asin'), 'title': it.get('title'), 'img': it.get('img') or (known_covers.get(it.get('asin')) or {}).get('img')}
-                except: pass
-        # Not looked up yet in the sync that is going on: then nothing can be said about what comes next.
-        waits = going and (sid not in series_pages if sid else s['books'][-1]['a'] not in book_series)
-        # positions above what they have that are actually purchasable today
-        out_ahead = [i for i in range(int(hi) + 1, (n or 0) + 1) if i not in pre] if (hi and n and not waits) else []
-        total_known = n
-        coming = min((i for i in pre if hi is None or i > hi), default=None)
-        next_out = out_ahead[0] if out_ahead else None
-        dates = sorted(b['d'] for b in books)
-        unnumbered = sum(1 for b in books if b['p'] is None and not b['r'])
-        active = any(b['st']=='A' for b in books)
-        all_audio = all(b['bd']=='A' for b in books)
-        # gaps: integer positions 1..hi missing
-        gaps = []
-        if hi:
-            for i in range(1, int(hi)+1):
-                if i not in covered and float(i) not in covered:
-                    gaps.append(i)
-        if waits: stt = 'wait'
-        elif total_known and hi is not None and (hi >= total_known or not out_ahead):
-            stt = 'caught'   # have everything actually released
-        elif hi is not None and total_known and out_ahead:
-            stt = 'next'     # a released book is waiting
-        elif hi is not None:
-            stt = 'unknown'  # series length unknown
-        else:
-            stt = 'unnum'
-        out.append({
-            'k': key, 't': s['t'], 'au': s['au'] or '', 'n': total_known, 'hi': fmt(hi),
-            'have': len(covered), 'unnum': unnumbered, 'gaps': gaps, 'active': active, 'audio': all_audio,
-            'first': dates[0], 'last': dates[-1], 'st': stt, 'pre': {str(k): v for k, v in pre.items()}, 'coming': (dict({'num': coming, 'date': pre[coming]}, **items.get(coming, {})) if coming else None), 'out': len(out_ahead),
-            'nextb': (dict({'num': next_out}, **items.get(next_out, {})) if next_out else None),
-            # every position they do NOT own, so the page can still link the book on Amazon
-            'it': {str(i): [v.get('asin'), v.get('title')] for i, v in sorted(items.items())
-                   if v.get('asin') and i not in covered and float(i) not in covered},
-            'pos': {str(fmt(k)): v for k, v in covered.items()},
-            'books': sorted(books, key=lambda b: ((b['p'] if b['p'] is not None else (b['r'][0] if b['r'] else 999)), b['d']))
-        })
-
-    standalone = [{'a': b['a'], 't': b['t'], 'au': b.get('au') or '', 'st': b['st'], 'bd': b.get('bd','K'), 'd': b['d']} for b in ST]
+        if key in keys: key += '-2'
+        keys.add(key)
+        out.append(_one(s, key, *known))
+    standalone = [{'a': b['a'], 't': b['t'], 'au': b.get('au') or '', 'st': b['st'], 'bd': b.get('bd', 'K'), 'd': b['d']} for b in single]
     standalone.sort(key=lambda b: b['d'], reverse=True)
-
     result = {'exported': d['exported'], 'total': d['total'], 'series': out, 'standalone': standalone}
     db.write(data, 'series', result)
     states = collections.Counter(s['st'] for s in out)

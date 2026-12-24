@@ -129,7 +129,7 @@ def wanted(data):
     rows.sort(key=lambda r: r[1], reverse=True)
     return [r[2] for r in sorted(rows, key=lambda r: r[0])]
 
-def run(data, limit=200, ask_amazon=True):
+def run(data, limit=200):
     """limit: how many of Amazon's book pages are read at most."""
     if not db.read(data, 'series'): return
     note, problems = data / hardcover.BROKEN, []
@@ -140,7 +140,7 @@ def run(data, limit=200, ask_amazon=True):
             problems.append(f'{datetime.date.today()} {type(e).__name__}: {e}\n')
     signed_in = hardcover.sign_in(data)
     if signed_in: try_hardcover(from_hardcover)
-    if ask_amazon: synopsis.from_amazon(data, wanted(data), limit)
+    synopsis.from_amazon(data, wanted(data), limit)
     if signed_in and not problems: try_hardcover(dead_links)   # after Amazon, which finds the dead ones
     if problems: note.write_text(''.join(problems))
     elif signed_in:

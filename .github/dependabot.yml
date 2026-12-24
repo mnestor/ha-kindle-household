@@ -1,0 +1,16 @@
+# Once a month GitHub looks for newer versions of what is pinned here, and opens a pull request that the checks run on.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups:
+      actions: { patterns: ["*"] }
+  - package-ecosystem: docker
+    directory: /kindle_household
+    schedule: { interval: monthly }
+  - package-ecosystem: pip
+    directory: /
+    schedule: { interval: monthly }
+    ignore:
+      - dependency-name: habluetooth   # goes with the version of Home Assistant; see requirements-dev.txt

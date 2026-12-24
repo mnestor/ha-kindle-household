@@ -1,6 +1,6 @@
 // Whose a series or book is. Everybody answers for themselves only: it is mine, or I ignore it.
 const test = require('node:test'), assert = require('node:assert/strict');
-const { readersOf, shelfChange, standing, readerChoices, readBy, claimChoices } = require('../kindle_household/shelves/page/page-readers.js');
+const { readersOf, shelfChange, standing, readerChoices, whoseIs, claimChoices } = require('../kindle_household/shelves/page/page-readers.js');
 
 const by = (...people) => Object.fromEntries(people.map(p => ['by:' + p, true]));
 const S = { k: 'S', books: [{ a: 'a1' }, { a: 'a2' }] }, OTHER = { X: { note: 'x' } };
@@ -56,7 +56,7 @@ test('the buttons are about whoever presses them', () => {
   assert.deepEqual([text(''), text('ann'), text('ben'), text('both')], [['Mine', 'Ignore'], ['Ignore'], ['Mine too', 'Ignore'], ['Ignore']]);
   assert.deepEqual(text('ben', { ignored: true }), ['Mine too', 'Sort it later']);
   const who = { me: 'ann', other: 'Ben' };
-  assert.deepEqual(['', 'ann', 'ben', 'both'].map(own => readBy(own, who)), ['nobody yet', 'you', 'Ben', 'you and Ben']);
+  assert.deepEqual(['', 'ann', 'ben', 'both'].map(own => whoseIs(own, who)), ['nobody’s yet', 'yours', 'Ben’s', 'yours and Ben’s']);
 });
 test('a borrowed book offers only to take it, never to let it go', () => {
   assert.deepEqual(['', 'ann', 'ben', 'both'].map(own => claimChoices(standing(own, 'ann', {}))), [[['mine', 'Mine']], [], [['mine', 'Mine too']], []]);

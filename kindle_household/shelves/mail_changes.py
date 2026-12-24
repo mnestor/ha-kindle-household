@@ -6,7 +6,7 @@ server. When the sync failed (rc != 0) it mails the failure instead. Sends nothi
 fine and nothing changed.
 """
 import datetime, html, urllib.parse
-from . import collections_, covers, db, hardcover, mail_releases as nr, marks, places, synopsis
+from . import away, collections_, covers, db, hardcover, mail_releases as nr, marks, places, synopsis
 
 BROKEN = {covers.BROKEN: 'New covers cannot be fetched: Amazon changed its book pages.',
           synopsis.BROKEN: 'New synopses cannot be fetched: Amazon changed its book pages.',
@@ -25,7 +25,7 @@ def given_up(data, idx):
     readers = marks.readers(data)
     marked = {p: marks.state(data, p)['overrides'] for p in marks.ids(data)}
     def gone(s):
-        return all((m := marked[r].get(s['k']) or {}).get('hidden') or m.get('status') in ('dropped', 'paused') for r in readers.get(s['k']) or s.get('by') or marked)
+        return all(away.of(marked[r].get(s['k']) or {}, away.NO_NEWS) for r in readers.get(s['k']) or s.get('by') or marked)
     return {t for t, s in idx.items() if gone(s)}
 
 def book_link(series, num, asin):
@@ -120,16 +120,20 @@ def run(data, rc=0, dry_run=False):
     mail = nr.server(data)
     st, page = db.read(data, 'last_sync', {}), None
     if rc:
-        if rc == 3: why = f"Amazon no longer accepts the connected Kindle app ({st.get('error') or 'not signed in'}). Connect it again in Settings."
-        else: why = (st.get('error') or f'the sync exited {rc}') + '. The log of the app says more.'
-        subject, text = f'Series shelf: weekly sync FAILED (rc={rc})', why + '\n'
+        error = st.get('error')
+        if rc == 3: subject, text = 'Kindle household: connect Amazon again', nr.LOST + (f'\nWhat Amazon said: {error}\n' if error else '')
+        else:
+            subject = 'Kindle household: this week’s new books are missing'
+            text = ('Your library at Amazon could not be read to the end this week. What is on your shelf stays as it is.\n\n'
+                    'It is tried again next week. To try now, open Kindle in Home Assistant and press “Get new books”.\n'
+                    + (f'\nWhat went wrong: {error}\n' if error else '') + 'The log of the app says more.\n')
     else:
         ch = db.read(data, 'changes', {})
         n, sections = collect(ch, series_index(data), data)
         broken = [f'{what} See Settings in the app.' for f, what in BROKEN.items() if (data / f).exists()]
         if n == 0 and not ch.get('new_titles') and not broken: return print('nothing changed — no email')
         text, page = render(sections, ch, st, mail)
-        subject = f'Series shelf: {n} change{"s" if n != 1 else ""} this week'
+        subject = f'Kindle household: {n} change{"s" if n != 1 else ""} this week'
         if broken:
             warn = '<br>'.join(broken)
             text = '\n'.join(broken) + '\n\n' + text

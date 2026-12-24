@@ -67,13 +67,13 @@ Kindle Unlimited allows a limited number of loans at a time. Set `above` to a li
 alias: Kindle loans nearly used up
 triggers:
   - trigger: numeric_state
-    entity_id: sensor.kindle_household_loans_in_use
+    entity_id: sensor.kindle_household_borrowed_now
     above: 17
 actions:
   - action: notify.mobile_app_your_phone
     data:
       title: Kindle
-      message: "{{ states('sensor.kindle_household_loans_in_use') }} loans in use. Return one under Borrowed now."
+      message: "{{ states('sensor.kindle_household_borrowed_now') }} books borrowed. Return one under Borrowed now."
 ```
 
 ## Look for new books every evening
@@ -99,8 +99,8 @@ title: Kindle
 entities:
   - entity: sensor.kindle_ann_next_book_out
   - entity: sensor.kindle_ann_next_release
-  - entity: sensor.kindle_ann_unfiled
+  - entity: sensor.kindle_ann_nobodys_yet
   - entity: sensor.kindle_ann_paused
-  - entity: sensor.kindle_household_loans_in_use
+  - entity: sensor.kindle_household_borrowed_now
   - entity: button.kindle_household_get_new_books
 ```

@@ -9,15 +9,18 @@ from, to}. to: who hears of the weekly sync. link: the address of the app in Hom
 """
 import datetime, html, smtplib, ssl, urllib.parse
 from email.message import EmailMessage
-from . import covers, db, marks
+from . import away, covers, db, marks
 
 MONTHS = {m: i for i, m in enumerate(['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], 1)}
+
+# Also in the weekly mail.
+LOST = 'Amazon has signed the app out. Open Kindle in Home Assistant, go to Settings and press “Connect Amazon again”.\n\nNew books wait until then. What is on your shelf stays as it is.\n'
 
 def parse_date(s):
     try:
         mon, day, year = s.replace(',', '').split()
         return datetime.date(int(year), MONTHS[mon], int(day))
-    except Exception:
+    except (AttributeError, KeyError, ValueError):
         return None
 
 def server(data):
@@ -43,7 +46,7 @@ def candidates(data, shelf):
         o = marked.get(s['k']) or {}
         if s.get('uf') and s['k'] not in readers: continue   # nobody has said it is theirs
         if shelf not in readers.get(s['k'], [shelf]): continue   # only the other's since the last rebuild
-        if o.get('hidden') or o.get('status') in ('dropped', 'paused'): continue
+        if away.of(o, away.NO_NEWS): continue
         d = parse_date(c['date'])
         if not d: continue
         asin = c.get('asin')
@@ -96,16 +99,18 @@ def render(due, today, mail, preview=False):
     return subject, text, page
 
 def send(mail, subject, text, page=None, to=None):
+    how, signs_in = mail.get('security') or 'starttls', mail.get('user') and mail.get('password')
+    if how == 'none' and signs_in: raise smtplib.SMTPException('A password is not sent without encryption. Set Encryption to starttls or tls in the configuration of the app.')
     msg = EmailMessage()
-    msg['Subject'] = subject
+    msg['Subject'] = ' '.join(subject.split())   # a title can hold a line break, which a subject cannot
     msg['From'] = mail['from']
     msg['To'] = to or mail['to']
     msg.set_content(text)
     if page: msg.add_alternative(page, subtype='html')
-    safe, how = ssl.create_default_context(), mail.get('security', 'none')
+    safe = ssl.create_default_context()
     with (smtplib.SMTP_SSL(mail['host'], mail['port'], context=safe, timeout=30) if how == 'tls' else smtplib.SMTP(mail['host'], mail['port'], timeout=30)) as s:
         if how == 'starttls': s.starttls(context=safe)
-        if mail.get('user') and mail.get('password'): s.login(mail['user'], mail['password'])
+        if signs_in: s.login(mail['user'], mail['password'])
         s.send_message(msg)
 
 def run(data, dry_run=False, preview=False):

@@ -7,6 +7,7 @@ def shared(data):
     return bool(db.read(data, 'options', {}).get('shared')) and len(marks.ids(data)) > 1
 
 def load(data):
+    """While all use one account only the first reader's counts, whatever the others had connected before."""
     known = db.read(data, 'accounts', {})
     return known if not shared(data) else {p: a for p, a in known.items() if p == marks.ids(data)[0]}
 

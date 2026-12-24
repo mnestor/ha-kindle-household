@@ -20,6 +20,7 @@ function bookView(b, { mark, own, read, me, other }) {
 // The filters. 'all' is the one called Reading: what is theirs and not put away. Searching from there covers everything.
 // "Borrowed now" is not one of them: it lists books (page-loans.js).
 // text: what is searched; had: the second reader has or had it; under: which other filters fit, by name.
+// The same as SHELF in away.py.
 const AWAY = ['finished', 'paused', 'dropped'];
 function isShown(v, { filter, q, genre, narrow }, { text, itsGenre, had, under }) {
   const t = q.trim().toLowerCase();
@@ -45,10 +46,14 @@ const seriesMatches = (s, v, asked) => isShown(v, asked, { text: [s.t, s.au, ...
     started: s.have === 1 && s.hi === 1 && s.n > 1, gaps: !!(s.gaps || []).length && missingOf(s, v).length > 0 } });
 
 // The strip of numbers for a screen reader: its colours and shapes say nothing there. cells: [what it is, number].
+const runs = list => list.reduce((all, i) => { const last = all[all.length - 1]; if (last && last[1] === i - 1) last[1] = i; else all.push([i, i]); return all; }, [])
+  .map(([a, b]) => a === b ? a : b === a + 1 ? `${a}, ${b}` : `${a} to ${b}`).join(', ');
 function stripText(cells) {
   const by = new Map();
   for (const [what, i] of cells) by.set(what, [...(by.get(what) || []), i]);
-  return 'Books: ' + [...by].map(([what, list]) => `${what} ${list.join(', ')}`).join('; ');
+  const read = by.get('read'); by.delete('read');   // last: the others say what there is
+  if (read) by.set('read', read);
+  return 'Books: ' + [...by].map(([what, list]) => `${what} ${runs(list)}`).join('; ');
 }
 
 // How many books, and how far they were read. part: 0 to 1, for the bar.

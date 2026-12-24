@@ -31,12 +31,16 @@ function createAsk({ renew, fetch = (...a) => globalThis.fetch(...a), wait = ms 
   return ask;
 }
 
-function syncBar({ unsent, lost }) {
-  return { text: unsent ? 'Not saved yet: only on this device.' : 'No connection to Home Assistant.', button: lost ? 'Reload' : 'Try again' };
+// unsent: there are changes to save. answered: something did answer, only not the way it should. trying, again: somebody
+// pressed the button, and it did not help.
+function syncBar({ unsent, lost, answered, trying, again }) {
+  const why = lost ? 'Home Assistant ended the session of this page' : answered ? 'The app did not take it' : `${!unsent && again ? 'Still no' : 'No'} connection to Home Assistant`;
+  const text = unsent ? `${again ? 'Still not saved' : 'Not saved yet'}. ${why}. Your changes are kept on this device.` : `${why}.`;
+  return { text, busy: !!trying, button: trying ? 'Trying…' : lost ? 'Reload' : 'Try again' };
 }
 function drawSync(bar, state) {
-  const { text, button } = syncBar(state), said = bar.querySelector('span');
+  const { text, button, busy } = syncBar(state), said = bar.querySelector('span'), press = bar.querySelector('button');
   if (said.textContent !== text) said.textContent = text;   // the same again would be read out every time
-  bar.querySelector('button').textContent = button;
+  press.textContent = button; press.setAttribute('aria-disabled', String(busy));   // disabled would lose the focus
 }
 if (typeof module !== 'undefined') module.exports = { newSession, createAsk, syncBar };

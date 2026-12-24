@@ -45,13 +45,13 @@ class Fill(Case):
 
     def test_the_weekly_news_is_measured_against_last_week_and_not_against_a_half_filled_shelf(self):
         progress.start(self.data); self.command('sync'); progress.done(self.data)
-        last = self.read('series-weekly.json'); last['series'] = [s for s in last['series'] if s['t'] != 'Two']; self.write('series-weekly.json', last)
-        progress.start(self.data); self.command('sync'); self.assertEqual([s['title'] for s in self.read('changes.json')['new_series']], ['Two'])
+        last = self.read('series_weekly'); last['series'] = [s for s in last['series'] if s['t'] != 'Two']; self.write('series_weekly', last)
+        progress.start(self.data); self.command('sync'); self.assertEqual([s['title'] for s in self.read('changes')['new_series']], ['Two'])
 
     def test_a_first_sync_that_broke_leaves_no_baseline_for_the_news(self):
         progress.start(self.data)
         with mock.patch.object(amazon, 'product_genre', side_effect=amazon.NotSignedIn('x')): self.command('sync')
-        self.assertIsNone(self.read('series-weekly.json')); self.command('sync', '--quick'); self.assertIsNone(self.read('series-weekly.json'))
+        self.assertIsNone(self.read('series_weekly')); self.command('sync', '--quick'); self.assertIsNone(self.read('series_weekly'))
 
 
 class Show(Case):

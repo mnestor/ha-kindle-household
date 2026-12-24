@@ -19,4 +19,4 @@ def mail(data):
     kept = options(data)
     text = lambda name: (kept.get(f'mail_{name}') or '').strip()
     if not text('server'): return {}
-    return {'host': text('server'), 'port': kept.get('mail_port') or 25, 'security': kept.get('mail_security') or 'none', 'from': text('from'), 'to': text('to'), 'user': text('user'), 'password': kept.get('mail_password') or ''}
+    return {'host': text('server'), 'port': kept.get('mail_port') or 25, 'security': kept.get('mail_security') or 'starttls', 'from': text('from'), 'to': text('to'), 'user': text('user'), 'password': kept.get('mail_password') or ''}

@@ -61,7 +61,7 @@ class Base(Case):
         for name in ('PAUSE', 'CHANGE_PAUSE'): p = mock.patch.object(az, name, 0); p.start(); self.addCleanup(p.stop)
 
     def shelves(self, ann, ben=None):
-        for n, d in (('ann', ann), ('ben', ben or shelf())): self.write(f'{n}.min.json', d)
+        for n, d in (('ann', ann), ('ben', ben or shelf())): self.page_of(n, d)
 
     def mark(self, who, **changes): marks.change(self.data, who, changes)
 
@@ -111,7 +111,7 @@ class Collections(Base):
         self.one_series('a1')
         amazon = Amazon(['a1'], others={'x': {'a1'}})
         self.assertEqual(self.run_it(amazon), 0)
-        self.assertEqual(amazon.sent, []); self.assertIsNone(self.read('collections.json'))
+        self.assertEqual(amazon.sent, []); self.assertIsNone(self.read('collections'))
         self.assertIn('Title a1', self.said); self.assertIn('Old x', self.said)
 
     def test_apply_makes_the_collections_and_leaves_other_ones_alone(self):
@@ -160,7 +160,7 @@ class Collections(Base):
         self.one_series('a1', 'a2')
         self.assertEqual(self.run_it(amazon, '--apply'), 0); self.assertFalse((self.data / kc.BROKEN).exists())
         amazon.refuse = set(); amazon.sent.clear(); self.run_it(amazon, '--apply'); self.assertEqual(amazon.sent, [])
-        doc = self.read('collections.json'); doc['refused'][0][2] = '2026-01-01'; self.write('collections.json', doc)
+        doc = self.read('collections'); doc['refused'][0][2] = '2026-01-01'; self.write('collections', doc)
         self.run_it(amazon, '--apply'); self.assertEqual(amazon.by_name(), {'Ann': ['a1', 'a2']})
 
     def test_a_book_listed_twice_counts_as_held_when_one_entry_is(self):
@@ -206,10 +206,10 @@ class Collections(Base):
         self.shelves(shelf([('A', ['a1', 'a2']), ('B', ['b1']), ('U', ['u1'])])); self.mark('ann', A=readers('ann'), B=readers('ann', status='paused'))
         amazon = Amazon(['a1', 'a2', 'b1', 'u1'], others={'x': {'a1', 'b1', 'u1'}}); amazon.names['x'] = 'ann'
         self.assertEqual(self.run_it(amazon, '--take-over', 'Ann'), 0)
-        self.assertEqual(amazon.sent, []); self.assertIsNone(self.read('collections.json'))
+        self.assertEqual(amazon.sent, []); self.assertIsNone(self.read('collections'))
         self.assertEqual(self.run_it(amazon, '--take-over', 'Ann', '--apply'), 0)
         self.assertEqual(amazon.by_name(), {'ann': ['a1', 'a2', 'u1'], 'Ann paused': ['b1']})
-        self.assertEqual(self.read('collections.json')['before'], {'Ann': ['a1', 'b1', 'u1']})
+        self.assertEqual(self.read('collections')['before'], {'Ann': ['a1', 'b1', 'u1']})
         amazon.sent.clear(); self.assertEqual(self.run_it(amazon, '--apply'), 0); self.assertEqual(amazon.sent, [])
 
     def test_taking_over_needs_exactly_one_collection_of_that_name(self):
@@ -234,7 +234,7 @@ class Collections(Base):
     def test_books_lost_by_a_new_collection_are_added_again(self):
         for args in (['--apply', '--limit', '3'], ['--apply']):
             with self.subTest(args):
-                self.write('collections.json', {})
+                self.write('collections', {})
                 self.one_series('a1', 'a2', 'a3')
                 amazon = Amazon(['a1', 'a2', 'a3']); amazon.loses = 1
                 self.assertEqual(self.run_it(amazon, *args), 0)

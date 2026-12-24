@@ -37,7 +37,7 @@ class Fetch(Case):
         with mock.patch.object(amazon, 'Session', lambda file: Session()), mock.patch.object(covers.time, 'sleep'):
             return covers.ensure(self.data, asins or list(pages), log=lambda *a, **k: None)
 
-    def saved(self): return self.read('covers.json')
+    def saved(self): return self.read('covers')
 
     def test_a_run_of_misses_stops_says_so_and_is_not_remembered(self):
         self.ensure({f'B{i}': MISS for i in range(20)})
@@ -59,22 +59,22 @@ class Fetch(Case):
         self.assertEqual(covers.dead(self.data), {'B3'})
 
     def test_misses_saved_before_that_are_tried_once_more(self):
-        self.write('covers.json', ({'B1': {'img': None, 'at': '2099-01-01'}, 'B2': {'img': None, 'at': '2099-01-01', 'gone': True}}))
+        self.write('covers', ({'B1': {'img': None, 'at': '2099-01-01'}, 'B2': {'img': None, 'at': '2099-01-01', 'gone': True}}))
         self.ensure({'B1': HIT, 'B2': HIT})
         self.assertEqual(self.asked, ['B1'])
 
     def test_misses_from_the_broken_weeks_are_tried_again(self):
-        self.write('covers.json', ({'B1': {'img': None, 'at': '2026-12-16'}}))
+        self.write('covers', ({'B1': {'img': None, 'at': '2026-12-16'}}))
         self.assertEqual(self.ensure({'B1': HIT})['B1']['img'], '91Atp99hsZL')
 
     def test_the_log_says_what_is_counted_and_what_is_looked_up(self):
         said = []; today = datetime.date.today().isoformat()
-        self.write('covers.json', {'B1': {'img': 'x', 'at': today}, 'B2': {'img': None, 'at': today, 'gone': True}})
+        self.write('covers', {'B1': {'img': 'x', 'at': today}, 'B2': {'img': None, 'at': today, 'gone': True}})
         with mock.patch.object(covers, 'wanted', lambda data: ['B1', 'B2', 'B3', 'B4', 'B5']), mock.patch.object(covers, 'ensure'), mock.patch.object(amazon, 'log', lambda *a: said.append(' '.join(map(str, a)))):
             covers.fill(self.data, 2); covers.fill(self.data, 9)
         self.assertRegex(said[0], r'^covers: 4 of the 5 books .*not only yours.*none for 1 .* 3 are still .*looking up 2 '); self.assertIn('looking up 3 ', said[1])
 
     def test_covers_on_the_series_pages_need_no_fetch(self):
-        self.write('preorders.json', ({'S': {'items': [{'num': '1', 'asin': 'B1', 'img': 'abc'}]}, 'E': {'error': 'x'}}))
+        self.write('series_pages', ({'S': {'items': [{'num': '1', 'asin': 'B1', 'img': 'abc'}]}, 'E': {'error': 'x'}}))
         self.assertEqual(self.ensure({'B1': HIT})['B1']['img'], 'abc')
         self.assertEqual(self.asked, [])

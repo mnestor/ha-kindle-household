@@ -54,7 +54,8 @@ class App:
         job = min(late)[1]; db.write(self.data, 'schedule', {**kept, job: now.isoformat()})
         return job
 
-    def signed_in(self):
+    def has_account(self):
+        """Whether there is a sign-in at all. Whether it works is in accounts.load()."""
         people = marks.ids(self.data)
         return bool(people) and places.app(self.data, people[0], people[0]).exists()
 
@@ -68,7 +69,7 @@ class App:
             self.tried = wanted   # once: a job that breaks must not be started again every second
             return ['now']
         job = self.due()
-        return [job] if job and (self.signed_in() or job == 'mail-releases') else None
+        return [job] if job and (self.has_account() or job == 'mail-releases') else None
 
     def step(self):
         self.finish()
