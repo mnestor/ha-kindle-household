@@ -50,7 +50,15 @@ Not yet. The app handles one or two readers for now.
 
 ### Does it work for one reader?
 
-Yes. You follow series, put them away and manage collections in the same way; everything about the other reader stays out of sight.
+Yes, and it is as useful for one as for two. Amazon shows what you bought; the app keeps track of what you read:
+
+- which series have a next book out, and which one is announced and when,
+- which books of a series you skipped,
+- an email on the morning a pre-ordered next book comes out,
+- what you paused, dropped or finished, with your own notes,
+- collections on your Kindle that follow all that, if you want them.
+
+Everything about another reader stays out of sight until you add one.
 
 ### Does it work with an Amazon other than amazon.com?
 

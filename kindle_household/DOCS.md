@@ -1,6 +1,6 @@
 # Kindle household
 
-Manage the Kindle library you share at home: whose books are whose, what comes next in each series, and which collections are on the Kindles. It works with separate Amazon accounts that share books through Amazon Household, and with one account that all Kindles are signed in to.
+Keep track of the series and books in your Kindle library: what comes next in each series, what you put away, and which collections are on the Kindles. It works for one reader, and for two who share a library, where each has their own shelf. Two readers can have separate Amazon accounts that share books through Amazon Household, or one account that all Kindles are signed in to.
 
 **Unofficial.** Not made, supported or approved by Amazon. It uses the same private interfaces as the Kindle apps, which can change or stop working at any time.
 
@@ -11,7 +11,7 @@ This is how it goes in Home Assistant. As a container of its own, [the login and
 1. Start the app and open **Kindle** in the sidebar, as an administrator. It begins on its Settings page.
 2. Enter your name and press **Connect Amazon**. Use the account that has the library; with Amazon Household that includes what others share with it. The page shows a code: open amazon.com/code, sign in there and enter it. The page then says whose account it is, and nothing is used before you confirm. Your password never goes through this app.
 3. Open your shelf. The library is read for the first time, and the shelf fills in by itself: all books within a few minutes, then what comes next in each series, genres and covers. That can take an hour. You can sort books meanwhile.
-4. **Who else reads?** Choose their Home Assistant login. From then on Kindle opens their own shelf for them. Somebody can also be added by name and get a login later; until then nobody can change their shelf.
+4. **Who else reads?** Skip this and the next step when it is only you. Otherwise choose their Home Assistant login. From then on Kindle opens their own shelf for them. Somebody can also be added by name and get a login later; until then nobody can change their shelf.
 5. Under **Amazon accounts**, say whether everybody has their own or you all use the same one (see below).
 
 With the integration installed, every Home Assistant login can be chosen. Without it, only those who have opened Kindle once.

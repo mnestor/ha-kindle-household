@@ -1,8 +1,10 @@
 # Kindle household
 
-Manage the Kindle library you share at home, in Home Assistant or as a container of its own.
+Keep track of the series and books in your Kindle library, for yourself or for two people who share one. It runs in Home Assistant or as a container of its own.
 
-When two people read from one library, Amazon shows you one long list. It does not say which series are whose, what comes next in each, or what somebody already gave up on. This app does. It works whether your Kindles are on separate Amazon accounts that share books through Amazon Household, or are all signed in to the same account.
+**Reading on your own?** Amazon shows you what you bought. This app shows where you stand: which series have a next book out, which one is announced and when, which ones you skipped, and what you paused or gave up on. It can email you on the morning the next book comes out in a series you are caught up on.
+
+**Sharing a library?** Then each of you also has your own shelf, so it is clear which series are whose and what each of you already gave up on. It works whether your Kindles are on separate Amazon accounts that share books through Amazon Household, or are all signed in to the same account.
 
 **Unofficial.** This is not made, supported or approved by Amazon. It uses the same private interfaces as the Kindle apps, which can change or stop working at any time. "Kindle" is a trademark of Amazon.com, Inc. or its affiliates.
 
@@ -14,9 +16,9 @@ When two people read from one library, Amazon shows you one long list. It does n
 
 ## What it does
 
-**Sorts out whose books are whose.** Each reader has their own shelf, and who is logged in decides which one opens. New books wait until somebody takes them. You say **Mine** or **Ignore**, for yourself only; what the other reader took, you can take too.
-
 **Keeps track of your series.** For each series you see which books you have, which one is next, whether it is out yet, and which ones you skipped. You can get an email on the morning a pre-ordered next book comes out.
+
+**Sorts out what is yours.** New books wait until you say **Mine** or **Ignore**. When two of you read, each has their own shelf, and who is logged in decides which one opens. You answer for yourself only; what the other reader took, you can take too.
 
 **Lets you stop following a series, in the way you mean it:**
 
@@ -26,11 +28,11 @@ When two people read from one library, Amazon shows you one long list. It does n
 | **Dropped** | You did not like it | It leaves your reading list and sends no release emails. Books like it are suggested less. |
 | **Finished** | You read it all | It leaves your reading list, and comes back when there is a new book. |
 | **Hidden** | It is yours, but you do not want to see it | You only see it under *Hidden*. |
-| **Ignored** | It is not yours | It is in none of your Kindle collections. The other reader sees no difference. |
+| **Ignored** | It is not yours | It is in none of your Kindle collections. Another reader sees no difference. |
 
 ![The Paused list, with how many more books are out in each series](docs/images/paused.png)
 
-Each reader marks their own shelf. You can drop a series the other one is still reading.
+With two readers, each marks their own shelf. You can drop a series the other one is still reading.
 
 **Manages your Kindle collections.** If you turn it on, the Kindles get a collection for each reader, and one each for what they paused, dropped and hid. Change a mark on the shelf and the collections follow within a few minutes. Collections you made yourself are left alone.
 
@@ -61,7 +63,7 @@ It has two parts, both in this repository:
 
 - Home Assistant OS or Supervised, 2025.12 or newer, on `amd64` or `aarch64`. Or, [without Home Assistant](docs/standalone.md), Docker and a proxy that signs people in.
 - An Amazon account at **amazon.com**. Other Amazon sites are not supported.
-- One or two readers. More than two is not possible yet. They can have their own Amazon accounts or share one. [What differs between the two](kindle_household/DOCS.md#one-amazon-account-or-several).
+- One or two readers. More than two is not possible yet. Two can have their own Amazon accounts or share one. [What differs between the two](kindle_household/DOCS.md#one-amazon-account-or-several).
 
 ## Installing
 
@@ -69,7 +71,7 @@ This is for Home Assistant. For anything else, see [Without Home Assistant](docs
 
 1. **Get the integration.** [Open this repository in HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=mnestor&repository=ha-kindle-household&category=integration), download it and restart Home Assistant.
 2. **Add it.** [Add Kindle household](https://my.home-assistant.io/redirect/config_flow_start/?domain=kindle_household) and confirm. It installs the app, starts it and links the two. The first time takes a few minutes.
-3. Open *Kindle* in the sidebar, connect Amazon and choose who else reads. [The app's documentation](kindle_household/DOCS.md) has the details, and how to use it day to day.
+3. Open *Kindle* in the sidebar, connect Amazon and, if somebody else reads too, choose who. [The app's documentation](kindle_household/DOCS.md) has the details, and how to use it day to day.
 
 The app also works without the integration: Settings → Apps → Install app → ⋮ → Repositories, add `https://github.com/mnestor/ha-kindle-household` and install *Kindle household*. If you add the integration later, Home Assistant finds the app by itself.
 
