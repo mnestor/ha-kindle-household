@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.2
+
+- The line with *Undo* goes away after ten seconds, or with *Close*. It used to stay, and on an iPhone the buttons at the top of the page could stop working while it was there.
+
 ## 0.6.1
 
 - The app runs on Python 3.15. Nothing changes in how it works.

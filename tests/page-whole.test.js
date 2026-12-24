@@ -26,18 +26,18 @@ function open(doc = DOC, marks = MARKS, search = '') {
     classList: { toggle: () => true, contains: () => false, add() {}, remove() {} }, addEventListener(what, work) { on(name + ' ' + what, work); }, querySelector: s => element(s), querySelectorAll: () => [], closest: () => null, matches: () => false,
     getBoundingClientRect: () => ({ top: 0, bottom: 50 }), showModal() { this.open = true; }, close() { this.open = false; }, getAttribute: () => null, setAttribute() {}, removeAttribute() {}, focus() {}, select() {}, scrollIntoView() {}, remove() {}, append() {}, appendChild() {}, contains: () => false, insertAdjacentHTML() {} }, {})).get(name);
   // Nothing of these is open or in front, and the first of a list only is there when a test says so.
-  const none = /dialog\[open\]|^\.row\[|^#list \.row(?!-body)|current/;
+  const none = /dialog\[open\]|^\.row\[|^#list \.row(?!-body)|current|:has\(/;
   const kept = new Map(), answer = body => ({ ok: true, status: 200, headers: { get: () => 'application/json' }, json: async () => body });
   const document = { ...element('document'), activeElement: element('body'), body: element('body'), documentElement: element('html'), visibilityState: 'visible', getElementById: id => id === 'data' ? { textContent: JSON.stringify(doc) } : element('#' + id),
     querySelector: s => none.test(s) ? null : element(s), querySelectorAll: () => [], createElement: element, addEventListener: on };
-  const world = { document, console, URLSearchParams, JSON, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, AbortController, CSS: { escape: s => s }, location: { search, pathname: '/' }, history: { replaceState() {} }, scrollY: 0, innerHeight: 800, scrollTo() {}, scrollBy() {},
+  const timers = [], world = { document, console, URLSearchParams, JSON, setTimeout: (work, ms) => timers.push({ work, ms }), clearTimeout() {}, setInterval: () => 0, clearInterval() {}, AbortController, CSS: { escape: s => s }, location: { search, pathname: '/' }, history: { replaceState() {} }, scrollY: 0, innerHeight: 800, scrollTo() {}, scrollBy() {},
     localStorage: { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: k => kept.delete(k) }, matchMedia: () => ({ matches: false, addEventListener() {} }), ResizeObserver: class { observe() {} }, addEventListener: on, requestAnimationFrame() {},
     fetch: async url => answer(/elsewhere/.test(url) ? { series: [row('E', { by: ['ben'] })], standalone: [] } : /state/.test(url) ? { overrides: marks, updatedAt: '2026-12-23T00:00:00Z' } : { state: 'idle', sync: doc.sync }) };
   world.window = world.top = world.parent = world;
   vm.runInNewContext(script, world);
   // What a click on something with this attribute does; its row is that of `key`.
   const press = (attribute, value, key) => heard.click.forEach(work => work({ detail: 1, preventDefault() {}, target: { ...element('pressed'), closest: s => s === `[data-${attribute}]` || s === attribute ? { ...element('pressed'), dataset: { [attribute]: value, of: key }, matches: () => false, closest: () => ({ dataset: { key } }) } : null } }));
-  return { page: made, press, list: () => element('#list').innerHTML, sheet: () => element('#status').innerHTML, shown: () => [...made.values()].map(e => e.innerHTML).join('\n') };
+  return { page: made, press, timers, list: () => element('#list').innerHTML, sheet: () => element('#status').innerHTML, shown: () => [...made.values()].map(e => e.innerHTML).join('\n') };
 }
 const settled = () => new Promise(r => setImmediate(() => setImmediate(() => setImmediate(r))));
 
@@ -52,6 +52,12 @@ test('a row opens, and says where its reader stopped', async () => {
   const p = open(); await settled(); p.press('filter', 'paused'); assert.match(p.list(), /Stopped at <b>/);
   p.press('.row-head', '', 'P'); assert.match(p.list(), /class="row-body"[^]*The third[^]*Jul 18, 2027/);
   p.press('status', 'P'); assert.match(p.sheet(), /Series P[^]*aria-pressed="true">Paused/);
+});
+test('what was done is said for a while, and then no longer covers the page', async () => {
+  const p = open(); await settled(); p.press('filter', 'unfiled'); p.press('who', 'mine', 'U'); const bar = p.page.get('#done-bar');
+  assert.equal(bar.hidden, false); assert.match(p.page.get('#done-text').textContent, /Series U/);
+  const gone = p.timers.filter(t => t.ms === 10000).pop(); gone.work(); assert.equal(bar.hidden, true);
+  p.press('who', 'later', 'U'); assert.equal(bar.hidden, false); p.press('#done-close', ''); assert.equal(bar.hidden, true);
 });
 test('one name for one thing, and who has it apart from who read it', async () => {
   const p = open(); await settled(); p.press('filter', 'paused'); p.press('.row-head', '', 'P');

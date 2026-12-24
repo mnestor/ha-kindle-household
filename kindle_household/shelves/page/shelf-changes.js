@@ -4,8 +4,12 @@
     ? `<button class="btn takeout" type="button" data-takeout="${esc(b.a)}" data-title="${esc(b.t)}">Take out of the series</button>` : '<span class="tag">taken out</span>';
   // ---------- changing one or many, with Undo ----------
   const undos = createUndo(20);
+  let going = null;
+  function hideDone() { clearTimeout(going); $('#done-bar').hidden = true; }
+  // Not from under the keyboard.
+  const doneLeaves = () => { clearTimeout(going); going = setTimeout(() => $('#done-bar:has(:focus-visible)') ? doneLeaves() : hideDone(), 10000); };
   function say(message, again = 'Undo last change') {
-    $('#done-text').textContent = message; $('#undo').textContent = again; $('#undo').hidden = !undos.size; $('#done-bar').hidden = false;
+    $('#done-text').textContent = message; $('#undo').textContent = again; $('#undo').hidden = !undos.size; $('#done-bar').hidden = false; doneLeaves();
   }
   function changeMarks(changes, message) {
     changes = pausedAt(changes, whereAt, k => stopOf(itemOf(k).s), today());

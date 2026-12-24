@@ -436,6 +436,9 @@
     #menu-open { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; }
     #menu-open svg { width: 16px; height: 16px; }
     .topbar { position: sticky; top: 0; z-index: 4; margin: 0 -16px 8px; padding: 8px 16px; background: var(--ground); border-bottom: 1px solid var(--line); }
+    /* Over the page, not in it: on an iPhone the page above could not be tapped while this bar was part of what scrolls. */
+    .dock { position: fixed; inset: auto 16px 0; }
+    .shell > .wrap { padding-bottom: calc(var(--dock, 0px) + 24px); }
     .now h1 { font-size: 21px; line-height: 1.2; }
     .now .count { font-size: 14px; }
     .view { min-height: 44px; font-size: 15px; }

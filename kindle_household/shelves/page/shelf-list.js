@@ -87,7 +87,7 @@
 
   // ---------- the menu on a narrow screen: over the page, which waits underneath ----------
   // Not a <dialog>: the list may go on filling in behind it.
-  new ResizeObserver(() => document.documentElement.style.setProperty('--bar', $('.topbar').offsetHeight + 'px')).observe($('.topbar'));   // it grows when the name of the view wraps
+  for (const [name, part] of [['--bar', '.topbar'], ['--dock', '.dock']]) new ResizeObserver(() => document.documentElement.style.setProperty(name, $(part).offsetHeight + 'px')).observe($(part));   // they grow when their text wraps
   const longTables = new Set();   // in Stats
   const sideMenu = menuDrawer(() => $('.shell').classList.contains('bare') ? $('#to-settings') : $('#views [aria-current]'));
   function showView(id) {

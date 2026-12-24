@@ -32,6 +32,7 @@
     const take = e.target.closest('[data-take]');
     if (take) { takeIt(take.dataset.take); return; }
     if (e.target.closest('#rest-again')) { loadRest(); render(); return; }
+    if (e.target.closest('#done-close')) { hideDone(); $('#view').focus({ preventScroll: true }); return; }
     if (e.target.closest('#undo')) {
       undoLast(); return;
     }
