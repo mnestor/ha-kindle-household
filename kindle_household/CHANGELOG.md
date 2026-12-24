@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1
+
+- The app runs on Python 3.15. Nothing changes in how it works.
+
 ## 0.6.0
 
 Safer:
