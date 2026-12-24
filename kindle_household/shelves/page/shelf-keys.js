@@ -45,9 +45,10 @@
     const place = e.target.closest('form.place');
     if (place) {
       e.preventDefault();
-      const s = place.elements.series.value.trim(), number = place.elements.number.value;
+      const s = place.elements.series.value.trim(), number = placeNumber(place.elements.number.value);
       if (!s) { place.elements.series.focus(); return; }
-      changeMarks({ [place.dataset.asin]: { in: { s, n: number === '' ? null : Number(number) } } }, `${place.dataset.title}: ${number === '' ? 'part' : 'book ' + number} of ${s}. ${REMADE}`);
+      if (number === undefined) { place.elements.number.focus(); return; }
+      changeMarks({ [place.dataset.asin]: { in: { s, n: number } } }, `${place.dataset.title}: ${placeWords(number)} of ${s}. ${REMADE}`);
       return;
     }
     if (e.target.closest('form.controls')) e.preventDefault();   // Enter in a field: its change is saved already

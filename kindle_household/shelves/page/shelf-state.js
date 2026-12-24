@@ -68,10 +68,16 @@
     const read = !(was.marks.has(num) || (was.readThrough != null && num <= was.readThrough));
     changeMarks({ [k]: fields }, `${s.t}, book ${num}: ${read ? 'read' : 'not read'}.`);
   }
+  const rangeRead = (b, v) => v.asins.has(b.a) || Array.from({ length: b.r[1] - b.r[0] + 1 }, (_, i) => b.r[0] + i).every(i => v.marks.has(i) || v.readThrough != null && i <= v.readThrough);
   function toggleAsin(k, asin) {
     const book = singles().find(b => b.a === asin) || seriesOf(k).books.find(b => b.a === asin);
     const set = new Set(asinMarks(k)), all = [asin, ...(book.also || [])], was = all.some(a => set.has(a));   // one tick for every edition
     if (was) all.forEach(a => set.delete(a)); else set.add(asin);
+    if (book.r && k !== SA_KEY) {
+      const s = seriesOf(k), v = view(s), read = rangeRead(book, v);
+      changeMarks({ [k]: tickRange(ov(s), asin, book.r, s.rt == null ? null : Number(s.rt), read) }, `${book.t}: ${read ? 'not read' : 'read'}.`);
+      return;
+    }
     changeMarks({ [k]: { rda: set.size ? [...set] : null } }, `${book.t}: ${was ? 'not read' : 'read'}.`);
   }
   function genreOf(s) { const o = ov(s); return (o.genre != null && o.genre !== '') ? o.genre : (s.g || ''); }

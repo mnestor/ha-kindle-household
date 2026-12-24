@@ -139,18 +139,19 @@
     </form>`;
   }
   // Only for a single book: the series it belongs to, when Amazon does not say so. Two values that go together, so it has a button.
-  function placeForm(b) {
-    const guess = guessPlace(b.t, b.au, SERIES), id = esc(b.a);
+  // home: the series the app put a set in by its title, for when that is wrong.
+  function placeForm(b, home) {
+    const guess = home ? { s: home.t, n: b.r || b.p } : guessPlace(b.t, b.au, SERIES), id = esc(b.a);
     return `<form class="controls place" data-asin="${id}" data-title="${esc(b.t)}">
       <div class="field grow"><label for="in-${id}">Part of a series</label><input type="text" id="in-${id}" name="series" list="all-series" required maxlength="200" autocomplete="off" value="${esc(guess.s)}" placeholder="Pick one, or type a new name"></div>
-      <div class="field"><label for="no-${id}">Book number</label><input type="number" id="no-${id}" name="number" min="0" max="9999" step="any" value="${guess.n ?? ''}" placeholder="none"></div>
+      <div class="field"><label for="no-${id}">Book number</label><input type="text" id="no-${id}" name="number" pattern="\\s*\\d{1,4}(\\.\\d+|\\s*[\\-–]\\s*\\d{1,4})?\\s*" title="A number, or 1-5 for a set" autocomplete="off" value="${[guess.n ?? ''].flat().join('-')}" placeholder="e.g. 3 or 1-5"></div>
       <button class="btn" type="submit">Put it there</button></form>`;
   }
 
   function rowBody(s, v, inSheet) {
     const rows = s.books.map(b => {
       const p = b.p != null ? b.p : (b.r ? `${b.r[0]}–${b.r[1]}` : (b.o ? 'set' : '—'));
-      const rdOn = s.book ? v.read : b.p != null ? ((v.readThrough != null && b.p <= v.readThrough) || v.marks.has(b.p)) : v.asins.has(b.a);
+      const rdOn = s.book ? v.read : b.p != null ? ((v.readThrough != null && b.p <= v.readThrough) || v.marks.has(b.p)) : b.r ? rangeRead(b, v) : v.asins.has(b.a);
       const rdBox = `<td class="rdc"><label class="hit"><input type="checkbox"${rdOn ? ' checked' : ''}${LOOKING || s.book && b.read ? ' disabled' : ''} data-rdbook="${esc(b.a)}" data-num="${b.p != null ? b.p : ''}" data-key="${esc(s.book ? SA_KEY : s.k)}" title="${s.book && b.read ? 'Amazon has this flagged as read' : 'Mark this book read'}" aria-label="Read: ${esc(b.t)}"></label></td>`;
       const tags = (b.st === 'A' ? '<span class="tag borrow">borrowed now</span>' : '') + (b.read ? '<span class="tag done">read</span>' : '') + (b.sd && SECOND ? `<span class="tag">on ${esc(SECOND.name)}’s devices</span>` : '') + (b.md ? `<span class="tag">on ${esc(FIRST.name)}’s device</span>` : '') + (b.sh ? '<span class="tag">from the other Amazon account</span>' : '') + (b.bd === 'A' ? '<span class="tag audio">audio</span>' : '') + (b.bd === 'H' ? '<span class="tag">print</span>' : '');
       return { at: b.p != null ? b.p : (b.r ? b.r[0] : 9998),
@@ -182,7 +183,7 @@
       pick = `<div class="pick-wrap"><div class="pick-label">Mark what you’ve read</div><div class="strip pick">${cells}</div>
         <div class="pick-hint">Click a number when you have read it, in print or another app too. A run from the start counts as “finished through”; anything past it shows as “also read”.</div></div>`;
     }
-    const seriesLink = s.book ? `<a class="btn" href="${bookUrl(s.k, s.t, s.au)}" target="_blank" rel="noopener">${!Object.hasOwn(DEAD, s.k) ? 'Open on Amazon' : DEAD[s.k] ? 'Open on Hardcover' : 'Find on Amazon'} ↗</a>` : /^B[A-Z0-9]{9}$/.test(s.k) ? `<a class="btn" href="${amzDp(s.k)}" target="_blank" rel="noopener">Whole series on Amazon ↗</a>` : '';
+    const seriesLink = s.book ? `<a class="btn" href="${bookUrl(s.k, s.t, s.au)}" target="_blank" rel="noopener">${!Object.hasOwn(DEAD, s.k) ? 'Open on Amazon' : DEAD[s.k] ? 'Open on Hardcover' : 'Find on Amazon'} ↗</a>` : /^B[A-Z0-9]{9}$/.test(s.made ? s.sid : s.k) ? `<a class="btn" href="${amzDp(s.sid || s.k)}" target="_blank" rel="noopener">Whole series on Amazon ↗</a>` : '';
     const nb = s.nextb && s.nextb.asin ? amzDp(s.nextb.asin) : null;
     const cb = v.coming && v.coming.asin ? amzDp(v.coming.asin) : null;
     const next = v.nextOut ? `<a class="btn" href="${nb || amzSearch(s.t + ' book ' + v.nextOut)}" target="_blank" rel="noopener">${nb ? 'Open' : 'Find'} Book ${v.nextOut} on Amazon ↗</a>` : (v.coming ? `<a class="btn" href="${cb || amzSearch(s.t + ' book ' + v.coming.num)}" target="_blank" rel="noopener">Book ${v.coming.num} pre-order ↗</a>` : '');
@@ -192,7 +193,7 @@
       ${LOOKING ? inSheet ? `<div class="links">${takeButton(s)}</div>` : '' : fieldsForm(s, v)}
       ${pick}
       <div class="tbl-wrap"><table class="books"><thead><tr><th class="rdc">Read</th><th>#</th><th>Title</th><th>How</th><th>Added</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>
-      ${s.book && !LOOKING ? placeForm(s.book) : ''}
+      ${LOOKING ? '' : s.book ? placeForm(s.book) : s.books.filter(b => b.lo && !placeOf(b.a)).map(b => placeForm(b, s)).join('')}
     </div>`;
   }
 

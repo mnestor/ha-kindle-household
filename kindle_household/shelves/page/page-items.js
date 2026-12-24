@@ -100,4 +100,13 @@ function tickNumber({ on, rd }, num, flagged) {
   } else set.add(num);
   return { on: through, rd: set.size ? [...set].sort((a, b) => a - b) : null };
 }
-if (typeof module !== 'undefined') module.exports = { APART, bookView, bookMatches, seriesMatches, stripText, fieldChange, tickNumber, stopText, progress, missingOf };
+// The same for a set, which is several numbers at once. asin: a tick from when it had none. was: whether it showed as read.
+function tickRange({ on, rd, rda }, asin, [first, last], flagged, was) {
+  const now = { on: on ?? null, rd: rd || null }, rest = (rda || []).filter(a => a !== asin);
+  for (let i = last; i >= first; i--) {
+    const through = now.on ?? flagged ?? null, read = (now.rd || []).includes(i) || through !== null && i <= through;
+    if (read === was) Object.assign(now, tickNumber(now, i, flagged));
+  }
+  return { ...now, rda: rest.length ? rest : null };
+}
+if (typeof module !== 'undefined') module.exports = { APART, bookView, bookMatches, seriesMatches, stripText, fieldChange, tickNumber, tickRange, stopText, progress, missingOf };

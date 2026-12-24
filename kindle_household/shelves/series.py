@@ -1,23 +1,18 @@
 """Which books form a series, in what order, and what is still missing from it: what Amazon says, and what a reader said."""
 import collections, datetime, html, re
-from . import amazon, covers, db, marks, progress
-
-WORDS = {'one':1,'two':2,'three':3,'four':4,'five':5,'six':6,'seven':7,'eight':8,'nine':9,'ten':10,'eleven':11,'twelve':12}
+from . import amazon, covers, db, marks, progress, sets, synopsis
 
 def parse_pos(title):
     """Return (pos:float|None, range:(lo,hi)|None, omnibus:bool)"""
     if not title: return None, None, False
     t = title
-    m = re.search(r'\bBooks?\s+(\d+)\s*(?:-|–|—|to|through)\s*(\d+)', t, re.I)
-    if m: return None, (int(m.group(1)), int(m.group(2))), True
-    m = re.search(r'\bVolumes?\s+(\d+)\s*(?:-|–|—|to)\s*(\d+)', t, re.I)
-    if m: return None, (int(m.group(1)), int(m.group(2))), True
-    if re.search(r'complete (series|collection|saga|trilogy)|box ?set|omnibus|collection\b', t, re.I):
+    if held := sets.span(t): return None, held, True
+    if sets.is_set(t) or re.search(r'collection\b', t, re.I):
         return None, None, True
     m = re.search(r'\bBook\s+(\d+(?:\.\d+)?)\b', t, re.I)
     if m: return float(m.group(1)), None, False
     m = re.search(r'\bBook\s+(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b', t, re.I)
-    if m: return float(WORDS[m.group(1).lower()]), None, False
+    if m: return float(sets.WORDS[m.group(1).lower()]), None, False
     m = re.search(r'\bVol(?:ume|\.)?\s*(\d+(?:\.\d+)?)\b', t, re.I)
     if m: return float(m.group(1)), None, False
     m = re.search(r'\bPart\s+(\d+)\b', t, re.I)
@@ -73,16 +68,35 @@ def _put_in(merged, single, owned, placed):
         s = merged.setdefault(title.lower(), {'id': None, 't': title, 'au': None, 'n': None, 'books': []})
         s['au'] = s['au'] or loose[a]['au']
         s['books'].insert(0, dict(loose[a], p=place['n'], pl=1))   # first: the last book stands for the series elsewhere
-    return [b for b in single if b['a'] not in placed or b['a'] in grouped]
+        grouped.add(a)
+    since = {}
+    for b in single: since[b['a']] = min(b['d'], since.get(b['a'], b['d']))
+    for a, b in sorted(loose.items(), key=lambda x: (since.get(x[0], x[1]['d']), x[0])):
+        name = None if a in grouped else sets.stands_for(b['t'])
+        if not name: continue
+        s = next((s for s in merged.values() if sets.bare(s['t']) == sets.bare(name)), None)
+        if s and s['au'] and b.get('au') and sets.writer(s['au']) != sets.writer(b['au']): continue   # another one of that name
+        # Known by its book, so everything said about the single book goes for the series.
+        s = s or merged.setdefault(name.lower(), {'id': None, 'k': a, 't': name, 'au': b.get('au'), 'n': None, 'books': []})
+        s['books'].insert(0, dict(b, lo=1)); grouped.add(a)
+    return [b for b in single if b['a'] not in grouped]
 
-def _numbered(found):
-    """The books with their place in the series, and the places nothing holds any more."""
-    books = []
+def _numbered(found, title, words, held):
+    """The books with their place in the series, and the places nothing holds any more. held: how many a complete one
+    has, unless it says so itself."""
+    books, of_sets = [], sets.OF_SETS.search(title)
     for b in found:
-        p, rng, omni = num(b.get('p')), None, False
-        if p is None: p, rng, omni = parse_pos(b['t'])
+        said, rng, omni = b.get('p'), None, False
+        p = num(said) if not isinstance(said, list) else None
+        if isinstance(said, list): rng, omni = said, True
+        elif p is None:
+            p, rng, omni = parse_pos(b['t'])
+            if omni and not rng and not of_sets:
+                last = sets.count(b['t'], (words.get(b['a']) or {}).get('text')) or (held if sets.whole(b['t']) else None)
+                if last: rng = 1, last
+        elif not of_sets and not b.get('pl') and (rng := sets.span(b['t'])): p, omni = None, True   # Amazon's number is the place of the set, among the stories
         books.append({'a': b['a'], 't': b['t'], 'p': fmt(p), 'r': list(rng) if rng else None, 'o': omni,
-                      'st': b['st'], 'bd': b.get('bd', 'K'), 'd': b['d'], **({'pl': 1} if b.get('pl') else {})})
+                      'st': b['st'], 'bd': b.get('bd', 'K'), 'd': b['d'], **{k: 1 for k in ('pl', 'lo') if b.get(k)}})
     # The same title at two places is a new edition that got another number. The lower one counts, or the series looks longer than it is.
     by_title, dropped = {}, set()
     for b in books:
@@ -115,21 +129,30 @@ def _whole(item):
     try: return int(item['num'])
     except (KeyError, TypeError, ValueError): return None
 
-def _one(s, key, series_pages, book_series, known_covers, going):
+def _one(s, key, series_pages, book_series, known_covers, going, words, behind):
     """One series as the page shows it."""
-    books, dropped = _numbered(s['books'])
+    made = not s['id'] and all(b.get('pl') or b.get('lo') for b in s['books'])   # Amazon knows no such series
+    real = behind.get(key) or {} if made else {}   # what enrich.py found out about it
+    asks = real.get('first') if made else s['books'][-1]['a']   # the book whose page names the series
+    sid = s['id'] or book_series.get(asks, {}).get('series')
+    page = series_pages.get(sid) if sid else None
+    if not page or page.get('error') or not page.get('count'): page = None
+    books, dropped = _numbered(s['books'], s['t'], words, real.get('held') or s['n'])
     covered = _covered(books)
-    n, hi = s['n'], max(covered, default=None)
+    n, hi = s['n'] or real.get('n'), max(covered, default=None)
+    if not n and any(b['r'] and sets.whole(b['t']) for b in books): n = int(hi)
     if n and hi and hi > n and float(hi).is_integer(): n = int(hi)   # Amazon's count is behind; what they have is right
     if n and n in dropped and n not in covered: n -= 1   # only the old number of a new edition made it that long
-    sid = s['id'] or book_series.get(s['books'][-1]['a'], {}).get('series')
-    page = series_pages.get(sid) if sid else None
     pre, items = {}, {}
-    if page and not page.get('error') and page.get('count'):   # fresher than what the books say
+    if page:   # fresher than what the books say
         if page['count'] >= (hi or 0): n = page['count']
         pre, items = _announced(page, known_covers)
+    if any(b['o'] for b in books) and not sets.OF_SETS.search(s['t']):   # sets have places at the end, but are no next book
+        mine = {b['a'] for b in books}
+        places = {num(b['p']) for b, now in zip(s['books'], books, strict=True) if now['r'] and isinstance(b.get('p'), (str, int, float))}
+        while n and n > (hi or 0) and (n in places or items.get(n, {}).get('asin') in mine or sets.is_set(items.get(n, {}).get('title'))): n -= 1
     # Not looked up yet in the sync that is going on: then nothing can be said about what comes next.
-    waits = going and (sid not in series_pages if sid else s['books'][-1]['a'] not in book_series)
+    waits = going and (sid not in series_pages if sid else asks and asks not in book_series)
     out = [i for i in range(int(hi) + 1, (n or 0) + 1) if i not in pre] if hi and n and not waits else []   # can be bought today
     coming, next_out = min((i for i in pre if hi is None or i > hi), default=None), out[0] if out else None
     if waits: state = 'wait'
@@ -146,6 +169,7 @@ def _one(s, key, series_pages, book_series, known_covers, going):
         # every place they do NOT have, so the page can still link the book on Amazon
         'it': {str(i): [v.get('asin'), v.get('title')] for i, v in sorted(items.items()) if v.get('asin') and i not in covered},
         'pos': {str(fmt(k)): v for k, v in covered.items()},
+        **({'made': 1} if made else {}), **({'sid': sid} if made and page else {}),
         'books': sorted(books, key=lambda b: (b['p'] if b['p'] is not None else b['r'][0] if b['r'] else 999, b['d'])),
     }
 
@@ -156,10 +180,10 @@ def run(data):
     _loans(owned, [b for s in d['series'] for b in s['books']] + d['standalone'])
     merged = _by_title(d['series'])
     single = _put_in(merged, d['standalone'], owned, marks.placements(data))
-    known = db.table(data, 'series_pages'), db.table(data, 'book_series'), covers.load(data), progress.going(data)
+    known = db.table(data, 'series_pages'), db.table(data, 'book_series'), covers.load(data), progress.going(data), synopsis.load(data), db.table(data, 'series_behind')
     out, keys = [], set()
     for s in merged.values():
-        key = s['id'] or 'ttl-' + slug(s['t'])
+        key = s['id'] or s.get('k') or 'ttl-' + slug(s['t'])
         if key in keys: key += '-2'
         keys.add(key)
         out.append(_one(s, key, *known))

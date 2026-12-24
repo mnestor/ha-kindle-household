@@ -1,7 +1,7 @@
 """Questions to Hardcover's book database (https://docs.hardcover.app/api). Needs a token with read:catalog
 only, from the app's configuration in Home Assistant. Limits: 60 questions a minute, 5,000 a day."""
 import json, re, time, urllib.error, urllib.request
-from . import config
+from . import config, sets
 
 URL = 'https://api.hardcover.app/v1/graphql'
 BROKEN = 'hardcover-broken.txt'
@@ -72,6 +72,23 @@ def by_id(ids):
     out = {}
     for some in _batches(ids):
         for b in ask('query ById($ids: [Int!]) { books(where: {id: {_in: $ids}}) { %s } }' % BOOK, {'ids': some})['books']: out[b['id']] = b
+    return out
+
+def series_named(title, author):
+    """The id of the series of that name by that author, or None."""
+    found = ask('query Series($q: String!) { search(query: $q, query_type: "Series", per_page: 10) { ids results } }', {'q': title})['search']
+    for id, hit in zip(found.get('ids') or [], found['results'].get('hits') or [], strict=False):
+        d = hit['document']
+        if sets.bare(d['name']) == sets.bare(title) and sets.writer(d.get('author_name')) == sets.writer(author): return int(id)
+    return None
+
+def books_of(series_ids):
+    """{series id: [{at: place, date: when it came out, asin}]}, the most shelved book of each place, no sets."""
+    out = {}
+    for id in series_ids:
+        rows = ask('''query Books($id: Int!) { book_series(where: {series_id: {_eq: $id}, compilation: {_eq: false}, position: {_is_null: false}, book: {canonical_id: {_is_null: true}}},
+          distinct_on: position, order_by: [{position: asc}, {book: {users_count: desc}}]) { series_id position book { title release_date default_ebook_edition { asin } } } }''', {'id': id})['book_series']
+        out[id] = [{'at': r['position'], 'date': r['book'].get('release_date') or '', 'asin': (r['book'].get('default_ebook_edition') or {}).get('asin')} for r in rows]
     return out
 
 def first_books(series_ids):

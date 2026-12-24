@@ -29,7 +29,8 @@ test('a place is suggested only from a series by the same author that the title 
   assert.deepEqual(guessPlace('Her Name Is Murder: The Immortal Series', 'A.C. Merkel', SERIES), { s: '', n: null });
 });
 test('a box set gets no number', () => {
-  assert.equal(guessPlace('Emma Frost: Vol 1-5', 'Willow Rose', []).n, null);
+  assert.deepEqual(guessPlace('Emma Frost: Vol 1-5', 'Willow Rose', []).n, [1, 5]);
+  assert.deepEqual(guessPlace('Road (Books 2 – 4)', 'X', []).n, [2, 4]);
   assert.equal(guessPlace('Emma Frost: Vol. 2.5', 'Willow Rose', []).n, 2.5);
 });
 test('new pages are settled when they show every book where the marks put it', () => {
@@ -46,4 +47,13 @@ test('a title is sorted without the article it starts with', () => {
   assert.deepEqual(sorted(['Beacon', 'The Atlantis Ship', 'Zed', 'An Apple', 'a Cat']), ['An Apple', 'The Atlantis Ship', 'Beacon', 'a Cat', 'Zed']);
   assert.deepEqual(sorted(['Theft', 'Another', 'A.I. Rising', 'The']), ['A.I. Rising', 'Another', 'The', 'Theft']);   // only a whole word, and only before another
   assert.deepEqual(sorted(['The Ship', 'Ship']), sorted(['Ship', 'The Ship']));   // the same each time
+});
+test('a book number can be several', () => {
+  const { placeNumber, placeWords } = require('../kindle_household/shelves/page/page-groups.js');
+  assert.deepEqual(['', ' 3 ', '2.5', '1-5', '1 – 5', 'x', '5-1', '1-'].map(placeNumber), [null, 3, 2.5, [1, 5], [1, 5], undefined, undefined, undefined]);
+  assert.deepEqual([null, 3, [1, 5]].map(placeWords), ['part', 'book 3', 'books 1 to 5']);
+});
+test('a page is behind while it still shows a set where the app put it, and somebody put it elsewhere', () => {
+  const doc = { standalone: [], series: [{ books: [{ a: 'B', lo: 1 }] }] };
+  assert.equal(settled(doc, {}), true); assert.equal(settled(doc, { B: { in: { s: 'X', n: null } } }), false);
 });

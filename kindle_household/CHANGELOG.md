@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0
+
+- **An omnibus or box set counts as the books in it.** *Books 1-3* is three books, and *The Complete Series* is all of them. Series of box sets keep their own numbers.
+- **An omnibus that Amazon lists as a single book is a series now.** Whose it is, its status and your notes stay with it. How many books it has comes from its title or description.
+- With a Hardcover token, the app looks for the series behind such an omnibus, and says when a new book is out or announced. This happens with the weekly sync.
+- *Book number* takes several, like *1-5*. If the app put an omnibus in the wrong series, open it and use *Part of a series*.
+- Ticking an omnibus as read ticks the books in it.
+
 ## 0.6.2
 
 - The line with *Undo* goes away after ten seconds, or with *Close*. It used to stay, and on an iPhone the buttons at the top of the page could stop working while it was there.

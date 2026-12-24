@@ -73,6 +73,7 @@ def changes(prev, cur):
     for s in cur['series']:
         p = pk.get(s['t'].lower())
         if not p:
+            if all(b['a'] in pa for b in s['books']): continue   # only put together differently
             out['new_series'].append({'title': s['t'], 'have': s['have'], 'of': s['n']}); continue
         if s['st'] == 'next' and (p['st'] != 'next' or (s.get('out') or 0) > (p.get('out') or 0)):
             nxt = (s.get('hi') or 0) + 1
@@ -139,27 +140,47 @@ def ask(data, session, quick, report):
     draw(data)   # all books are known now; the rest takes long and fills in
     report['preorders'] = ask_series_pages(data, session, export)
 
+def firsts(data):
+    """The books that lead to the series behind an omnibus, or behind one a reader made (enrich.py)."""
+    behind = db.table(data, 'series_behind')
+    return [first for s in db.read(data, 'series', {}).get('series', []) if s.get('made') and (first := (behind.get(s['k']) or {}).get('first'))]
+
+def name_series(data, session, known, book):
+    if book not in known:
+        try: known[book] = {'series': amazon.book_series_id(session, book)}
+        except amazon.NotSignedIn: raise
+        except Exception as e: known[book] = {'series': None, 'error': str(e)[:80]}
+        db.put(data, 'book_series', {book: known[book]})
+        time.sleep(amazon.PAUSE)
+    return known[book].get('series')
+
+def read_page(data, session, sid):
+    try: page = amazon.series_page(session, sid)
+    except amazon.NotSignedIn: raise
+    except Exception as e: page = {'error': str(e)[:80]}
+    db.put(data, 'series_pages', {sid: page})
+    time.sleep(amazon.PAUSE)
+
+def follow(data, session):
+    """The pages of the series just found, so they do not have to wait for next week. session: None to sign in when needed."""
+    known, pages = db.table(data, 'book_series'), db.table(data, 'series_pages')
+    todo = [b for b in firsts(data) if b not in known or known[b].get('series') and known[b]['series'] not in pages]
+    if not todo: return
+    session = session or amazon.Session(data)
+    ids = {sid for b in todo if (sid := name_series(data, session, known, b))}
+    for sid in ids: read_page(data, session, sid)
+    log(f'series behind an omnibus: Amazon has a page for {len(ids)} of {len(todo)}')
+
 def ask_series_pages(data, session, export):
     known, ids = db.table(data, 'book_series'), [x['id'] for x in export['series'] if x['id']]
     unnamed = [x for x in export['series'] if not x['id']]
-    log('series whose page has to be found first:', sum(1 for x in unnamed if x['books'][-1]['a'] not in known))
-    for x in Steps(data, 'series', unnamed):
-        book = x['books'][-1]['a']
-        if book not in known:
-            try: known[book] = {'series': amazon.book_series_id(session, book)}
-            except amazon.NotSignedIn: raise
-            except Exception as e: known[book] = {'series': None, 'error': str(e)[:80]}
-            db.put(data, 'book_series', {book: known[book]})
-            time.sleep(amazon.PAUSE)
-        if known[book].get('series'): ids.append(known[book]['series'])
+    books = [x['books'][-1]['a'] for x in unnamed] + firsts(data)
+    log('series whose page has to be found first:', sum(1 for b in books if b not in known))
+    ids += [sid for b in Steps(data, 'series', books) if (sid := name_series(data, session, known, b))]
     ids = list(dict.fromkeys(ids))
     log(f'reading {len(ids)} series pages for new and announced books')
     for i, sid in enumerate(Steps(data, 'series', ids), 1):
-        try: page = amazon.series_page(session, sid)
-        except amazon.NotSignedIn: raise
-        except Exception as e: page = {'error': str(e)[:80]}
-        db.put(data, 'series_pages', {sid: page})
-        time.sleep(amazon.PAUSE)
+        read_page(data, session, sid)
         if i % 50 == 0: log(f'  {i} of {len(ids)} series pages read')
     return sum(1 for v in db.table(data, 'series_pages').values() if v.get('pre'))
 

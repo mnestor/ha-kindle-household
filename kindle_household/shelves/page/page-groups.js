@@ -37,12 +37,22 @@ function guessPlace(title, au, series) {
   const plain = t => ' ' + (t || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
   const named = series.filter(s => authorKey(au) && authorKey(s.au) === authorKey(au) && plain(title).includes(plain(s.t)));
   const best = named.sort((a, b) => b.t.length - a.t.length)[0];
+  const span = title.match(/\b(?:books?|vol(?:ume)?s?)\b\.?\s*(\d+)\s*(?:-|–|—|to|through)\s*(\d+)\b/i);
+  if (span && Number(span[1]) < Number(span[2])) return { s: best ? best.t : '', n: [Number(span[1]), Number(span[2])] };
   const number = title.match(/\b(?:book|vol(?:ume)?|part)\b\.?\s*(\d+(?:\.\d+)?)(?!\s*(?:-|–|—|to\b)\s*\d)(?![\d.]*\d)/i);
   return { s: best ? best.t : '', n: number ? Number(number[1]) : null };
 }
+// A book number as typed: null, a number, [first, last] for a set, or undefined when it is none of these.
+function placeNumber(text) {
+  const t = text.trim(), span = t.match(/^(\d+)\s*[-–]\s*(\d+)$/);
+  if (!t) return null;
+  if (span) return Number(span[1]) < Number(span[2]) ? [Number(span[1]), Number(span[2])] : undefined;
+  return /^\d+(\.\d+)?$/.test(t) ? Number(t) : undefined;
+}
+const placeWords = n => n == null ? 'part' : Array.isArray(n) ? `books ${n[0]} to ${n[1]}` : `book ${n}`;
 // Whether a page's data already shows every single book where the marks put it.
 function settled(doc, overrides) {
   const placed = a => !!(overrides[a] || {}).in;
-  return !doc.standalone.some(b => [b.a, ...(b.also || [])].some(placed)) && !doc.series.some(s => s.books.some(b => b.pl && !placed(b.a)));
+  return !doc.standalone.some(b => [b.a, ...(b.also || [])].some(placed)) && !doc.series.some(s => s.books.some(b => b.pl ? !placed(b.a) : b.lo && placed(b.a)));
 }
-if (typeof module !== 'undefined') module.exports = { byTitle, groupRows, guessPlace, firstAuthor, settled };
+if (typeof module !== 'undefined') module.exports = { byTitle, groupRows, guessPlace, placeNumber, placeWords, firstAuthor, settled };

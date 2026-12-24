@@ -135,3 +135,10 @@ test('a card without book numbers counts the titles, a single book is read or no
   assert.deepEqual(progress({ book: {}, books: [{}] }, { read: true }), { count: 'Single book', read: 'Read', part: 1 });
   assert.deepEqual(progress({ book: {}, books: [{}] }, { read: false }), { count: 'Single book', read: 'Not marked read', part: 0 });
 });
+test('ticking a set ticks the books in it, and unticking takes them off again', () => {
+  const { tickRange } = require('../kindle_household/shelves/page/page-items.js');
+  assert.deepEqual(tickRange({ rda: ['B'] }, 'B', [1, 3], null, false), { on: null, rd: [1, 2, 3], rda: null });
+  assert.deepEqual(tickRange({ rd: [2, 7] }, 'B', [1, 3], null, false), { on: null, rd: [1, 2, 3, 7], rda: null });
+  assert.deepEqual(tickRange({ rd: [1, 2, 3, 7] }, 'B', [1, 3], null, true), { on: null, rd: [7], rda: null });
+  assert.deepEqual(tickRange({ on: 5 }, 'B', [4, 5], null, true), { on: 3, rd: null, rda: null });
+});

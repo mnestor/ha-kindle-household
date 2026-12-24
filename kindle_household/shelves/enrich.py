@@ -1,12 +1,12 @@
 """Synopses, recommendations and missing genres, looked up once a week after the sync.
 
 Hardcover is asked about every series and single book by ASIN: that gives the synopses it has and, from the books
-similar to what each reader keeps, the recommendations. Amazon's own book pages then fill in the synopses still
+similar to what each reader keeps, the recommendations. It also knows which series an omnibus is about. Amazon's own book pages then fill in the synopses still
 missing, unfiled books first. Books Amazon has dropped or says nothing about are looked up at Hardcover by title and
 author.
 """
 import datetime
-from . import covers, db, hardcover, marks, shelf, synopsis
+from . import covers, db, hardcover, marks, sets, shelf, sync, synopsis
 
 SHORTLIST = 150   # similar books looked up per reader; many turn out to be known, or the same series
 SHOWN = 30        # recommendations per reader
@@ -102,6 +102,31 @@ def from_hardcover(data, log=print):
     db.write(data, 'recommendations', recs)
     log('hardcover: recommendations', {r: len(v) for r, v in recs.items()})
 
+def _named(book, title):
+    """The series of that name among those the book is in."""
+    rows = [r['series'] for r in book.get('book_series') or [] if r.get('series')]
+    return next((s['id'] for s in rows if sets.bare(s['name']) == sets.bare(title)), None)
+
+def behind(data, log=print):
+    """For a series Amazon does not name, made of an omnibus or by a reader: how many books it has, and one that leads to its page at Amazon."""
+    today, old = datetime.date.today(), db.table(data, 'series_behind')
+    made = [s for s in library(data)[0] if s.get('made')]
+    found = hardcover.by_asin(b['a'] for s in made for b in s['books'])
+    waits = lambda e: e and not e.get('id') and today - datetime.date.fromisoformat(e['at']) < covers.MISS_TTL
+    ids = {}
+    for s in made:
+        was = old.get(s['k']) or {}
+        ids[s['k']] = (was.get('id') or next((i for b in s['books'] if (i := _named(found.get(b['a']) or {}, s['t']))), None)
+                       or (None if waits(was) else hardcover.series_named(s['t'], s['au'])))
+    books, now = hardcover.books_of(dict.fromkeys(i for i in ids.values() if i)), {}
+    for key, id in ids.items():
+        was, whole = old.get(key) or {}, [b for b in books.get(id, []) if float(b['at']).is_integer() and b['at'] >= 1]
+        out = int(max((b['at'] for b in whole if b['date'] and b['date'] <= today.isoformat()), default=0)) or None
+        if not id and waits(was): continue   # the day it was last looked for has to stay
+        now[key] = {'id': id, 'first': was.get('first') or next((b['asin'] for b in whole if b['asin']), None), 'n': out, 'held': was.get('held') or out, 'at': today.isoformat()}
+    db.put(data, 'series_behind', now)
+    log(f'hardcover: knows the series of {sum(bool(i) for i in ids.values())} of {len(made)} that Amazon does not name')
+
 def dead_links(data, log=print):
     """Hardcover's page, and synopsis, for the library's books that Amazon has dropped or does not describe."""
     series, standalone = library(data)
@@ -140,6 +165,10 @@ def run(data, limit=200):
             problems.append(f'{datetime.date.today()} {type(e).__name__}: {e}\n')
     signed_in = hardcover.sign_in(data)
     if signed_in: try_hardcover(from_hardcover)
+    if signed_in:
+        try_hardcover(behind)
+        try: sync.follow(data, None)
+        except Exception as e: print('series pages: failed:', e)   # the next weekly sync asks again
     synopsis.from_amazon(data, wanted(data), limit)
     if signed_in and not problems: try_hardcover(dead_links)   # after Amazon, which finds the dead ones
     if problems: note.write_text(''.join(problems))

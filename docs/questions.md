@@ -128,7 +128,7 @@ Nothing changes for them: a status is for your own shelf only.
 
 ### Why is the number of books in a series wrong?
 
-It is Amazon's count. A book you read elsewhere can be ticked in the series, and a single book can be put into a series by hand: open it and use *Part of a series*.
+It is Amazon's count. A book you read elsewhere can be ticked in the series, and a single book can be put into a series by hand: open it and use *Part of a series*. For an omnibus the book number can be several, like *1-5*.
 
 ### Can I use the collections I already have?
 

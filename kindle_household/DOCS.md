@@ -37,6 +37,8 @@ The list at the top of the menu opens the other reader's shelf. You can look at 
 
 **Reading** is everything of yours that is not put away. The menu narrows it down: *Next book is out*, *Caught up*, *Next one announced*, *Missing books* and so on. Open a series to see all its books, tick what you read elsewhere, note where you stopped, or change its genre.
 
+**An omnibus or box set** counts as the books in it, also when Amazon lists it as a single book. The app goes by the title and the description. When it is wrong, open the series and use *Part of a series*: the book number can be *1-5*. That goes for every reader.
+
 ### Put a series away
 
 Open the series and choose its status. Each reader has their own, so what you drop stays on the other's shelf. *Paused*, *Dropped* or *Finished* on something that is not yours takes it for your shelf, and taking it off your shelf clears the status.
@@ -70,6 +72,7 @@ Press **?** or choose **Help** in the menu for what the numbers mean and the key
 
 - **You might like**: suggestions for each reader.
 - **Synopses**, also for books Amazon has none for or no longer sells.
+- **New books after an omnibus.** Amazon does not say which series an omnibus belongs to. Hardcover often does, and leads the app to Amazon's page of that series.
 - **Genres** for single books, and for series Amazon gives none. Amazon's genre stays where there is one, and so does what you typed.
 
 **Setting it up**

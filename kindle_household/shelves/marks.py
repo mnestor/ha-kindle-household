@@ -6,7 +6,7 @@ somebody who does not read it. Used by the web process and by every other comman
 """
 import json, re, time, unicodedata
 from pathlib import Path
-from . import db
+from . import db, sets
 
 SIGNALS = 'marks'   # the folder of the files below; app.py watches them
 REBUILD = 'rebuild-wanted'   # written when the pages have to be made again
@@ -26,7 +26,8 @@ def _number(v): return isinstance(v, (int, float)) and not isinstance(v, bool)
 def _text(v): return isinstance(v, str) and len(v) <= 2000
 def _place(v):
     return (isinstance(v, dict) and set(v) == {'s', 'n'} and isinstance(v['s'], str) and 0 < len(v['s'].strip()) and len(v['s']) <= 200
-            and (v['n'] is None or _number(v['n']) and 0 <= v['n'] < 10000))
+            and (v['n'] is None or _number(v['n']) and 0 <= v['n'] < 10000 or _span(v['n'])))
+def _span(v): return isinstance(v, list) and len(v) == 2 and all(type(x) is int for x in v) and 0 <= v[0] < v[1] <= v[0] + sets.MOST
 def _stop(v):
     return (isinstance(v, dict) and set(v) == {'b', 'c', 'd'} and (v['b'] is None or _number(v['b']) and 0 <= v['b'] < 10000)
             and isinstance(v['c'], str) and len(v['c']) <= 200 and (v['b'] is not None or bool(v['c']))
@@ -40,7 +41,7 @@ FIELDS = {
     'status': lambda v: v in ('paused', 'dropped', 'finished'),
     'fin': lambda v: isinstance(v, list) and len(v) == 2 and all(_number(x) for x in v),   # see page-finished.js
     'stop': _stop,   # where the reader stopped: book number, chapter, and the day they said so
-    'in': _place,   # on a single book: the series it belongs to, by title, and its number there
+    'in': _place,   # on a single book: the series it belongs to, by title, and its number there, or [first, last] of a set
     'genre': _text,
     'note': _text,
     'hidden': lambda v: isinstance(v, bool),   # of a reader; from before there was `ignored` also of somebody who is none, which now means the same
@@ -161,7 +162,7 @@ def readers(data):
     with db.connect(data) as c: return _readers(c)
 
 def placements(data):
-    """{asin: {s: series title, n: number or None}} for the single books somebody put into a series."""
+    """{asin: {s: series title, n: number, [first, last] or None}} for the single books somebody put into a series."""
     with db.connect(data) as c: return {i: json.loads(v) for i, v in c.execute("SELECT item, value FROM marks WHERE person=? AND field='in'", (SHARED,))}
 
 # --- what the pages ask for, and how it goes ---

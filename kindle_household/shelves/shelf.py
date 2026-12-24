@@ -68,11 +68,11 @@ def readers_of(key, books, by, order):
 
 def read_through(s):
     """How far Amazon's read flags reach. Only believed up to the latest book held, or without a hole from book 1."""
-    read = [b['p'] for b in s['books'] if b.get('read') and b.get('p') is not None]
+    read = [p for b in s['books'] if b.get('read') for p in ([b['p']] if b.get('p') is not None else range(b['r'][0], b['r'][1] + 1) if b.get('r') else [])]
     if not read: return None, 0
     top, have = max(read), set(read)
     whole = all(i in have for i in range(1, int(top) + 1))
-    return (top if whole or (s.get('hi') is not None and top >= s['hi']) else None), len(read)
+    return (top if whole or (s.get('hi') is not None and top >= s['hi']) else None), len(have)
 
 def finish(doc, words, pictures):
     for s in doc['series']:
