@@ -41,4 +41,12 @@ def stands_for(title):
 
 def bare(name): return re.sub(r'\W+', ' ', re.sub(r'\b(?:series|saga|trilogy)\s*$', '', name.strip().lower())).strip()
 
+def _plain(name): return re.sub(r'^(?:the|a|an) ', '', bare(name))
+
+def holds(of_sets, title, name):
+    """Whether a series of sets ("Road Collections"), or the title of one of its sets, is about the series of that name."""
+    short, full = _plain(OF_SETS.sub('', of_sets)), _plain(name)
+    if len(full) < 3: return False
+    return bool(short) and (full == short or full.startswith(short + ' ')) or f' {full} ' in f" {bare(title or '')} "
+
 def writer(authors): return re.sub(r'\W+', ' ', re.split('[;,]', authors or '')[0].lower()).strip()

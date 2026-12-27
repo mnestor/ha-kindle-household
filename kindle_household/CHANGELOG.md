@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1
+
+- **A box set from a series of box sets counts in the series of its stories.** Amazon lists some sets as their own series, like *Road Collections*. A set there whose title names its books, like *Books 1-3*, now fills those places in *Road*, if it is by the same author. A series of box sets with nothing left in it is no longer shown.
+
 ## 0.8.0
 
 - **The app also runs without Home Assistant**, as a container behind your own proxy: Traefik, nginx or Apache, with a login such as Pocket ID, Authelia or Authentik. [How to set it up](https://github.com/mnestor/ha-kindle-household/blob/main/docs/standalone.md). In Home Assistant nothing changes.

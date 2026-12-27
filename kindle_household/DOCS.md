@@ -39,7 +39,7 @@ The list at the top of the menu opens the other reader's shelf. You can look at 
 
 **Reading** is everything of yours that is not put away. The menu narrows it down: *Next book is out*, *Caught up*, *Next one announced*, *Missing books* and so on. Open a series to see all its books, tick what you read elsewhere, note where you stopped, or change its genre.
 
-**An omnibus or box set** counts as the books in it, also when Amazon lists it as a single book. The app goes by the title and the description. When it is wrong, open the series and use *Part of a series*: the book number can be *1-5*. That goes for every reader.
+**An omnibus or box set** counts as the books in it, also when Amazon lists it as a single book. A set that Amazon lists in a series of box sets counts in the series of its stories, when its title names the books. The app goes by the title and the description. When it is wrong, open the series and use *Part of a series*: the book number can be *1-5*. That goes for every reader.
 
 ### Put a series away
 

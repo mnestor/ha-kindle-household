@@ -46,6 +46,24 @@ class Numbers(Case):
         for title in ('Road Boxed Sets', 'Road Bundles', 'Road Collection', 'Road - Bundled'):
             s = self.made(books=[book('B', 'Road Box Set One: Books 1-7', p='1')], title=title, n=3)[title]; self.assertEqual((s['pos'], s['n']), ({'1': 'P'}, 3), title)
 
+    def both(self, of_sets, held, **kw):
+        self.write('library', {'exported': 'x', 'total': 2, 'standalone': [], 'series': [
+            {'id': 'STORIES', 't': 'The Starsea Cycle', 'au': 'An Author', 'n': 10, 'books': [book('F', 'The Chosen: Book Four', p='4')]},
+            {'id': 'SETS', 't': of_sets, 'au': kw.pop('au', 'An Author'), 'n': 3, 'books': [book(a, t, p=str(i)) for i, (a, t) in enumerate(held, 1)]}]})
+        self.write('devices', {'own': [], 'devmap': {}})
+        with redirect_stdout(io.StringIO()): return {s['t']: s for s in sync.draw(self.data)['series']}
+
+    def test_a_set_from_a_series_of_sets_fills_the_series_of_its_stories(self):
+        for of_sets, title in (('Starsea Collections', 'Starsea Collection: Books 1-3'), ('Box Sets by An Author', 'Sets (The Starsea Cycle Books 1-3)')):
+            got = self.both(of_sets, [('S', title)]); s = got['The Starsea Cycle']
+            self.assertEqual((list(got), sorted(s['pos']), s['gaps'], s['hi'], s['n'], s['st']), (['The Starsea Cycle'], ['1', '2', '3', '4'], [], 4, 10, 'next'), of_sets)
+
+    def test_but_not_one_that_does_not_say_which_books_nor_one_of_another_author_or_name(self):
+        got = self.both('Starsea Collections', [('S', 'Starsea Collection: Books 1-3'), ('T', 'Starsea Collection Two')])
+        self.assertEqual((got['The Starsea Cycle']['have'], [b['a'] for b in got['Starsea Collections']['books']]), (4, ['T']))
+        for of_sets, kw in (('Starsea Collections', {'au': 'Someone Else'}), ('Star Collections', {}), ('Road Collections', {})):
+            got = self.both(of_sets, [('S', 'Collection: Books 1-3')], **kw); self.assertEqual((got['The Starsea Cycle']['have'], len(got)), (1, 2), of_sets)
+
     def test_the_complete_series_covers_all_of_it(self):
         s = self.made(books=[book('B', 'Road: The Complete Series')])['Road']
         self.assertEqual((s['have'], s['hi'], s['unnum'], s['st'], s['books'][0]['r']), (5, 5, 0, 'caught', [1, 5]))
