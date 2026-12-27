@@ -57,6 +57,19 @@ def _by_title(found):
         m['id'], m['au'] = m['id'] or s['id'], m['au'] or s['au']
     return merged
 
+def _unpack(merged):
+    """A series of sets ("Road Collections") beside the series of its stories: a set that names its books goes there, as the
+    books in it. Only when one series of that author fits; what is left without a set is gone."""
+    for key, s in list(merged.items()):
+        if not sets.OF_SETS.search(s['t']): continue
+        for b in [b for b in s['books'] if sets.span(b['t'])]:
+            fit = [t for t in merged.values() if not sets.OF_SETS.search(t['t']) and sets.holds(s['t'], b['t'], t['t'])
+                   and not (s['au'] and t['au'] and sets.writer(s['au']) != sets.writer(t['au']))]
+            if len(fit) != 1 or any(x['a'] == b['a'] for x in fit[0]['books']): continue
+            fit[0]['books'].insert(0, {k: v for k, v in b.items() if k != 'p'})   # its number was the place among the sets
+            s['books'].remove(b)
+        if not s['books']: del merged[key]
+
 def _put_in(merged, single, owned, placed):
     """Adds the single books a reader put into a series, and returns the ones that stay single."""
     loose = {i['a']: {'a': i['a'], 't': html.unescape(i['t']), 'au': None, 'st': 'O', 'd': day(i['d'] or '')} for i in owned if i['ot'] == 'Sharing'}
@@ -179,6 +192,7 @@ def run(data):
     owned = db.read(data, 'devices', {'own': []})['own']   # Manage Your Content
     _loans(owned, [b for s in d['series'] for b in s['books']] + d['standalone'])
     merged = _by_title(d['series'])
+    _unpack(merged)
     single = _put_in(merged, d['standalone'], owned, marks.placements(data))
     known = db.table(data, 'series_pages'), db.table(data, 'book_series'), covers.load(data), progress.going(data), synopsis.load(data), db.table(data, 'series_behind')
     out, keys = [], set()
