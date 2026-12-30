@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.2
+
+- **The weekly email no longer says that an announced book is out** when Amazon's page of the series could not be read. Such a book is now under *Next book listed*.
+- When that page cannot be read, the app tries it again, then keeps what it said the last time. The log says which pages failed and why.
+
 ## 0.8.1
 
 - **A box set from a series of box sets counts in the series of its stories.** Amazon lists some sets as their own series, like *Road Collections*. A set there whose title names its books, like *Books 1-3*, now fills those places in *Road*, if it is by the same author. A series of box sets with nothing left in it is no longer shown.

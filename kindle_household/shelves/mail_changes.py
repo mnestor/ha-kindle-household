@@ -57,6 +57,9 @@ def collect(ch, idx, data=None):
     out = ch.get('next_book_out') or []
     if out:
         sections.append(('Next book now out', [row(idx, s['title'], s['next'], f"Out now · series at {s.get('published', '?')}") for s in out]))
+    listed = ch.get('next_book_listed') or []
+    if listed:
+        sections.append(('Next book listed', [row(idx, s['title'], s['next'], f"Out or announced, Amazon's page could not be read · series at {s.get('published', '?')}") for s in listed]))
     ann = ch.get('announced') or []
     if ann:
         ann = sorted(ann, key=lambda a: nr.parse_date(a.get('date', '')) or datetime.date.max)
