@@ -63,7 +63,7 @@ def compact_library(lib, flat, series_data):
 # ---------------------------------------------------------------- what changed since last run
 def changes(prev, cur):
     """Human-readable diff between two series.json snapshots (new series, next book now out, new pre-orders)."""
-    out = {'new_series': [], 'next_book_out': [], 'announced': [], 'new_titles': 0}
+    out = {'new_series': [], 'next_book_out': [], 'next_book_listed': [], 'announced': [], 'new_titles': 0}
     if not prev:
         return out
     pk = {s['t'].lower(): s for s in prev['series']}
@@ -77,7 +77,8 @@ def changes(prev, cur):
             out['new_series'].append({'title': s['t'], 'have': s['have'], 'of': s['n']}); continue
         if s['st'] == 'next' and (p['st'] != 'next' or (s.get('out') or 0) > (p.get('out') or 0)):
             nxt = (s.get('hi') or 0) + 1
-            out['next_book_out'].append({'title': s['t'], 'next': nxt, 'published': s['n']})
+            # Only the page of the series says whether a book is out or announced. The count in the library has both.
+            out['next_book_out' if (s.get('nextb') or {}).get('asin') else 'next_book_listed'].append({'title': s['t'], 'next': nxt, 'published': s['n']})
         c, pc = s.get('coming'), p.get('coming')
         if c and (not pc or c.get('num') != pc.get('num') or c.get('date') != pc.get('date')):
             out['announced'].append({'title': s['t'], 'book': c.get('num'), 'date': c.get('date')})
@@ -155,11 +156,15 @@ def name_series(data, session, known, book):
     return known[book].get('series')
 
 def read_page(data, session, sid):
+    """Whether it could be read. If not, what it said the last time stays: without it an announced book looks like one that is out."""
     try: page = amazon.series_page(session, sid)
     except amazon.NotSignedIn: raise
     except Exception as e: page = {'error': str(e)[:80]}
-    db.put(data, 'series_pages', {sid: page})
+    if not page.get('count') and not page.get('error'): page = dict(page, error='no books on it')
+    if not page.get('error') or not (db.table(data, 'series_pages').get(sid) or {}).get('count'): db.put(data, 'series_pages', {sid: page})
+    if page.get('error'): log(f"  series page {sid} not read: {page['error']}")
     time.sleep(amazon.PAUSE)
+    return not page.get('error')
 
 def follow(data, session):
     """The pages of the series just found, so they do not have to wait for next week. session: None to sign in when needed."""
@@ -179,9 +184,13 @@ def ask_series_pages(data, session, export):
     ids += [sid for b in Steps(data, 'series', books) if (sid := name_series(data, session, known, b))]
     ids = list(dict.fromkeys(ids))
     log(f'reading {len(ids)} series pages for new and announced books')
+    failed = []
     for i, sid in enumerate(Steps(data, 'series', ids), 1):
-        read_page(data, session, sid)
+        if not read_page(data, session, sid): failed.append(sid)
         if i % 50 == 0: log(f'  {i} of {len(ids)} series pages read')
+    if failed:
+        log(f'trying {len(failed)} series pages again')
+        log(f'series pages not read this time: {sum(not read_page(data, session, sid) for sid in failed)}')
     return sum(1 for v in db.table(data, 'series_pages').values() if v.get('pre'))
 
 def ask_genres(data, session, doc):
