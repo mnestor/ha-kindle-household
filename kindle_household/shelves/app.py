@@ -2,7 +2,7 @@
 
 Each job is a process of its own (cli.py), so one that breaks does not take the rest along. They run in lanes, one at a
 time in each: `slow` asks Amazon, `quick` makes the pages again and does not wait for a slow one that is only waiting
-itself, `connect` has a person in front of it. A new database is put in place when all of them are idle.
+itself, `connect` has a person in front of it, `lookup` asks Hardcover what a page searched for. A new database is put in place when all of them are idle.
 """
 import datetime, json, os, pwd, secrets, signal, socket, subprocess, sys, time, urllib.request
 from . import config, db, hardcover, marks, places, progress, standalone, web
@@ -24,6 +24,7 @@ class App:
         self.data, self.start, self.now = data, start, now
         self.running = {}   # lane: (command, process)
         self.tried, self.rebuilt, self.connected = None, None, marks.asked(data, marks.CONNECT)
+        self.looked = marks.asked(data, marks.LOOKUP)
         db.write(data, 'mail', config.mail(data))   # the web process sends the test, and may not read the app's options itself
         db.write(data, 'hardcover', {**db.read(data, 'hardcover', {}), 'set': hardcover.sign_in(data)})   # and Settings says whether there is a token
         if standalone.on(): db.write(data, 'options', {**db.read(data, 'options', {}), 'link': os.environ['PUBLIC_URL']})   # for the emails
@@ -81,6 +82,8 @@ class App:
         if 'connect' not in self.running and wanted != self.connected:
             self.connected = wanted
             if json.loads(wanted)['do'] == 'start': self.go('connect', 'connect')
+        looked = marks.asked(self.data, marks.LOOKUP)
+        if 'lookup' not in self.running and looked != self.looked: self.looked = looked; self.go('lookup', 'lookup')
         slow = self.running.get('slow', [()])[0]
         if 'slow' not in self.running and marks.ids(self.data) and (job := self.slow()): self.go('slow', *job)
         elif 'quick' not in self.running and slow[:1] not in (('weekly',), ('swap',)):   # these write what the pages are made of

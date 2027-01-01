@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.0
+
+- **Printed books.** *Printed books*, next to *Get new books*, finds a book on Hardcover and adds it. It joins its series on the shelf, or makes one, and that series shows what is out and what is coming, like the Kindle ones. *Got by → Print* shows only these. Needs the Hardcover token.
+- **Show only what you own, or only what came from Kindle Unlimited.** *Got by* sits next to Genre. Owned means bought, or shared in the family. Kindle Unlimited means lent now or before. A series with some of each shows under both.
+
 ## 0.9.0
 
 - **Rate a series or a single book with one to five stars.** The stars are with the other fields of an open row. On a phone, *Rate* beside the card brings them out. Press the star that is set to take the rating away. It shows on the row, and each reader has their own.

@@ -16,6 +16,8 @@
   function stats() { $('#stat-titles').textContent = DATA.total.toLocaleString(); $('#stat-date').textContent = fmtDate(DATA.exported); $('#stats').hidden = !DATA.total; }
   stats();
   $('#new-books').addEventListener('click', () => again ? kindle.readAgain() : kindle.getBooks());
+  $('#printed-open').addEventListener('click', () => printed.open());
+  $('#printed-open').hidden = LOOKING;   // the household's, added from one's own shelf
   const asked = askedView(location.search, GROUPS), help = new URLSearchParams(location.search).has('help');   // from the menu in Settings
   if (asked) { filter = asked; chosen = true; }
   if (asked || help) history.replaceState(history.state, '', shelfLink({ shelf: ME, viewer: DATA.viewer }));   // loading the page again must not go back to it

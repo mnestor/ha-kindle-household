@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { bookView, bookMatches, fieldChange, tickNumber, stopText, seriesMatches, stripText, missingOf } = require('../kindle_household/shelves/page/page-items.js');
+const { gotBy, bookView, bookMatches, fieldChange, tickNumber, stopText, seriesMatches, stripText, missingOf } = require('../kindle_household/shelves/page/page-items.js');
 
 const who = { me: 'ann', other: 'Ben' };
 const see = (book, more) => bookView({ t: 'A Book', au: 'An Author', ...book }, { mark: {}, own: 'ann', read: false, ...who, ...more });
@@ -141,4 +141,11 @@ test('ticking a set ticks the books in it, and unticking takes them off again', 
   assert.deepEqual(tickRange({ rd: [2, 7] }, 'B', [1, 3], null, false), { on: null, rd: [1, 2, 3, 7], rda: null });
   assert.deepEqual(tickRange({ rd: [1, 2, 3, 7] }, 'B', [1, 3], null, true), { on: null, rd: [7], rda: null });
   assert.deepEqual(tickRange({ on: 5 }, 'B', [4, 5], null, true), { on: 3, rd: null, rda: null });
+});
+test('how the books were got: bought or shared is owned, lent now or before is Kindle Unlimited', () => {
+  const books = sts => sts.map(st => ({ st }));
+  assert.equal(gotBy(books(['P']), ''), true);
+  assert.equal(gotBy(books(['P']), 'own'), true); assert.equal(gotBy(books(['O']), 'own'), true); assert.equal(gotBy(books(['P']), 'ku'), false);
+  assert.equal(gotBy(books(['A']), 'ku'), true); assert.equal(gotBy(books(['R']), 'ku'), true); assert.equal(gotBy(books(['R', 'A']), 'own'), false);
+  assert.equal(gotBy(books(['R', 'P']), 'own'), true); assert.equal(gotBy(books(['R', 'P']), 'ku'), true);
 });

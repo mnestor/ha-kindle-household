@@ -102,6 +102,10 @@ def show(a):
     from . import db
     print(json.dumps(db.read(a.data, a.what) if a.what in db.DOCUMENTS else db.table(a.data, a.what), indent=1, ensure_ascii=False))
 
+def lookup(a):
+    from . import physical
+    physical.lookup(a.data)
+
 def serve(a):
     from . import web
     web.serve(a.data)
@@ -128,6 +132,7 @@ COMMANDS = {
     'mail-releases': (mail_releases, 'the release-day mail', {'--dry-run': {}, '--preview': {'help': 'the next three as a sample'}}),
     'show': (show, 'prints one thing the database holds, such as last_sync', {'what': {}}),
     'connect': (connect, 'connect the Amazon account a page asked for', {}),
+    'lookup': (lookup, 'what a page searched Hardcover for', {}),
     'swap': (swap, 'put the uploaded database in the place of this one', {}),
     'serve': (serve, 'the pages', {}),
     'app': (app, 'everything: the pages, and the jobs when they are due', {}),

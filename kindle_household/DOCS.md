@@ -60,6 +60,10 @@ The weekly summary leaves out a series once every reader of it has paused, dropp
 
 **Borrowed now** lists what is in use from Kindle Unlimited. **Return** gives a book back at Amazon.
 
+### Books on paper
+
+**Printed books** finds a book on Hardcover by its title and author, and adds it. It is a book like the others then: in its series with your Kindle books, or in a series of its own, and it goes on the shelf of whoever added it. Its series shows what is out and what is coming, from Hardcover. **Got by → Print** shows only what you have on paper. Printed books are the household's, not one reader's. This needs a Hardcover token, see below.
+
 ### Find something new to read
 
 **You might like** suggests up to 30 books to each reader. It needs a free Hardcover account, see [Suggestions and Hardcover](#suggestions-and-hardcover).
@@ -75,6 +79,7 @@ Press **?** or choose **Help** in the menu for what the numbers mean and the key
 - **You might like**: suggestions for each reader.
 - **Synopses**, also for books Amazon has none for or no longer sells.
 - **New books after an omnibus.** Amazon does not say which series an omnibus belongs to. Hardcover often does, and leads the app to Amazon's page of that series.
+- **Printed books**: found, and their series followed, as Amazon does not know them.
 - **Genres** for single books, and for series Amazon gives none. Amazon's genre stays where there is one, and so does what you typed.
 
 **Setting it up**
@@ -102,7 +107,7 @@ So the suggestions get better the more you have sorted, and *Dropped* is the way
 
 **What Hardcover gets to see**
 
-The Amazon numbers of books in your library, and the title and author of those it does not find that way, all under your Hardcover account. It is not told who reads what, or what you paused, dropped or finished. Nothing is written to your Hardcover account, and what you keep there is not read.
+The Amazon numbers of books in your library, the title and author of those it does not find that way, and the words you search printed books for, all under your Hardcover account. It is not told who reads what, or what you paused, dropped or finished. Nothing is written to your Hardcover account, and what you keep there is not read.
 
 **When it stops**
 

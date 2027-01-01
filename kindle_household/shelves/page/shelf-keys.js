@@ -69,6 +69,7 @@
   $('#q').addEventListener('input', e => { q = e.target.value; render(); });
   $('#places').addEventListener('change', e => openShelf(e.target));
   $('#genre').addEventListener('change', e => { genre = e.target.value; render(); });
+  $('#got').addEventListener('change', e => { got = e.target.value; render(); });
   const keepPrefs = () => { try { localStorage.setItem('series-shelf-prefs', JSON.stringify({ sort, group })); } catch (er) {} render(); };
   $('#sort').addEventListener('change', e => { sort = e.target.value; keepPrefs(); });
   $('#group').addEventListener('change', e => { group = e.target.value; keepPrefs(); });

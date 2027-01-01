@@ -29,7 +29,7 @@
 
   function coverImg(s, v, height, cls = 'cover') {
     const at = coverPos(s.cv, [v.nextForReader, v.nextOutR, v.nextOut, v.coming && v.coming.num]);
-    return at == null ? `<span class="${cls} blank" aria-hidden="true"></span>` : `<img class="${cls}" src="https://m.media-amazon.com/images/I/${esc(s.cv[at])}._SY${height}_.jpg" alt="" loading="lazy"${s.book ? '' : ` title="${at === '*' ? 'Newest book' : 'Book ' + at}"`}>`;
+    return at == null ? `<span class="${cls} blank" aria-hidden="true"></span>` : `<img class="${cls}" src="${/^https:\/\//.test(s.cv[at]) ? esc(s.cv[at]) : `https://m.media-amazon.com/images/I/${esc(s.cv[at])}._SY${height}_.jpg`}" alt="" loading="lazy"${s.book ? '' : ` title="${at === '*' ? 'Newest book' : 'Book ' + at}"`}>`;
   }
   // A reader's own rating: shown, and five buttons to give it. The one that is set takes it away again.
   const starsShown = n => n ? `<span class="rated" role="img" aria-label="${n} of 5 stars">${'★'.repeat(n)}${'☆'.repeat(5 - n)}</span>` : '';
@@ -40,7 +40,7 @@
     const meta = [];
     if (s.book) {
       if (s.last) meta.push(`added ${fmtDate(s.last)}`);
-      if (s.book.f) meta.push(s.book.f.map(esc).join(' + ')); else if (s.book.bd === 'A') meta.push('audiobook');
+      if (s.book.f) meta.push(s.book.f.map(esc).join(' + ')); else if (s.book.bd === 'A') meta.push('audiobook'); else if (s.book.ph) meta.push('print');
       if (s.book.sd && SECOND) meta.push(`on ${esc(SECOND.name)}’s devices`);
     } else {
       meta.push(`${s.books.length === 1 ? '1 title' : s.books.length + ' titles'}`);
@@ -158,9 +158,9 @@
       const p = b.p != null ? b.p : (b.r ? `${b.r[0]}–${b.r[1]}` : (b.o ? 'set' : '—'));
       const rdOn = s.book ? v.read : b.p != null ? ((v.readThrough != null && b.p <= v.readThrough) || v.marks.has(b.p)) : b.r ? rangeRead(b, v) : v.asins.has(b.a);
       const rdBox = `<td class="rdc"><label class="hit"><input type="checkbox"${rdOn ? ' checked' : ''}${LOOKING || s.book && b.read ? ' disabled' : ''} data-rdbook="${esc(b.a)}" data-num="${b.p != null ? b.p : ''}" data-key="${esc(s.book ? SA_KEY : s.k)}" title="${s.book && b.read ? 'Amazon has this flagged as read' : 'Mark this book read'}" aria-label="Read: ${esc(b.t)}"></label></td>`;
-      const tags = (b.st === 'A' ? '<span class="tag borrow">borrowed now</span>' : '') + (b.read ? '<span class="tag done">read</span>' : '') + (b.sd && SECOND ? `<span class="tag">on ${esc(SECOND.name)}’s devices</span>` : '') + (b.md ? `<span class="tag">on ${esc(FIRST.name)}’s device</span>` : '') + (b.sh ? '<span class="tag">from the other Amazon account</span>' : '') + (b.bd === 'A' ? '<span class="tag audio">audio</span>' : '') + (b.bd === 'H' ? '<span class="tag">print</span>' : '');
+      const tags = (b.st === 'A' ? '<span class="tag borrow">borrowed now</span>' : '') + (b.read ? '<span class="tag done">read</span>' : '') + (b.sd && SECOND ? `<span class="tag">on ${esc(SECOND.name)}’s devices</span>` : '') + (b.md ? `<span class="tag">on ${esc(FIRST.name)}’s device</span>` : '') + (b.sh ? '<span class="tag">from the other Amazon account</span>' : '') + (b.bd === 'A' ? '<span class="tag audio">audio</span>' : '') + (b.bd === 'H' && !b.ph ? '<span class="tag">print</span>' : '');
       return { at: b.p != null ? b.p : (b.r ? b.r[0] : 9998),
-        html: `<tr>${rdBox}<td class="p">${esc(p)}</td><td><a class="amz" href="${bookUrl(b.a, b.t, s.au)}" target="_blank" rel="noopener">${esc(b.t)}</a>${goneTag(b.a)}${tags}${placedTag(b)}${b.at ? `<div class="at">${atText(b)}</div>` : ''}${canReturn(b) ? giveButton(s, b) : ''}</td><td class="s">${STL[b.st] || ''}</td><td class="d">${esc(b.d)}</td></tr>` };
+        html: `<tr>${rdBox}<td class="p">${esc(p)}</td><td><a class="amz" href="${bookUrl(b.a, b.t, s.au)}" target="_blank" rel="noopener">${esc(b.t)}</a>${goneTag(b.a)}${tags}${placedTag(b)}${b.at ? `<div class="at">${atText(b)}</div>` : ''}${canReturn(b) ? giveButton(s, b) : ''}</td><td class="s">${b.ph ? 'In print' : STL[b.st] || ''}</td><td class="d">${esc(b.d)}</td></tr>` };
     });
     // positions not in the library: Amazon's own title + link where the series page gave us one, a search otherwise
     const it = s.it || {};

@@ -17,6 +17,7 @@
   let sort = 'recent', group = '';
   let q = '';
   let genre = '';
+  let got = '';   // '', 'own' or 'ku': how the books were got
   const GROUPS = menuGroups({ me: ME, second: SECOND, other: OTHER, looking: LOOKING });
   let openKey = null;
   let chosen = false;   // a filter was pressed on this visit
@@ -52,7 +53,7 @@
     const words = encodeURIComponent((title.split(/[:(]/)[0].trim() || title) + ' ' + (au || '').split(/[;,]/)[0] + (what === 'series' ? ' series' : ''));
     return `<span class="lookups">Look up: ${LOOKUPS.map(([name, url]) => `<a href="${url}${name === 'Hardcover' ? encodeURIComponent(title.split(/[:(]/)[0].trim() || title) : words}" target="_blank" rel="noopener">${name}</a>`).join(' ')}</span>`;
   };
-  const goneTag = a => Object.hasOwn(DEAD, a) ? `<span class="tag miss">no longer on Amazon${DEAD[a] ? ', opens Hardcover' : ', opens a search'}</span>` : '';
+  const goneTag = a => Object.hasOwn(DEAD, a) && !a.startsWith('hc-') ? `<span class="tag miss">no longer on Amazon${DEAD[a] ? ', opens Hardcover' : ', opens a search'}</span>` : '';
 
   // '', a reader's id, or 'both'.
   const ownerOf = (k, x) => { const who = readersOf(store.overrides, k, x); return who.length > 1 ? 'both' : who[0] || ''; };
@@ -123,7 +124,7 @@
 
   // ---------- filters / sort ----------
   let narrow = '';   // inside what is nobody's: 'no' or 'yes', has the second reader had it
-  const matches = (s, v, asked = { filter, q, genre, narrow }) => s.book ? bookMatches(s.book, v, { ...asked, bookGenre: genreOf(s) })
+  const matches = (s, v, asked = { filter, q, genre, narrow, got }) => s.book ? bookMatches(s.book, v, { ...asked, bookGenre: genreOf(s) })
     : seriesMatches(s, v, { ...asked, itsGenre: genreOf(s) });
   const sorters = {
     recent: (a, b) => b.s.last.localeCompare(a.s.last) || byTitle(a.s.t, b.s.t),

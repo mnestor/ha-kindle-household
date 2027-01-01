@@ -19,6 +19,23 @@
   }
   let again = false;   // the button reads the library once more, after a first time that failed
   const giving = createReturn({ readers: READERS, box: $('#give-back'), giveBack: (a, sure) => kindle.giveBack(a, sure), esc });
+  // Printed books. One that went in is on the shelf once the app has made the pages again, a few seconds later.
+  const printedSays = async r => { const doc = await r.json().catch(() => ({})); if (!r.ok) throw new Error(doc.error || 'The app could not be reached. Try again.'); return doc; };
+  let printedWait = 0;
+  const printed = createPrinted({ box: $('#printed'), esc,
+    get: async () => printedSays(await ask('api/physical', { cache: 'no-store' })),
+    post: async body => printedSays(await ask('api/physical', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })),
+    changed: async (id, there) => {   // there: whether the book is to be on the shelf now, or off it
+      const mine = ++printedWait, a = 'hc-' + id;
+      for (let i = 0; i < 30 && mine === printedWait; i++) {
+        await new Promise(r => setTimeout(r, 3000));
+        let doc; try { doc = await freshData(); } catch (e) { continue; }
+        if ([...doc.series.flatMap(s => s.books), ...doc.standalone].some(b => b.a === a) !== there || mine !== printedWait) continue;
+        takeOver(doc); startFilter(); renderInPlace();
+        say(there ? 'The printed book is on the shelf.' : 'The printed book is off the shelf.');
+        return;
+      }
+    } });
   // New data waits while somebody types, chooses, has a sheet open or scrolls: it would change what is under their hand.
   let scrolled = 0;
   const busyHere = () => held || saving || typing() || Date.now() - scrolled < 1000 || !!$('dialog[open]') || !!document.activeElement.closest('#list select, #list form.place, #bulk')
