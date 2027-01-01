@@ -128,7 +128,13 @@
     background: var(--surface); color: var(--ink);
   }
   .search input::placeholder { color: var(--muted); }
-  .search svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--muted); }
+  .search input::-webkit-search-cancel-button { display: none; }   /* the page has its own, on a phone too */
+  .search:has(#q-clear:not([hidden])) input { padding-right: 44px; }
+  #q-clear { position: absolute; right: 0; top: 0; width: 44px; height: 100%; display: grid; place-items: center; border: 0; border-radius: var(--radius); background: none; color: var(--muted); cursor: pointer; }
+  #q-clear[hidden] { display: none; }
+  #q-clear:hover { color: var(--ink); }
+  #q-clear svg { width: 16px; height: 16px; }
+  .search > svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--muted); }
 
   /* ---------- toolbar ---------- */
   .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 10px; }
