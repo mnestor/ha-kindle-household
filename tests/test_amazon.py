@@ -47,5 +47,15 @@ class Session(Case):
                 except urllib.error.HTTPError as e: got = e.code
             self.assertEqual(got, says)
 
+    def test_a_book_no_longer_in_the_store_has_no_length(self):
+        """Its page is gone. That ended the whole run, every morning, when everything was asked about."""
+        class Gone:
+            def get(self, path): raise urllib.error.HTTPError('u', 404, 'x', {}, None)
+        (self.data / 'device.json').write_text('{}')
+        self.assertIsNone(amazon.Kindle(self.data / 'device.json', Gone()).length('A1'))
+        class Down:
+            def get(self, path): raise urllib.error.HTTPError('u', 500, 'x', {}, None)
+        with self.assertRaises(urllib.error.HTTPError): amazon.Kindle(self.data / 'device.json', Down()).length('A1')
+
 
 if __name__ == '__main__': unittest.main()

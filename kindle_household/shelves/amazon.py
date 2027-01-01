@@ -343,7 +343,10 @@ class Kindle:
             raise
 
     def length(self, asin):
-        _, page = self.session.get(f'/dp/{asin}')
+        try: _, page = self.session.get(f'/dp/{asin}')
+        except urllib.error.HTTPError as e:
+            if e.code in (404, 410): return None   # no longer in the store: a book you have that Amazon stopped selling
+            raise
         if 'validateCaptcha' in page: raise RuntimeError('Amazon wants to see a person')
         return pages(page)
 
