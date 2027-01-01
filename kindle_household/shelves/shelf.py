@@ -1,6 +1,6 @@
 """Each reader's page as data: the series and books they read, what nobody filed, and what Amazon and Hardcover say about them."""
 import collections, copy, re
-from . import accounts, amazon, covers, db, marks, places, synopsis
+from . import accounts, amazon, covers, db, marks, physical, places, synopsis
 
 RULES = [
     ('LitRPG', r'litrpg|gamelit|game ?lit|gaming fantasy|mage gaming|role.?playing|video game'),
@@ -128,6 +128,8 @@ def run(data):
     shared_titles = {x.lower() for x in db.read(data, 'shared_series', [])}
     links, dead_asins = db.table(data, 'hardcover_links'), covers.dead(data)
     dead = {a: (links.get(a) or {}).get('slug') for a in sorted(dead_asins)}   # gone from Amazon -> Hardcover's name for it
+    printed = physical.books(data)
+    dead.update({physical.asin(id): b.get('slug') for id, b in printed.items()})   # a printed book is only on Hardcover
 
     def flags(a):
         i = by_asin.get(a)
@@ -201,6 +203,7 @@ def run(data):
                 if not b.get('read'): b['at'] = at[b['a']]
 
     words, pictures, recommended = synopsis.load(data), covers.load(data), db.read(data, 'recommendations', {})
+    pictures.update({physical.asin(id): {'img': b['img']} for id, b in printed.items() if b.get('img')})   # a whole address, of Hardcover's
     for p in people:
         id = p['id']
         total = S['total'] if id == main else len({b['a'] for s in series[id] for b in s['books']}) + len(single[id])

@@ -102,6 +102,14 @@ test('books are narrowed to those owned or those from Kindle Unlimited, and a se
   p.press('filter', 'next'); assert.match(p.list(), /Series S/); p.change('#got', 'ku'); assert.match(p.list(), /Series S/);
   p.change('#genre', 'Fantasy'); assert.equal(p.page.get('#clear').textContent, 'Clear genre and got by');
 });
+test('a printed book is its own way to have it, opens on Hardcover, and is never said to be gone from Amazon', async () => {
+  const doc = { ...DOC, dead: { ...DOC.dead, 'hc-5': 'two' }, standalone: [...DOC.standalone, book('hc-5', null, { t: 'On paper', ph: 1, bd: 'H', by: ['ann'] })] };
+  const p = open(doc, { ...MARKS, 'hc-5': mine }); await settled(); p.press('filter', 'single');
+  p.change('#got', 'print'); assert.match(p.list(), /On paper/); assert.doesNotMatch(p.list(), /Title X1/); assert.match(p.list(), /print/);
+  p.change('#got', 'own'); assert.doesNotMatch(p.list(), /On paper/);
+  p.change('#got', ''); p.press('.row-head', '', 'hc-5');
+  assert.match(p.shown(), /hardcover\.app\/books\/two/); assert.doesNotMatch(p.shown(), /no longer on Amazon/);
+});
 test('the Settings page is put together from parts that fit', () => {
   const settings = execFileSync('python3', ['-c', "from shelves import pages; print(pages.template('settings'))"], { cwd: APP, encoding: 'utf8' });
   assert.doesNotMatch(settings, /__(PAGE|SHELF)_/); assert.doesNotMatch(html, /__(PAGE|SHELF)_/);

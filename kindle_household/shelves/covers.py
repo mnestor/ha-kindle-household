@@ -59,7 +59,7 @@ def known(entry, field):
 def crawl(data, asins, cache, table, *, field, find, describe, broken, name, limit, log):
     """Read the book pages of `asins` and keep what `find` gets from each as cache[asin][field]. Returns the cache."""
     data, today = Path(data), datetime.date.today().isoformat()
-    todo = [a for a in dict.fromkeys(asins) if a and not known(cache.get(a), field)]
+    todo = [a for a in dict.fromkeys(asins) if a and not a.startswith('hc-') and not known(cache.get(a), field)]   # a printed book has no page at Amazon
     if not todo: return cache
     try: s = amazon.Session(data)
     except Exception as e:

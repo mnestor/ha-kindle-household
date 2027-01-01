@@ -11,6 +11,8 @@
   PATCH  /api/kindle           <- {"return": asin, "sure": bool}   give a borrowed book back; 409 while another one is going
   GET    /api/settings, PATCH /api/settings   see settings.py
   POST   /api/database         a database file to put in the place of this one
+  GET    /api/physical         -> the printed books, and the last search (physical.py)
+  POST   /api/physical         <- {"find": words} | {"add": Hardcover id} | {"remove": Hardcover id}
   GET    /health
 
 Everything but /health only from Home Assistant's ingress or that proxy. The integration has a port of its own, with a key.
@@ -18,7 +20,7 @@ This process cannot read the Amazon sign-ins; what needs them is asked of app.py
 """
 import hmac, json, os, re, socket, threading, time, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from . import counts, db, marks, pages, progress, settings, standalone, upload
+from . import counts, db, marks, pages, physical, progress, settings, standalone, upload
 
 PORT, INTEGRATION_PORT = 8099, 8098
 INGRESS = '172.30.32.2'   # the address Home Assistant's ingress always comes from
@@ -130,6 +132,7 @@ class Pages(Base):
                 ('GET', 'api/kindle'): self.going_on, ('PATCH', 'api/kindle'): self.kindle,
                 ('GET', 'api/settings'): lambda: settings.show(self.data, viewer, self.integration), ('PATCH', 'api/settings'): lambda: self.change_settings(viewer),
                 ('POST', 'api/database'): lambda: self.database(viewer),
+                ('GET', 'api/physical'): lambda: physical.shown(self.data), ('POST', 'api/physical'): lambda: self.printed(viewer),
                 ('GET', 'api/state'): lambda: self.marked(marks.state(self.data, self.reader(parts[2]))), ('PATCH', 'api/state'): lambda: self.mark(viewer, self.reader(parts[2])),
                 ('GET', 'api/page'): lambda: self.made('pages', self.reader(parts[2])), ('GET', 'api/elsewhere'): lambda: self.made('elsewhere', self.reader(parts[2]))}
         of_one = parts[:2] in (['api', 'state'], ['api', 'page'], ['api', 'elsewhere'])
@@ -169,6 +172,14 @@ class Pages(Base):
         if marks.kindle(self.data)['returning']: raise Refused(409, 'one book at a time')
         marks.ask_return(self.data, asin, sure)
         return self.going_on()
+
+    def printed(self, viewer):
+        doc = self.body()
+        if len(doc) != 1: raise ValueError('find, add or remove')
+        if 'find' in doc: physical.ask_search(self.data, doc['find']); return physical.shown(self.data)
+        if 'add' in doc: return physical.add(self.data, doc['add'], self.own(viewer))
+        if 'remove' in doc: return physical.remove(self.data, doc['remove'])
+        raise ValueError('find, add or remove')
 
     def change_settings(self, viewer):
         settings.change(self.data, self.body(), viewer)

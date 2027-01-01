@@ -22,9 +22,10 @@ function bookView(b, { mark, own, read, me, other }) {
 // text: what is searched; had: the second reader has or had it; under: which other filters fit, by name.
 // The same as SHELF in away.py.
 const AWAY = ['finished', 'paused', 'dropped'];
-// got: 'own' (bought, or shared in the family) or 'ku' (Kindle Unlimited, lent now or before). A series with both fits both.
-const WAYS = { own: ['P', 'O'], ku: ['A', 'R'] };
-const gotBy = (books, got) => !got || books.some(b => WAYS[got].includes(b.st));
+// got: 'own' (bought, or shared in the family), 'ku' (Kindle Unlimited, lent now or before) or 'print' (a printed book of
+// the household, physical.py). A series with some of each fits each.
+const WAYS = { own: b => ['P', 'O'].includes(b.st) && !b.ph, ku: b => ['A', 'R'].includes(b.st), print: b => !!b.ph };
+const gotBy = (books, got) => !got || books.some(WAYS[got]);
 function isShown(v, { filter, q, genre, narrow, got }, { text, itsGenre, had, under, books }) {
   const t = q.trim().toLowerCase();
   if (t && !text.toLowerCase().includes(t)) return false;

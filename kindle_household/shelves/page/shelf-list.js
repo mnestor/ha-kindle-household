@@ -61,7 +61,7 @@
   const narrowed = () => filter !== 'stats' && !!(q.trim() || (genre || gotOn()) && !['recs', 'norecs'].includes(filter));
   // Borrowed now is Kindle Unlimited by itself, and suggestions are not anybody's yet.
   const gotOn = () => got && !['recs', 'norecs', 'borrow', 'stats'].includes(filter);
-  const GOT = { own: 'owned', ku: 'Kindle Unlimited' };
+  const GOT = { own: 'owned', ku: 'Kindle Unlimited', print: 'print' };
   // shown: how many rows the list has now.
   function renderMenu(every, shown) {
     const unfiled = every.filter(x => x.v.unfiled), had = unfiled.filter(({ s }) => s.book ? s.book.sd || s.book.sh : s.had).length, gone = recsOf(true).length;

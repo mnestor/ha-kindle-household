@@ -301,6 +301,19 @@
   #status h3, .sheet h3 { margin: 16px 0 8px; font-size: 14px; }
   #give-back { height: fit-content; padding-top: 18px; }
   #give-back p { margin: 14px 0 0; }
+  /* Printed books */
+  #printed { height: min(720px, 90dvh); }
+  .pr-top { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 16px 10px; background: var(--surface); }
+  .pr-find { display: flex; gap: 8px; margin: 4px 0 12px; }
+  .pr-find input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; }
+  .pr-list { list-style: none; margin: 0; padding: 0; }
+  .pr-book { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .pr-book b, .pr-by, .pr-facts { display: block; }
+  .pr-by, .pr-facts, .pr-added { color: var(--muted); font-size: 13px; }
+  .pr-cover { width: 44px; height: 66px; object-fit: cover; border-radius: 4px; }
+  .pr-cover.blank { display: block; border: 1px dashed var(--line-strong); }
+  .pr-note { color: var(--muted); }
+  .pr-note.bad { color: var(--bad, #b42318); }
   #status p { margin: 14px 0 0; font-size: 14px; color: var(--muted); }
   .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .choices .btn { min-height: 44px; font-size: 15px; }

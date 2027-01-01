@@ -1,6 +1,6 @@
 """Which books form a series, in what order, and what is still missing from it: what Amazon says, and what a reader said."""
 import collections, datetime, html, re
-from . import amazon, covers, db, marks, progress, sets, synopsis
+from . import amazon, covers, db, marks, physical, progress, sets, synopsis
 
 def parse_pos(title):
     """Return (pos:float|None, range:(lo,hi)|None, omnibus:bool)"""
@@ -94,6 +94,17 @@ def _put_in(merged, single, owned, placed):
         s['books'].insert(0, dict(b, lo=1)); grouped.add(a)
     return [b for b in single if b['a'] not in grouped]
 
+def _printed(merged, single, printed):
+    """The household's printed books (physical.py): into the series of that name, or one of their own. Returns the single ones."""
+    alone = []
+    for id, p in sorted(printed.items(), key=lambda x: x[1]['d']):
+        b = {'a': physical.asin(id), 't': p['t'], 'au': p.get('au') or None, 'st': 'P', 'bd': 'H', 'd': p['d'], 'ph': 1}
+        if not p.get('s'): alone.append(b); continue
+        s = next((s for s in merged.values() if sets.bare(s['t']) == sets.bare(p['s']) and not (s['au'] and p.get('au') and sets.writer(s['au']) != sets.writer(p['au']))), None)
+        s = s or merged.setdefault(f"hcs-{p['sid']}", {'id': None, 'k': f"hcs-{p['sid']}", 't': p['s'], 'au': p.get('au'), 'n': None, 'books': []})
+        s['books'].insert(0, dict(b, p=p.get('p')))   # first: the last book stands for the series at Amazon
+    return single + alone
+
 def _numbered(found, title, words, held):
     """The books with their place in the series, and the places nothing holds any more. held: how many a complete one
     has, unless it says so itself."""
@@ -109,7 +120,7 @@ def _numbered(found, title, words, held):
                 if last: rng = 1, last
         elif not of_sets and not b.get('pl') and (rng := sets.span(b['t'])): p, omni = None, True   # Amazon's number is the place of the set, among the stories
         books.append({'a': b['a'], 't': b['t'], 'p': fmt(p), 'r': list(rng) if rng else None, 'o': omni,
-                      'st': b['st'], 'bd': b.get('bd', 'K'), 'd': b['d'], **{k: 1 for k in ('pl', 'lo') if b.get(k)}})
+                      'st': b['st'], 'bd': b.get('bd', 'K'), 'd': b['d'], **{k: 1 for k in ('pl', 'lo', 'ph') if b.get(k)}})
     # The same title at two places is a new edition that got another number. The lower one counts, or the series looks longer than it is.
     by_title, dropped = {}, set()
     for b in books:
@@ -144,7 +155,7 @@ def _whole(item):
 
 def _one(s, key, series_pages, book_series, known_covers, going, words, behind):
     """One series as the page shows it."""
-    made = not s['id'] and all(b.get('pl') or b.get('lo') for b in s['books'])   # Amazon knows no such series
+    made = not s['id'] and all(b.get('pl') or b.get('lo') or b.get('ph') for b in s['books'])   # Amazon knows no such series
     real = behind.get(key) or {} if made else {}   # what enrich.py found out about it
     asks = real.get('first') if made else s['books'][-1]['a']   # the book whose page names the series
     sid = s['id'] or book_series.get(asks, {}).get('series')
@@ -160,6 +171,8 @@ def _one(s, key, series_pages, book_series, known_covers, going, words, behind):
     if page:   # fresher than what the books say
         if page['count'] >= (hi or 0): n = page['count']
         pre, items = _announced(page, known_covers)
+    elif real.get('pre'):   # what Hardcover says is coming, for a series Amazon has no page of
+        pre = {int(at): datetime.date.fromisoformat(d).strftime('%B %-d, %Y') for at, d in real['pre'].items()}
     if any(b['o'] for b in books) and not sets.OF_SETS.search(s['t']):   # sets have places at the end, but are no next book
         mine = {b['a'] for b in books}
         places = {num(b['p']) for b, now in zip(s['books'], books, strict=True) if now['r'] and isinstance(b.get('p'), (str, int, float))}
@@ -193,7 +206,7 @@ def run(data):
     _loans(owned, [b for s in d['series'] for b in s['books']] + d['standalone'])
     merged = _by_title(d['series'])
     _unpack(merged)
-    single = _put_in(merged, d['standalone'], owned, marks.placements(data))
+    single = _printed(merged, _put_in(merged, d['standalone'], owned, marks.placements(data)), physical.books(data))
     known = db.table(data, 'series_pages'), db.table(data, 'book_series'), covers.load(data), progress.going(data), synopsis.load(data), db.table(data, 'series_behind')
     out, keys = [], set()
     for s in merged.values():
@@ -201,7 +214,7 @@ def run(data):
         if key in keys: key += '-2'
         keys.add(key)
         out.append(_one(s, key, *known))
-    standalone = [{'a': b['a'], 't': b['t'], 'au': b.get('au') or '', 'st': b['st'], 'bd': b.get('bd', 'K'), 'd': b['d']} for b in single]
+    standalone = [{'a': b['a'], 't': b['t'], 'au': b.get('au') or '', 'st': b['st'], 'bd': b.get('bd', 'K'), 'd': b['d'], **({'ph': 1} if b.get('ph') else {})} for b in single]
     standalone.sort(key=lambda b: b['d'], reverse=True)
     result = {'exported': d['exported'], 'total': d['total'], 'series': out, 'standalone': standalone}
     db.write(data, 'series', result)

@@ -5,8 +5,8 @@ similar to what each reader keeps, the recommendations. It also knows which seri
 missing, unfiled books first. Books Amazon has dropped or says nothing about are looked up at Hardcover by title and
 author.
 """
-import datetime
-from . import covers, db, hardcover, marks, sets, shelf, sync, synopsis
+import datetime, re
+from . import covers, db, hardcover, marks, physical, sets, shelf, sync, synopsis
 
 SHORTLIST = 150   # similar books looked up per reader; many turn out to be known, or the same series
 SHOWN = 30        # recommendations per reader
@@ -107,23 +107,28 @@ def _named(book, title):
     rows = [r['series'] for r in book.get('book_series') or [] if r.get('series')]
     return next((s['id'] for s in rows if sets.bare(s['name']) == sets.bare(title)), None)
 
-def behind(data, log=print):
-    """For a series Amazon does not name, made of an omnibus or by a reader: how many books it has, and one that leads to its page at Amazon."""
-    today, old = datetime.date.today(), db.table(data, 'series_behind')
-    made = [s for s in library(data)[0] if s.get('made')]
-    found = hardcover.by_asin(b['a'] for s in made for b in s['books'])
+def behind(data, log=print, only_printed=False):
+    """For a series Amazon does not name, made of an omnibus, by a reader or of printed books: how many books it has, which
+    are announced, and one that leads to its page at Amazon. only_printed: the series of printed books not looked up yet."""
+    today, old, printed = datetime.date.today(), db.table(data, 'series_behind'), physical.books(data)
+    sids = {physical.asin(id): p['sid'] for id, p in printed.items() if p.get('sid')}   # Hardcover said which series, when it was added
+    made = [s for s in library(data)[0] if s.get('made') and (not only_printed or s['k'] not in old and any(b['a'] in sids for b in s['books']))]
+    if not made: return
+    found = hardcover.by_asin(b['a'] for s in made for b in s['books'] if not physical.is_printed(b['a']))
     waits = lambda e: e and not e.get('id') and today - datetime.date.fromisoformat(e['at']) < covers.MISS_TTL
     ids = {}
     for s in made:
         was = old.get(s['k']) or {}
-        ids[s['k']] = (was.get('id') or next((i for b in s['books'] if (i := _named(found.get(b['a']) or {}, s['t']))), None)
+        ids[s['k']] = (was.get('id') or next((sids[b['a']] for b in s['books'] if b['a'] in sids), None)
+                       or next((i for b in s['books'] if (i := _named(found.get(b['a']) or {}, s['t']))), None)
                        or (None if waits(was) else hardcover.series_named(s['t'], s['au'])))
     books, now = hardcover.books_of(dict.fromkeys(i for i in ids.values() if i)), {}
     for key, id in ids.items():
         was, whole = old.get(key) or {}, [b for b in books.get(id, []) if float(b['at']).is_integer() and b['at'] >= 1]
         out = int(max((b['at'] for b in whole if b['date'] and b['date'] <= today.isoformat()), default=0)) or None
         if not id and waits(was): continue   # the day it was last looked for has to stay
-        now[key] = {'id': id, 'first': was.get('first') or next((b['asin'] for b in whole if b['asin']), None), 'n': out, 'held': was.get('held') or out, 'at': today.isoformat()}
+        pre = {str(int(b['at'])): b['date'] for b in whole if re.fullmatch(r'\d{4}-\d\d-\d\d', b['date']) and b['date'] > today.isoformat()}
+        now[key] = {'id': id, 'first': was.get('first') or next((b['asin'] for b in whole if b['asin']), None), 'n': out, 'held': was.get('held') or out, 'at': today.isoformat(), **({'pre': pre} if pre else {})}
     db.put(data, 'series_behind', now)
     log(f'hardcover: knows the series of {sum(bool(i) for i in ids.values())} of {len(made)} that Amazon does not name')
 

@@ -34,7 +34,7 @@ def ask(query, variables):
     if doc.get('errors') or doc.get('error'): raise RuntimeError('Hardcover: ' + json.dumps(doc.get('errors') or doc['error'])[:300])
     return doc['data']
 
-BOOK = '''id title slug description rating compilation canonical_id cached_similar_book_ids
+BOOK = '''id title slug description rating compilation release_date canonical_id cached_similar_book_ids
   image { url } contributions { contribution author { name } } default_ebook_edition { asin }
   book_series { position featured series { id name } }'''
 

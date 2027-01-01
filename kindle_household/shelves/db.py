@@ -11,8 +11,8 @@ NAME = 'shelves.db'
 VERSION = 3
 DOCUMENTS = {'library', 'devices', 'series', 'series_books', 'series_weekly', 'genre_reps', 'shared_series', 'device_names', 'amazon_names', 'device_accounts', 'device_books', 'their_devices', 'recommendations',
              'collections', 'changes', 'progress', 'last_sync', 'last_quick', 'last_return', 'places_full', 'now', 'schedule',
-             'accounts', 'connect', 'imported', 'mail', 'hardcover', 'options', 'ha_users'}
-TABLES = {'covers', 'synopses', 'genres', 'hardcover_genres', 'series_pages', 'book_series', 'series_behind', 'hardcover_links', 'places', 'page_counts', 'notified', 'pages', 'elsewhere', 'users', 'their_collections'}
+             'accounts', 'connect', 'imported', 'mail', 'hardcover', 'options', 'ha_users', 'physical_found'}
+TABLES = {'covers', 'synopses', 'genres', 'hardcover_genres', 'series_pages', 'book_series', 'series_behind', 'hardcover_links', 'places', 'page_counts', 'notified', 'pages', 'elsewhere', 'users', 'their_collections', 'physical'}
 
 # No WAL: the whole database is one file, which can be copied, uploaded and restored as it is.
 SCHEMA = '''
@@ -87,6 +87,11 @@ def keys(data, name):
 def put(data, name, changes):
     """Adds or replaces these keys. Give only what changed: the others may have been changed by somebody else."""
     _known(name, TABLES); _put(data, name, changes)
+
+def drop(data, name, gone):
+    """Takes these keys out."""
+    _known(name, TABLES)
+    with connect(data) as c, transaction(c): c.executemany('DELETE FROM entries WHERE name=? AND key=?', [(name, k) for k in gone])
 
 def _put(data, name, changes):
     rows = [(name, k, text(v), now()) for k, v in changes.items()]

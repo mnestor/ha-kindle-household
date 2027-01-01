@@ -14,6 +14,7 @@ KINDLE, BOOKS = 'kindle-wanted', 'books-wanted'   # written when the Kindle coll
 RETURN = 'return-wanted'   # {asin, sure, at}: a borrowed book to give back
 FULL = 'full-wanted'   # everything the weekly run does, now: the first time an account is connected
 CONNECT = 'connect-wanted'   # {person, do, id}, see connect.py
+LOOKUP = 'lookup-wanted'   # {q} a search of Hardcover, or {behind} the series of printed books just added, see physical.py
 IMPORT = 'import-wanted'   # an uploaded database is to replace this one, see upload.py
 MOST = 2   # readers: the pages show one other shelf
 BY = 'by:'

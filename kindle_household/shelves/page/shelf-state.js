@@ -53,7 +53,7 @@
     const words = encodeURIComponent((title.split(/[:(]/)[0].trim() || title) + ' ' + (au || '').split(/[;,]/)[0] + (what === 'series' ? ' series' : ''));
     return `<span class="lookups">Look up: ${LOOKUPS.map(([name, url]) => `<a href="${url}${name === 'Hardcover' ? encodeURIComponent(title.split(/[:(]/)[0].trim() || title) : words}" target="_blank" rel="noopener">${name}</a>`).join(' ')}</span>`;
   };
-  const goneTag = a => Object.hasOwn(DEAD, a) ? `<span class="tag miss">no longer on Amazon${DEAD[a] ? ', opens Hardcover' : ', opens a search'}</span>` : '';
+  const goneTag = a => Object.hasOwn(DEAD, a) && !a.startsWith('hc-') ? `<span class="tag miss">no longer on Amazon${DEAD[a] ? ', opens Hardcover' : ', opens a search'}</span>` : '';
 
   // '', a reader's id, or 'both'.
   const ownerOf = (k, x) => { const who = readersOf(store.overrides, k, x); return who.length > 1 ? 'both' : who[0] || ''; };
