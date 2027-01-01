@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.0
+
+- **Ask an assistant about your books.** Claude, or another assistant that speaks MCP, can search the library, list what is out or announced, show a series, and add or take off printed books. In Home Assistant at `/api/kindle_household/mcp`, with Home Assistant's sign-in; in the standalone container at `/mcp`, with its own. See *Ask an assistant* in the documentation.
+
 ## 0.10.0
 
 - **Printed books.** *Printed books*, next to *Get new books*, finds a book on Hardcover and adds it. It joins its series on the shelf, or makes one, and that series shows what is out and what is coming, like the Kindle ones. *Got by → Print* shows only these. Needs the Hardcover token.
