@@ -7,6 +7,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.device_registry import DeviceEntry
 
+from . import assistant
 from .client import KindleClient
 from .const import CONF_KEY, DOMAIN
 from .coordinator import KindleConfigEntry, KindleCoordinator
@@ -25,6 +26,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: KindleConfigEntry) -> bo
     entry.runtime_data = KindleCoordinator(hass, entry, client)
     await entry.runtime_data.async_config_entry_first_refresh()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    assistant.register(hass)
     return True
 
 

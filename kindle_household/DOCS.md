@@ -62,13 +62,29 @@ The weekly summary leaves out a series once every reader of it has paused, dropp
 
 ### Books on paper
 
-**Printed books** finds a book on Hardcover by its title and author, and adds it. It is a book like the others then: in its series with your Kindle books, or in a series of its own, and it goes on the shelf of whoever added it. Its series shows what is out and what is coming, from Hardcover. **Got by → Print** shows only what you have on paper. Printed books are the household's, not one reader's. This needs a Hardcover token, see below.
+**Printed books** finds a book on Hardcover by its title and author, and adds it. It is a book like the others then: in its series with your Kindle books, or in a series of its own, and it goes on the shelf of whoever added it. Its series shows what is out and what is coming, from Hardcover. **Got by → Print** shows only what you have on paper, and **Got by → Audiobook** what you have from Audible. *Owned* is ebooks. Printed books are the household's, not one reader's. This needs a Hardcover token, see below.
 
 ### Find something new to read
 
 **You might like** suggests up to 30 books to each reader. It needs a free Hardcover account, see [Suggestions and Hardcover](#suggestions-and-hardcover).
 
 Press **?** or choose **Help** in the menu for what the numbers mean and the keyboard shortcuts.
+
+### Ask an assistant
+
+An assistant such as Claude can read the household's books, and add or take off printed books, through the Model Context Protocol (MCP). It signs in to Home Assistant as you, and sees what you marked. It cannot change anything else.
+
+In Claude (the app or claude.ai): *Settings → Connectors → Add custom connector*. Give it a name and this address, with your own Home Assistant address in front:
+
+```
+https://your-home-assistant/api/kindle_household/mcp
+```
+
+Under *Advanced settings*, leave the OAuth client ID and secret empty, or choose Claude's published identity where the form offers it. Claude then opens Home Assistant's sign-in. Sign in as yourself: the shelf that belongs to your Home Assistant user is the one it sees.
+
+Claude reaches Home Assistant from the internet, so this needs an address that works from outside, such as Home Assistant Cloud or your own. It needs the integration (see [Setting up](#setting-up)) too. Assistants that take a token instead can use a long-lived access token from your Home Assistant profile, as `Authorization: Bearer …`.
+
+What it can do: search the library, list what has a next book out or announced, what you finished, paused or dropped, what is in print or from Kindle Unlimited, show a series in full, and find, add and take off printed books.
 
 ## Suggestions and Hardcover
 

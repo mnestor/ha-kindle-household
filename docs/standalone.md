@@ -262,6 +262,37 @@ Let only the computer itself reach the app, by adding this to the container:
 
 The app then sees the address of Docker's gateway instead of the proxy's. Open the page once: it is refused, and the first thing on that line in the container's log is the address to put in `TRUSTED_PROXY`. Every program on that computer can then reach the app and say to be anybody, so do this only where you trust them all. In nginx, use `http://127.0.0.1:8099` instead of `http://kindle:8099`.
 
+## An assistant (MCP)
+
+An assistant such as Claude can read the household's books, and add or take off printed books, at `PUBLIC_URL/mcp`. The app signs it in itself, with OAuth: you are asked once, behind your proxy's login, whether to let it in, and it sees your shelf.
+
+The proxy has to let the assistant reach these without its login. They have no `Remote-User`, and the app does not read one there:
+
+- `/mcp`
+- `/oauth/token` and `/oauth/register`
+- `/.well-known/oauth-protected-resource`, `/.well-known/oauth-protected-resource/mcp` and `/.well-known/oauth-authorization-server`
+
+`/oauth/authorize` stays behind the login: there you say yes. With Traefik, a second router without the middleware:
+
+```yaml
+      traefik.http.routers.kindle-mcp.rule: Host(`books.example.com`) && (Path(`/mcp`) || Path(`/oauth/token`) || Path(`/oauth/register`) || PathPrefix(`/.well-known/`))
+      traefik.http.routers.kindle-mcp.entrypoints: websecure
+      traefik.http.routers.kindle-mcp.tls: "true"
+      traefik.http.routers.kindle-mcp.service: kindle
+```
+
+With nginx, next to `location /`:
+
+```nginx
+    location ~ ^/(mcp|oauth/token|oauth/register|\.well-known/.*)$ {
+        proxy_set_header Remote-User   "";
+        proxy_set_header Host          $http_host;
+        proxy_pass http://kindle:8099;
+    }
+```
+
+In Claude: *Settings → Connectors → Add custom connector*, with `https://books.example.com/mcp`. Leave the OAuth client ID and secret empty. This needs `PUBLIC_URL` at the root of its address, without a path after the name: an assistant looks for `/.well-known/` there.
+
 ## Backups and updates
 
 Everything is in the volume at `/data`. Stop the container while you copy it, as the database must not be written to meanwhile. **A copy holds the Amazon sign-in**, so encrypt the ones that leave the house.
