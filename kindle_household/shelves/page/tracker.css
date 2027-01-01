@@ -262,6 +262,12 @@
   }
   .controls .field { display: flex; flex-direction: column; gap: 4px; }
   .controls .who { display: flex; flex-wrap: wrap; gap: 8px; }
+  .stars { display: inline-flex; }
+  .stars button { min-width: 36px; min-height: 36px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--muted); font-size: 24px; line-height: 1; cursor: pointer; }
+  .stars button.on, .rated { color: var(--amber); }
+  .stars button:hover { background: var(--surface-2); }
+  .rated { letter-spacing: 1px; white-space: nowrap; }
+  .sort-card .stars button { min-width: 44px; min-height: 44px; font-size: 28px; }
   .controls label, .controls .label { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
   .controls input[type=number] { width: 84px; padding: 6px 8px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); font-family: var(--font-mono); }
   .controls select { padding: 6px 8px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); }

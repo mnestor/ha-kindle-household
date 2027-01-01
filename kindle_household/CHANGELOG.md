@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.0
+
+- **Rate a series or a single book with one to five stars.** The stars are with the other fields of an open row, and on the card on a phone. Press the star that is set to take the rating away. It shows on the row, and each reader has their own.
+- **Sort by *Highest rated*.**
+
 ## 0.8.3
 
 - **The search box has a button that empties it.** No more holding the delete key on a phone.

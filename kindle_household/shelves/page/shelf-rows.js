@@ -31,6 +31,9 @@
     const at = coverPos(s.cv, [v.nextForReader, v.nextOutR, v.nextOut, v.coming && v.coming.num]);
     return at == null ? `<span class="${cls} blank" aria-hidden="true"></span>` : `<img class="${cls}" src="https://m.media-amazon.com/images/I/${esc(s.cv[at])}._SY${height}_.jpg" alt="" loading="lazy"${s.book ? '' : ` title="${at === '*' ? 'Newest book' : 'Book ' + at}"`}>`;
   }
+  // A reader's own rating: shown, and five buttons to give it. The one that is set takes it away again.
+  const starsShown = n => n ? `<span class="rated" role="img" aria-label="${n} of 5 stars">${'★'.repeat(n)}${'☆'.repeat(5 - n)}</span>` : '';
+  const starButtons = (k, n) => `<span class="stars">${[1, 2, 3, 4, 5].map(i => `<button type="button" class="${i <= n ? 'on' : ''}" data-stars="${i}" data-of="${esc(k)}" aria-pressed="${i === n}" aria-label="${i} of 5 stars${i === n ? ', press to remove' : ''}">${i <= n ? '★' : '☆'}</button>`).join('')}</span>`;
   function rowHead(s, v) {
     const au = s.au ? `<span class="au">${esc(s.au.split(';')[0])}</span>` : '';
     const g = genreOf(s); const gtag = g ? `<span class="genre" title="${esc((s.cats || []).join(' · ') || 'set by you')}">${esc(g)}</span>` : '';
@@ -49,6 +52,7 @@
     }
     if (v.own === 'both') meta.push(LOOKING ? `read by ${esc(READERS.map(r => r.name).join(' and '))}` : 'marked: both of you read this');
     else if (v.own && !LOOKING) meta.push(`marked ${v.own === ME ? 'yours' : esc(OTHER) + '’s'}`);
+    if (v.stars) meta.unshift(starsShown(v.stars));
     if (v.note) meta.push(`note: ${esc(v.note)}`);
     return `<div class="row-head">
       ${coverImg(s, v, 160)}<div class="title-block"><h2 class="title"><button class="open" type="button" id="open-${esc(s.k)}" aria-expanded="${openKey === s.k}">${esc(s.t)}</button> ${au}${gtag}</h2><div class="where">${v.where || 'Not part of a series'}</div>${stopLine(s, v)}</div>
@@ -131,6 +135,7 @@
       <div class="field"><label for="${s.book ? 'stop' : 'chapter'}-${id}">Stopped at chapter</label><input type="text" class="chapter" id="${s.book ? 'stop' : 'chapter'}-${id}" name="stopc" maxlength="200" autocomplete="off" value="${esc(stop.c)}" placeholder="e.g. 12"></div>
       <div class="field"><label for="status-${id}">Status</label><select id="status-${id}" name="status">${options(v.back ? 'back' : o.status || 'auto', statuses)}</select></div>
       ${v.toSort ? '' : `<div class="field" role="group" aria-labelledby="who-${id}"><span class="label" id="who-${id}">Whose it is: ${whoseIs(v.own, WHO)}</span><span class="who">${readerChoices(v).map(([does, text]) => `<button class="btn" type="button" data-who="${does}">${text}</button>`).join('')}</span></div>`}
+      ${v.apart ? '' : `<div class="field" role="group" aria-labelledby="stars-${id}"><span class="label" id="stars-${id}">Your rating</span>${starButtons(s.k, v.stars)}</div>`}
       <div class="field"><label for="genre-${id}">Genre</label><input type="text" class="short" id="genre-${id}" name="genre" list="genres" maxlength="200" value="${esc(o.genre || '')}" placeholder="${esc(s.g || 'e.g. LitRPG')}"></div>
       <div class="field grow"><label for="note-${id}">Note</label><input type="text" id="note-${id}" name="note" maxlength="2000" value="${esc(o.note || '')}" placeholder="${s.book ? 'e.g. lent to a friend' : 'e.g. got repetitive after book 6'}"></div>
       ${v.apart ? '' : `<button class="btn quiet" type="button" data-act="hide">${v.hidden ? 'Unhide' : 'Hide from shelf'}</button>`}

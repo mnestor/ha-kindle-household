@@ -39,6 +39,8 @@
     if (no) { changeMarks({ [no.dataset.dismiss]: { hidden: true } }, `${no.dataset.title}: dismissed. It is under “Dismissed” now.`); return; }
     const out = e.target.closest('[data-takeout]');
     if (out) { changeMarks({ [out.dataset.takeout]: { in: null } }, `${out.dataset.title}: a single book again. ${REMADE}`); return; }
+    const star = e.target.closest('[data-stars]');
+    if (star) { const { s, v } = itemOf(star.dataset.of), n = Number(star.dataset.stars), to = v.stars === n ? null : n; changeMarks({ [s.k]: { stars: to } }, `${s.t}: ${to ? `${to} of 5 stars` : 'rating removed'}.`); return; }
     const who = e.target.closest('[data-who]');
     if (who) { markOne(who.dataset.of || (who.form || who.closest('[data-key]')).dataset.key, who.dataset.who); return; }
     const take = e.target.closest('[data-take]');
