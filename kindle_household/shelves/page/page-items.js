@@ -14,7 +14,7 @@ function bookView(b, { mark, own, read, me, other }) {
     : mark.status === 'finished' ? ['finished', 'Finished', 'done']
     : b.st === 'A' ? ['borrow', 'Borrowed now', 'borrow']
     : read ? ['book', 'Read', 'caught'] : ['book', 'Single book', 'plain'];
-  return { ...at, kind, pillText, pillClass, hidden, read, note: mark.note || '', pre: {} };
+  return { ...at, kind, pillText, pillClass, hidden, read, note: mark.note || '', stars: mark.stars || 0, pre: {} };
 }
 
 // The filters. 'all' is the one called Reading: what is theirs and not put away. Searching from there covers everything.

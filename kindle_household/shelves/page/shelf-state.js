@@ -25,7 +25,7 @@
   const jsonBody = body => body && { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
   const ask = createAsk({ renew: DATA.proxied ? null : () => newSession(window) });
   async function get(path) { const r = await ask('api/' + path, { cache: 'no-store' }); if (!r.ok) throw new Error(path + ': ' + r.status); return r.json(); }
-  // store.overrides: key -> {on, status, hidden, ignored, by:<reader> for each, genre, note, rd:[book numbers read], rda:[asins read]}
+  // store.overrides: key -> {on, status, hidden, ignored, by:<reader> for each, genre, note, stars, rd:[book numbers read], rda:[asins read]}
   const marksOn = shelf => createMarks({ shelf, storage: localStorage, send: async body => {
     const r = await ask('api/state/' + shelf, { ...jsonBody(shelf === VIEWER && body) });
     if (!r.ok || !/json/.test(r.headers.get('content-type') || '')) throw new Error('marks: ' + r.status);
@@ -130,6 +130,7 @@
     backlog: (a, b) => (backlog(b) - backlog(a)) || b.s.last.localeCompare(a.s.last),
     deep: (a, b) => ((b.v.readThrough ?? b.s.hi ?? 0) - (a.v.readThrough ?? a.s.hi ?? 0)) || b.s.last.localeCompare(a.s.last),
     size: (a, b) => (b.s.have - a.s.have) || b.s.last.localeCompare(a.s.last),
+    rated: (a, b) => (b.v.stars - a.v.stars) || b.s.last.localeCompare(a.s.last),
     title: (a, b) => byTitle(a.s.t, b.s.t),
     author: (a, b) => (a.s.au || 'zz').localeCompare(b.s.au || 'zz') || byTitle(a.s.t, b.s.t),
     release: (a, b) => dateKey(a.v.coming && a.v.coming.date).localeCompare(dateKey(b.v.coming && b.v.coming.date)) || b.s.last.localeCompare(a.s.last),

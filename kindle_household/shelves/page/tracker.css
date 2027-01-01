@@ -262,6 +262,15 @@
   }
   .controls .field { display: flex; flex-direction: column; gap: 4px; }
   .controls .who { display: flex; flex-wrap: wrap; gap: 8px; }
+  .stars { display: inline-flex; }
+  .stars button { min-width: 36px; min-height: 36px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--muted); font-size: 24px; line-height: 1; cursor: pointer; }
+  .stars button.on, .rated { color: var(--amber); }
+  .stars button:hover { background: var(--surface-2); }
+  .rated { letter-spacing: 1px; white-space: nowrap; }
+  .sorter-rate { position: relative; display: flex; flex-direction: column; }
+  .sorter-pop { position: absolute; right: calc(100% + 6px); top: 50%; transform: translateY(-50%); z-index: 2; padding: 4px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); }
+  .sorter-pop .stars button { min-width: 46px; min-height: 46px; padding: 0; flex-direction: row; border-radius: var(--radius); color: var(--muted); font-size: 28px; }
+  .sorter-pop .stars button.on { color: var(--amber); }
   .controls label, .controls .label { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
   .controls input[type=number] { width: 84px; padding: 6px 8px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); font-family: var(--font-mono); }
   .controls select { padding: 6px 8px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); }
@@ -333,6 +342,7 @@
   .sort-card:not([data-side=""])[data-side] .sort-side { opacity: 1; }
   .sorter-rail { display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; }
   .sorter-rail button { min-height: 54px; padding: 4px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; border-radius: 10px; background: none; color: var(--ink-2); font-size: 12px; cursor: pointer; }
+  .sorter-rail button.given { color: var(--amber); } .sorter-rail button.given svg { fill: currentColor; }
   .sorter-rail button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
   .sorter-rail button:hover { background: var(--surface-2); }
   .sorter-rail [hidden] { display: none; }

@@ -88,6 +88,12 @@ test('nothing a book says becomes part of the page', async () => {
     for (const k of ['S', 'C', 'P', 'G', 'X1']) { p.press('.row-head', '', k); p.press('status', k); assert.doesNotMatch(p.shown(), /<img src=q/, `${id}, ${k}`); }
   }
 });
+test('a rating is given with a star, shows on the row, and the same star takes it away', async () => {
+  const p = open(); await settled(); p.press('filter', 'next');
+  p.press('stars', '4', 'S'); assert.match(p.list(), /aria-label="4 of 5 stars">★★★★☆/); assert.match(p.page.get('#done-text').textContent, /Series S: 4 of 5 stars/);
+  p.press('.row-head', '', 'S'); assert.match(p.list(), /data-stars="4" data-of="S" aria-pressed="true"/);
+  p.press('stars', '4', 'S'); assert.doesNotMatch(p.list(), /class="rated"/); assert.match(p.page.get('#done-text').textContent, /rating removed/);
+});
 test('the Settings page is put together from parts that fit', () => {
   const settings = execFileSync('python3', ['-c', "from shelves import pages; print(pages.template('settings'))"], { cwd: APP, encoding: 'utf8' });
   assert.doesNotMatch(settings, /__(PAGE|SHELF)_/); assert.doesNotMatch(html, /__(PAGE|SHELF)_/);

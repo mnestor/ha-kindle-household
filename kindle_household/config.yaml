@@ -1,5 +1,5 @@
 name: Kindle household
-version: "0.8.3"
+version: "0.9.0"
 slug: kindle_household
 description: Keep track of your Kindle series and books, alone or for two. What comes next, what is whose, and your collections
 url: https://github.com/mnestor/ha-kindle-household

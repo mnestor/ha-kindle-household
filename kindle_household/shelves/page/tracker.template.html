@@ -44,6 +44,7 @@ __MENU__
         <option value="release">Soonest release</option>
         <option value="deep">Furthest in</option>
         <option value="size">Most books owned</option>
+        <option value="rated">Highest rated</option>
         <option value="title">Title A–Z</option>
         <option value="author">Author A–Z</option>
       </select>
@@ -107,6 +108,7 @@ __MENU__
     <div class="sorter-mid">
       <div class="sorter-stage" tabindex="-1" aria-live="polite"></div>
       <div class="sorter-rail" role="group" aria-label="Status, which files it as yours, or hide it">
+        <div class="sorter-rate"><button type="button" data-sorter="rate" aria-expanded="false" aria-controls="sorter-pop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></svg><span>Rate</span></button><div class="sorter-pop" id="sorter-pop" hidden></div></div>
         <button type="button" data-sorter="finished"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Finished</button>
         <button type="button" data-sorter="dropped"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Dropped</button>
         <button type="button" data-sorter="paused"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>Paused</button>

@@ -44,6 +44,7 @@ FIELDS = {
     'in': _place,   # on a single book: the series it belongs to, by title, and its number there, or [first, last] of a set
     'genre': _text,
     'note': _text,
+    'stars': lambda v: type(v) is int and 1 <= v <= 5,   # a reader's own rating of the row
     'hidden': lambda v: isinstance(v, bool),   # of a reader; from before there was `ignored` also of somebody who is none, which now means the same
     'ignored': lambda v: isinstance(v, bool),
 }

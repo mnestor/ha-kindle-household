@@ -65,6 +65,6 @@ function seriesView(s, { mark: o, own, me, other, shortDate, fmtDate }) {
   if (alsoRead.length) parts.push(`<span class="dim">also read ${alsoRead.join(', ')}</span>`);
   if (s.gaps && s.gaps.length) parts.push(`<span class="dim">missing ${s.gaps.length === 1 ? 'book' : 'books'} ${s.gaps.slice(0, 6).join(', ')}${s.gaps.length > 6 ? '…' : ''}</span>`);
   const where = parts.join(' · ');
-  return { ...at, kind, pillText, pillClass, back, where, readThrough, manual, fromMarks, marks, asins, alsoRead, nextForReader, nextOut, nextOutR, coming, pre, n, hi, hidden: !!o.hidden, note: o.note || '' };
+  return { ...at, kind, pillText, pillClass, back, where, readThrough, manual, fromMarks, marks, asins, alsoRead, nextForReader, nextOut, nextOutR, coming, pre, n, hi, hidden: !!o.hidden, note: o.note || '', stars: o.stars || 0 };
 }
 if (typeof module !== 'undefined') module.exports = { seriesView };

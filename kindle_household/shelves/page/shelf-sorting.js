@@ -30,6 +30,7 @@
     box: $('#sorter'), sheet: $('#about'), sides: { right: 'mine', left: 'ignore' }, names: { right: 'Mine', left: 'Ignore' },
     card: k => { const { s, v } = itemOf(k); return `<div class="sort-head">${coverImg(s, v, 300, 'sort-cover')}<div><h2>${esc(s.t)}</h2><p class="by">${esc((s.au || '').split(';')[0])}</p></div></div>${howFar(s, v)}<p class="facts">${facts(s, v)}${v.unfiled && signOf(s) ? `<br><b>${signOf(s)}</b>` : ''}</p>${v.unfiled ? '' : `<p><span class="pill ${v.pillClass}">${esc(v.pillText)}</span></p>${stopLine(s, v)}`}${extras(s, v)}${words(s) ? `<p class="sort-syn">${esc(words(s))}</p>` : '<p class="facts">No synopsis. “More” has places to look it up.</p>'}`; },
     about: aboutHtml,
+    rating: k => { const { s, v } = itemOf(k); return v.apart || LOOKING ? null : { stars: v.stars, html: starButtons(s.k, v.stars) }; },
     isBook: k => !!itemOf(k).s.book, isOpen: k => exists(k) && itemOf(k).v.toSort, exists,
     states: k => { const { s, v } = itemOf(k); return [v.apart ? '' : ov(s).status, !v.apart && 'mine', v.ignored && 'ignore', !v.apart && v.hidden && 'hide'].filter(Boolean); },
     mark: (k, action) => ({ done: markOne(k, action), text: $('#done-text').textContent }), undo: undoLast, closed: () => { render(); const row = sorter.current && $(`#list .row[data-key="${CSS.escape(sorter.current)}"]`); if (row) goTo(row); },

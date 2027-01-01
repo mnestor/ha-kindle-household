@@ -21,6 +21,13 @@ class Change(Case):
         marks.change(self.data, 'ann', {'A1': {'note': None}})
         self.assertEqual(marks.state(self.data, 'ann')['overrides'], {'A1': readers('ann')})
 
+    def test_a_rating_is_one_to_five_whole_stars_and_personal(self):
+        marks.change(self.data, 'ann', {'A1': readers('ann', 'ben', stars=4)})
+        self.assertEqual(marks.state(self.data, 'ann')['overrides']['A1']['stars'], 4)
+        self.assertNotIn('stars', marks.state(self.data, 'ben')['overrides']['A1'])
+        for bad in (0, 6, 2.5, True, '3'):
+            with self.assertRaises(ValueError): marks.change(self.data, 'ann', {'A1': {'stars': bad}})
+
     def test_filing_never_takes_somebody_else_off(self):
         # Until December 2026 one value said whose it was, and the last one to file a book took it from the other.
         for first, second in (('ann', 'ben'), ('ben', 'ann')):
