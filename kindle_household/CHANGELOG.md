@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.1
+
+- **Reading places every morning again.** A book Amazon no longer sells has no page in the store, and looking up its length ended the whole run. Once a week everything is asked about, and since that run never finished, every morning was that run, and every morning failed.
+- **An assistant lists announced books soonest first.** They came by the name of the month: April before January.
+
 ## 0.11.0
 
 - **Audiobooks apart.** *Got by → Audiobook* shows what you have from Audible. *Owned* now means ebooks only, so a series of which you only have the audiobook is not in it.

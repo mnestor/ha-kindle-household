@@ -1,5 +1,5 @@
 """The library for an assistant: the protocol, what each tool tells, and the one thing it may change."""
-import json
+import json, unittest
 from unittest import mock
 from files import Case, readers
 from shelves import db, marks, mcp, physical
@@ -175,3 +175,9 @@ class InHomeAssistant(Web):
     def test_there_is_none_of_this(self):
         self.assertEqual(self.call('GET', '/.well-known/oauth-authorization-server', who={})[0], 403)
         self.assertEqual(self.call('POST', '/mcp', {'jsonrpc': '2.0', 'id': 1, 'method': 'ping'}, who={'Authorization': 'Bearer x'})[0], 403)
+
+
+class Dates(unittest.TestCase):
+    def test_announced_dates_sort_by_the_day_not_the_month_s_name(self):
+        days = ['April 1, 2027', 'February 18, 2027', 'January 6, 2027', None, 'March 4, 2027']
+        self.assertEqual(sorted(days, key=mcp._day), ['January 6, 2027', 'February 18, 2027', 'March 4, 2027', 'April 1, 2027', None])
