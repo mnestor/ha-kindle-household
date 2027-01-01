@@ -1,5 +1,5 @@
 # One image for every architecture. Dependabot keeps the digest up to date. Home Assistant builds the last stage.
-FROM ghcr.io/home-assistant/base-python:3.15-alpine3.22@sha256:1217f77970dc3dad1ed380320efe5f8177e55c2476ca00020eeebd43b3728a03 AS app
+FROM ghcr.io/home-assistant/base-python:3.15-alpine3.22@sha256:298af5546da4710fb2a67670dc3424aa71bad33229a035678ddce09a4d1c3f59 AS app
 
 ARG BUILD_VERSION=dev
 ARG BUILD_ARCH=amd64
