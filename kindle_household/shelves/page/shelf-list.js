@@ -58,7 +58,10 @@
     filter = toStart(allItems()) || filter;
   }
   // Suggestions have no genre, and Stats has nothing to narrow.
-  const narrowed = () => filter !== 'stats' && !!(q.trim() || genre && !['recs', 'norecs'].includes(filter));
+  const narrowed = () => filter !== 'stats' && !!(q.trim() || (genre || gotOn()) && !['recs', 'norecs'].includes(filter));
+  // Borrowed now is Kindle Unlimited by itself, and suggestions are not anybody's yet.
+  const gotOn = () => got && !['recs', 'norecs', 'borrow', 'stats'].includes(filter);
+  const GOT = { own: 'owned', ku: 'Kindle Unlimited' };
   // shown: how many rows the list has now.
   function renderMenu(every, shown) {
     const unfiled = every.filter(x => x.v.unfiled), had = unfiled.filter(({ s }) => s.book ? s.book.sd || s.book.sh : s.had).length, gone = recsOf(true).length;
@@ -70,9 +73,11 @@
     text('#view', q.trim() && filter === 'all' ? 'Search results' : viewName(GROUPS, filter));
     text('#count', filter === 'stats' || nothing() || unknown.includes(filter) ? '' : q.trim() && filter === 'all' ? `${shown.toLocaleString()} found${elsewhere ? ' in the whole library' : ''}` : narrowed() ? `${shown.toLocaleString()} of ${all.toLocaleString()} match` : all.toLocaleString());
     $('#q-clear').hidden = !q;
-    $('#clear').hidden = !narrowed(); text('#clear', [q.trim() && 'Clear search', genre && !['recs', 'norecs'].includes(filter) && (q.trim() ? 'genre' : `Clear genre: ${genre}`)].filter(Boolean).join(' and '));
+    $('#clear').hidden = !narrowed(); const clears = [q.trim() && 'search', genre && !['recs', 'norecs'].includes(filter) && (q.trim() || gotOn() ? 'genre' : `genre: ${genre}`), gotOn() && (q.trim() || genre ? 'got by' : `got by: ${GOT[got]}`)].filter(Boolean);
+    text('#clear', clears.length ? `Clear ${clears.slice(0, -1).join(', ')}${clears.length > 1 ? ' and ' : ''}${clears[clears.length - 1]}` : '');
     $('#everywhere').hidden = !q.trim() || filter === 'all';
-    text('#fold', ['Genre, sort', genre].filter(Boolean).join(' · '));
+    text('#fold', ['Genre, sort', genre, gotOn() && GOT[got]].filter(Boolean).join(' · '));
+    $('#got').hidden = $('label[for=got]').hidden = !['recs', 'norecs', 'borrow', 'stats'].every(f => f !== filter);
     $('.toolbar .right').hidden = !rows && filter !== 'borrow'; $('.sorts').hidden = !rows; $('#fold').hidden = $('.toolbar .right').hidden;
     $('#select').hidden = LOOKING || !rows && !selecting; $('.find').hidden = filter === 'stats';
     if (SECOND) { $('#n-narrow-no').textContent = unfiled.length - had; $('#n-narrow-yes').textContent = had; }   // without a second reader the page has no such chips

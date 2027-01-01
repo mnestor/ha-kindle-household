@@ -37,7 +37,8 @@ function open(doc = DOC, marks = MARKS, search = '') {
   vm.runInNewContext(script, world);
   // What a click on something with this attribute does; its row is that of `key`.
   const press = (attribute, value, key) => heard.click.forEach(work => work({ detail: 1, preventDefault() {}, target: { ...element('pressed'), closest: s => s === `[data-${attribute}]` || s === attribute ? { ...element('pressed'), dataset: { [attribute]: value, of: key }, matches: () => false, closest: () => ({ dataset: { key } }) } : null } }));
-  return { page: made, press, timers, list: () => element('#list').innerHTML, sheet: () => element('#status').innerHTML, shown: () => [...made.values()].map(e => e.innerHTML).join('\n') };
+  const change = (name, value) => heard[name + ' change'].forEach(work => work({ target: { value } }));
+  return { page: made, press, change, timers, list: () => element('#list').innerHTML, sheet: () => element('#status').innerHTML, shown: () => [...made.values()].map(e => e.innerHTML).join('\n') };
 }
 const settled = () => new Promise(r => setImmediate(() => setImmediate(() => setImmediate(r))));
 
@@ -93,6 +94,13 @@ test('a rating is given with a star, shows on the row, and the same star takes i
   p.press('stars', '4', 'S'); assert.match(p.list(), /aria-label="4 of 5 stars">★★★★☆/); assert.match(p.page.get('#done-text').textContent, /Series S: 4 of 5 stars/);
   p.press('.row-head', '', 'S'); assert.match(p.list(), /data-stars="4" data-of="S" aria-pressed="true"/);
   p.press('stars', '4', 'S'); assert.doesNotMatch(p.list(), /class="rated"/); assert.match(p.page.get('#done-text').textContent, /rating removed/);
+});
+test('books are narrowed to those owned or those from Kindle Unlimited, and a series with both is under each', async () => {
+  const p = open(); await settled(); p.press('filter', 'single');
+  p.change('#got', 'ku'); assert.doesNotMatch(p.list(), /Title X1/); assert.equal(p.page.get('#clear').textContent, 'Clear got by: Kindle Unlimited');
+  p.change('#got', 'own'); assert.match(p.list(), /Title X1/);
+  p.press('filter', 'next'); assert.match(p.list(), /Series S/); p.change('#got', 'ku'); assert.match(p.list(), /Series S/);
+  p.change('#genre', 'Fantasy'); assert.equal(p.page.get('#clear').textContent, 'Clear genre and got by');
 });
 test('the Settings page is put together from parts that fit', () => {
   const settings = execFileSync('python3', ['-c', "from shelves import pages; print(pages.template('settings'))"], { cwd: APP, encoding: 'utf8' });

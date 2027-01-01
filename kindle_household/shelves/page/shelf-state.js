@@ -17,6 +17,7 @@
   let sort = 'recent', group = '';
   let q = '';
   let genre = '';
+  let got = '';   // '', 'own' or 'ku': how the books were got
   const GROUPS = menuGroups({ me: ME, second: SECOND, other: OTHER, looking: LOOKING });
   let openKey = null;
   let chosen = false;   // a filter was pressed on this visit
@@ -123,7 +124,7 @@
 
   // ---------- filters / sort ----------
   let narrow = '';   // inside what is nobody's: 'no' or 'yes', has the second reader had it
-  const matches = (s, v, asked = { filter, q, genre, narrow }) => s.book ? bookMatches(s.book, v, { ...asked, bookGenre: genreOf(s) })
+  const matches = (s, v, asked = { filter, q, genre, narrow, got }) => s.book ? bookMatches(s.book, v, { ...asked, bookGenre: genreOf(s) })
     : seriesMatches(s, v, { ...asked, itsGenre: genreOf(s) });
   const sorters = {
     recent: (a, b) => b.s.last.localeCompare(a.s.last) || byTitle(a.s.t, b.s.t),

@@ -22,7 +22,7 @@
     const view = e.target.closest('[data-filter]');
     if (view) { showView(view.dataset.filter); return; }
     if (e.target.closest('#q-clear')) { q = $('#q').value = ''; render(); $('#q').focus(); return; }
-    if (e.target.closest('#clear')) { q = $('#q').value = ''; genre = $('#genre').value = ''; render(); $('#q').focus(); return; }
+    if (e.target.closest('#clear')) { q = $('#q').value = ''; genre = $('#genre').value = ''; got = $('#got').value = ''; render(); $('#q').focus(); return; }
     const nar = e.target.closest('[data-narrow]');
     if (nar) { narrow = nar.dataset.narrow; render(); return; }
     const more = e.target.closest('.syn-more');
