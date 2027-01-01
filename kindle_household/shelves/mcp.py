@@ -90,6 +90,7 @@ SHOWS = {
     'unfiled': lambda r: not r['readers'],
     'print': lambda r: r.get('how') == 'print' or any(h['how'] == 'print' for h in r.get('held') or []),
     'kindle_unlimited': lambda r: 'Kindle Unlimited' in (r.get('how') or '') or any('Kindle Unlimited' in h['how'] for h in r.get('held') or []),
+    'audiobook': lambda r: 'audiobook' in (r.get('how') or '') or any('audiobook' in h['how'] for h in r.get('held') or []),
     'rated': lambda r: 'rating' in r,
 }
 
@@ -140,7 +141,7 @@ def _obj(props, required=()):
 TOOLS = [
     ('search_library', 'Find series and books of the household by words of the title, of a book in a series, or of the author.', _obj({'query': {'type': 'string'}}, ['query']), _find, True),
     ('list_shelf', 'List one part of the shelf. next_out: a next book can be bought now. announced: a next book has a date, soonest first. '
-                   'reading, finished, paused, dropped: by the reader\'s own status. unfiled: nobody said it is theirs. print, kindle_unlimited: by how it was got. rated: by the reader\'s rating. '
+                   'reading, finished, paused, dropped: by the reader\'s own status. unfiled: nobody said it is theirs. print, kindle_unlimited, audiobook: by how it was got. rated: by the reader\'s rating. '
                    'mine: only what the asking reader reads (default true).',
      _obj({'show': {'type': 'string', 'enum': list(SHOWS)}, 'mine': {'type': 'boolean'}}), _list, True),
     ('get_details', 'Everything about one series or book: each book held and how, what is missing, announced, the reader\'s status, rating, note and where they stopped.', _obj({'id': {'type': 'string'}}, ['id']), _details, True),

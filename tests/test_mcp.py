@@ -21,7 +21,8 @@ class Library(Case):
                 'books': [book('R1', 1), book('R3', 3, st='R')], 'by': ['ann']}
         sea = {'k': 'hcs-9', 't': 'The Sea', 'au': 'Lee Writer', 'n': 2, 'hi': 1, 'st': 'next', 'nextb': {'num': 2}, 'books': [book('hc-5', 1, ph=1, bd='H')], 'uf': 1}
         alone = {'a': 'X1', 't': 'Alone', 'au': 'Sam Solo', 'st': 'A', 'd': '2026-02-01', 'by': ['ben']}
-        db.put(self.data, 'pages', {'ann': {'series': [road, sea], 'standalone': [], 'lent': {'series': [], 'standalone': [alone]}}})
+        ears = {'k': 'EARS', 't': 'Heard', 'au': 'Ava Voice', 'n': 1, 'hi': 1, 'st': 'caught', 'books': [book('E1', 1, bd='A')], 'by': ['ben'], 'audio': 1}
+        db.put(self.data, 'pages', {'ann': {'series': [road, sea, ears], 'standalone': [], 'lent': {'series': [], 'standalone': [alone]}}})
         db.put(self.data, 'elsewhere', {'ann': {'series': [], 'standalone': [alone]}})
         marks.change(self.data, 'ann', {'ROAD': readers('ann', stars=4, stop={'b': 3, 'c': '7', 'd': '2026-03-01'})}, themselves=True)
         marks.change(self.data, 'ben', {'X1': readers('ben')}, themselves=True)
@@ -54,6 +55,7 @@ class Library(Case):
         self.assertEqual(ids('next_out'), ['ROAD']); self.assertEqual(ids('next_out', mine=False), ['ROAD', 'hcs-9'])
         self.assertEqual(ids('unfiled'), ['hcs-9']); self.assertEqual(ids('print', mine=False), ['hcs-9'])
         self.assertEqual(ids('kindle_unlimited', mine=False), ['ROAD', 'X1']); self.assertEqual(ids('rated'), ['ROAD'])
+        self.assertEqual(ids('audiobook', mine=False), ['EARS']); self.assertEqual(ids('audiobook'), [])
         self.assertTrue(call(self.data, 'ann', 'list_shelf', show='everything')[1]['isError'])
 
     def test_printed_books_are_found_added_and_taken_off(self):

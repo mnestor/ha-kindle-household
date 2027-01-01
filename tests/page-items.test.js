@@ -148,4 +148,7 @@ test('how the books were got: bought or shared is owned, lent now or before is K
   assert.equal(gotBy(books(['P']), 'own'), true); assert.equal(gotBy(books(['O']), 'own'), true); assert.equal(gotBy(books(['P']), 'ku'), false);
   assert.equal(gotBy(books(['A']), 'ku'), true); assert.equal(gotBy(books(['R']), 'ku'), true); assert.equal(gotBy(books(['R', 'A']), 'own'), false);
   assert.equal(gotBy(books(['R', 'P']), 'own'), true); assert.equal(gotBy(books(['R', 'P']), 'ku'), true);
+  const audio = [{ st: 'P', bd: 'A' }];
+  assert.equal(gotBy(audio, 'audio'), true); assert.equal(gotBy(audio, 'own'), false);   // an Audible book is not an ebook
+  assert.equal(gotBy([...audio, { st: 'P' }], 'own'), true); assert.equal(gotBy(books(['P']), 'audio'), false);
 });

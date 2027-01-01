@@ -62,7 +62,7 @@ The weekly summary leaves out a series once every reader of it has paused, dropp
 
 ### Books on paper
 
-**Printed books** finds a book on Hardcover by its title and author, and adds it. It is a book like the others then: in its series with your Kindle books, or in a series of its own, and it goes on the shelf of whoever added it. Its series shows what is out and what is coming, from Hardcover. **Got by → Print** shows only what you have on paper. Printed books are the household's, not one reader's. This needs a Hardcover token, see below.
+**Printed books** finds a book on Hardcover by its title and author, and adds it. It is a book like the others then: in its series with your Kindle books, or in a series of its own, and it goes on the shelf of whoever added it. Its series shows what is out and what is coming, from Hardcover. **Got by → Print** shows only what you have on paper, and **Got by → Audiobook** what you have from Audible. *Owned* is ebooks. Printed books are the household's, not one reader's. This needs a Hardcover token, see below.
 
 ### Find something new to read
 

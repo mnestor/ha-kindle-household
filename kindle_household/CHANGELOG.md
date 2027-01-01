@@ -2,6 +2,7 @@
 
 ## 0.11.0
 
+- **Audiobooks apart.** *Got by → Audiobook* shows what you have from Audible. *Owned* now means ebooks only, so a series of which you only have the audiobook is not in it.
 - **Ask an assistant about your books.** Claude, or another assistant that speaks MCP, can search the library, list what is out or announced, show a series, and add or take off printed books. In Home Assistant at `/api/kindle_household/mcp`, with Home Assistant's sign-in; in the standalone container at `/mcp`, with its own. See *Ask an assistant* in the documentation.
 
 ## 0.10.0
