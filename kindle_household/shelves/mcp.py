@@ -6,7 +6,7 @@ sign-in for the standalone container (oauth.py). Everybody sees the whole househ
 
 What it can change: the household's printed books (physical.py), and nothing else.
 """
-import json, re, time
+import datetime, json, re, time
 from . import db, marks, physical
 
 VERSIONS = ('2025-06-18', '2025-03-26', '2024-11-05')   # newest first; the client's, if it is one of these
@@ -51,6 +51,11 @@ def rows(data, person):
             seen.add(b['a'])
             out.append(_single(b, over.get(b['a']) or {}, person, [names.get(p, p) for p in who.get(b['a']) or b.get('by') or []]))
     return out
+
+def _day(text):
+    """An announced date, such as "February 1, 2027", as something that sorts. Those without one last."""
+    try: return datetime.datetime.strptime(text or '', '%B %d, %Y').date().isoformat()
+    except ValueError: return '9999'
 
 def _series(s, o, person, readers):
     coming = s.get('coming') or {}
@@ -99,7 +104,7 @@ def _list(data, person, a):
     if show not in SHOWS: raise Failed(f"show: one of {', '.join(SHOWS)}")
     name = next((p['name'] for p in marks.people(data) if p['id'] == person), None)
     hits = [r for r in rows(data, person) if SHOWS[show](r) and (not mine or show == 'unfiled' or name in r['readers'])]
-    if show == 'announced': hits.sort(key=lambda r: r['announced']['date'] or '9999')
+    if show == 'announced': hits.sort(key=lambda r: _day(r['announced']['date']))
     if show == 'rated': hits.sort(key=lambda r: -r['rating'])
     return {'found': len(hits), 'rows': [_short(r) for r in hits[:MOST]], **({'more': len(hits) - MOST} if len(hits) > MOST else {})}
 
