@@ -5,11 +5,23 @@
   const release = () => setTimeout(() => { held = false; if (owed) render(); });
   ['mouseup', 'dragend', 'blur'].forEach(name => window.addEventListener(name, release));
   document.addEventListener('focusout', () => setTimeout(() => { if (owed) render(); }));
+  // An iPhone that takes its keyboard away while a full-screen view opens can leave the page shifted under the finger:
+  // the buttons are drawn in one place and pressed in another. So the keyboard goes first, and the view after it.
+  const touch = matchMedia('(pointer: coarse)');
+  let opening = false;
+  function keyboardAway(then) {
+    const el = document.activeElement;
+    if (opening) return;
+    if (!touch.matches || !el || !el.matches('input:not([type=checkbox]), textarea')) { then(); return; }
+    opening = true; el.blur();
+    setTimeout(() => { opening = false; if (!$('dialog[open]')) then(); }, 350);
+  }
   document.addEventListener('click', e => {
     const mk = e.target.closest('[data-mark]');
     if (mk) { toggleMark(mk.dataset.key, Number(mk.dataset.mark)); return; }
     const view = e.target.closest('[data-filter]');
     if (view) { showView(view.dataset.filter); return; }
+    if (e.target.closest('#q-clear')) { q = $('#q').value = ''; render(); $('#q').focus(); return; }
     if (e.target.closest('#clear')) { q = $('#q').value = ''; genre = $('#genre').value = ''; render(); $('#q').focus(); return; }
     const nar = e.target.closest('[data-narrow]');
     if (nar) { narrow = nar.dataset.narrow; render(); return; }
@@ -46,13 +58,13 @@
     if (e.target.closest('#bulk-none')) { [...picked].forEach(k => setPicked(k, false)); renderBulk(); return; }
     if (e.target.closest('#bulk-apply')) { applyBulk(); return; }
     if (e.target.closest('#to-top')) { scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
-    if (e.target.closest('#sorter-open')) { sorter.start($$('#list .row').map(r => r.dataset.key)); return; }
+    if (e.target.closest('#sorter-open')) { const rows = $$('#list .row').map(r => r.dataset.key); keyboardAway(() => sorter.start(rows)); return; }
     const pill = e.target.closest('[data-status]');
     if (pill && !selecting) { openStatus(pill.dataset.status); return; }
     const head = e.target.closest('.row-head');
     if (head && selecting) { const k = head.closest('.row').dataset.key; setPicked(k, !picked.has(k)); renderBulk(); return; }
-    if (head && smallScreen.matches && LOOKING) { $('#about .about-text').innerHTML = aboutHtml(head.closest('.row').dataset.key); $('#about').showModal(); $('#about').scrollTop = 0; return; }
-    if (head && smallScreen.matches) { const rows = $$('#list .row').map(r => r.dataset.key); openKey = null; sorter.start(rows, rows.indexOf(head.closest('.row').dataset.key)); return; }
+    if (head && smallScreen.matches && LOOKING) { const k = head.closest('.row').dataset.key; keyboardAway(() => { $('#about .about-text').innerHTML = aboutHtml(k); $('#about').showModal(); $('#about').scrollTop = 0; }); return; }
+    if (head && smallScreen.matches) { const rows = $$('#list .row').map(r => r.dataset.key), at = rows.indexOf(head.closest('.row').dataset.key); openKey = null; keyboardAway(() => sorter.start(rows, at)); return; }
     // A click without detail came from the keyboard: then what opened has to be in view.
     if (head) { const k = head.closest('.row').dataset.key; openKey = openKey === k ? null : k; render(); if (openKey) { $('#list .row-body').classList.add('opening'); const el = $(`.row[data-key="${CSS.escape(openKey)}"]`); if (el) { goTo(el); if (!e.detail && el.getBoundingClientRect().bottom > innerHeight) $('.row-head', el).scrollIntoView(); } } return; }
     const act = e.target.closest('[data-act="hide"]');

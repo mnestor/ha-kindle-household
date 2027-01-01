@@ -69,6 +69,7 @@
     const rows = !['recs', 'norecs', 'borrow', 'stats'].includes(filter), all = narrow && filter === 'unfiled' ? (narrow === 'yes' ? had : unfiled.length - had) : counts[filter];
     text('#view', q.trim() && filter === 'all' ? 'Search results' : viewName(GROUPS, filter));
     text('#count', filter === 'stats' || nothing() || unknown.includes(filter) ? '' : q.trim() && filter === 'all' ? `${shown.toLocaleString()} found${elsewhere ? ' in the whole library' : ''}` : narrowed() ? `${shown.toLocaleString()} of ${all.toLocaleString()} match` : all.toLocaleString());
+    $('#q-clear').hidden = !q;
     $('#clear').hidden = !narrowed(); text('#clear', [q.trim() && 'Clear search', genre && !['recs', 'norecs'].includes(filter) && (q.trim() ? 'genre' : `Clear genre: ${genre}`)].filter(Boolean).join(' and '));
     $('#everywhere').hidden = !q.trim() || filter === 'all';
     text('#fold', ['Genre, sort', genre].filter(Boolean).join(' · '));

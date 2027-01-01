@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.3
+
+- **The search box has a button that empties it.** No more holding the delete key on a phone.
+- On an iPhone, after a search, the card of a book could open with a *Close* button that did not answer. The keyboard now goes away before the card opens.
+
 ## 0.8.2
 
 - **The weekly email no longer says that an announced book is out** when Amazon's page of the series could not be read. Such a book is now under *Next book listed*.
