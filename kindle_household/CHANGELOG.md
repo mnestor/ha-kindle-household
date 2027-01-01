@@ -2,7 +2,7 @@
 
 ## 0.9.0
 
-- **Rate a series or a single book with one to five stars.** The stars are with the other fields of an open row, and on the card on a phone. Press the star that is set to take the rating away. It shows on the row, and each reader has their own.
+- **Rate a series or a single book with one to five stars.** The stars are with the other fields of an open row. On a phone, *Rate* beside the card brings them out. Press the star that is set to take the rating away. It shows on the row, and each reader has their own.
 - **Sort by *Highest rated*.**
 
 ## 0.8.3

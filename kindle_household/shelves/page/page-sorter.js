@@ -1,11 +1,13 @@
 // The full-screen cards. pages.py puts this file into the page; the rules are in page-sort.js.
 // Two uses: filing (every answer brings the next item to sort) and browsing (a change stays on the item, up and
 // down go through the list).
-// card(k), about(k): html. isBook(k): a single book cannot be paused. mark(k, action): { done, text }.
+// card(k), about(k): html. rating(k): { stars, html of the five to choose from }, or null for what cannot be rated. isBook(k): a single book cannot be paused. mark(k, action): { done, text }.
 // states(k): the actions that are already so. exists(k): a book put into a series is gone from the list.
 // sides: the action of a swipe to the left and to the right, names: what it is called.
-function createSorter({ box, sheet, card, about, isBook, isOpen, exists, states, mark, undo, sides, names, closed }) {
-  const $ = s => box.querySelector(s), stage = $('.sorter-stage');
+function createSorter({ box, sheet, card, about, rating, isBook, isOpen, exists, states, mark, undo, sides, names, closed }) {
+  const $ = s => box.querySelector(s), stage = $('.sorter-stage'), pop = $('.sorter-pop');
+  // The stars to choose from come out beside their button, and go with the next press anywhere else.
+  const choose = on => { pop.hidden = !on; $('[data-sorter=rate]').setAttribute('aria-expanded', String(on)); };
   const NAMES = { ...names, up: 'Skip', down: 'Previous' };
   const MARKS = ['mine', 'ignore', 'finished', 'dropped', 'paused', 'hide'], STATUS = ['finished', 'dropped', 'paused'];
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -30,7 +32,11 @@ function createSorter({ box, sheet, card, about, isBook, isOpen, exists, states,
     $('.sorter-said').textContent = said;
     stage.innerHTML = k ? `<article class="sort-card">${card(k)}<b class="sort-side" aria-hidden="true"></b></article>`
       : `<div class="sort-end"><h2>That was the last one</h2>${browsing ? '' : `<p>${left ? `${left} skipped, still to sort.` : 'Nothing skipped.'}</p>`}${left ? '<button class="btn" type="button" data-sorter="again">Go through the skipped</button>' : ''}<button class="btn" type="button" data-sorter="close">Back to the list</button></div>`;
+    choose(false);
     if (k) {
+      const rate = rating(k), given = rate && rate.stars;
+      $('.sorter-rate').hidden = !rate; pop.innerHTML = rate ? rate.html : '';
+      $('[data-sorter=rate]').classList.toggle('given', !!given); $('[data-sorter=rate] span').textContent = given ? `${given} of 5` : 'Rate';
       $('[data-sorter=paused]').disabled = isBook(k);
       const on = states(k);
       $('[data-sorter=hide]').hidden = !on.includes('mine');   // what is not theirs is ignored instead
@@ -76,6 +82,7 @@ function createSorter({ box, sheet, card, about, isBook, isOpen, exists, states,
   function more() { if (leaving || !queue.key) return; sheet.querySelector('.about-text').innerHTML = about(queue.key); sheet.showModal(); sheet.scrollTop = 0; }
 
   stage.addEventListener('pointerdown', e => {
+    choose(false);
     if (leaving || !e.isPrimary || e.button || !e.target.closest('.sort-card') || e.target.closest('a, button')) return;
     from = { x: e.clientX, y: e.clientY, t: e.timeStamp };
     stage.setPointerCapture(e.pointerId);
@@ -99,8 +106,10 @@ function createSorter({ box, sheet, card, about, isBook, isOpen, exists, states,
 
   box.addEventListener('click', e => {
     const does = (e.target.closest('[data-sorter]') || { dataset: {} }).dataset.sorter;
+    if (does !== 'rate' && !e.target.closest('.sorter-pop')) choose(false);
     if (!does) return;
-    if (does === 'close') leave();
+    if (does === 'rate') choose(pop.hidden);
+    else if (does === 'close') leave();
     else if (does === 'back') back();
     else if (does === 'again') { queue = createQueue(queue.skipped, isOpen); show(''); }
     else if (does === 'more') more();
